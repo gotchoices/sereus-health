@@ -7,7 +7,7 @@
  *
  * and App.tsx logs `[perf] screen <Route>` on every screen change, so a run of
  * screen-to-screen moves can be totalled per screen from logcat
- * (scripts/perf/screen-timings.sh).  Parameters are never logged.
+ * (test/perf/screen-timings.sh).  Parameters are never logged.
  */
 import type { Database } from '@quereus/quereus';
 

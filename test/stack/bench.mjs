@@ -87,8 +87,10 @@ function slowStorage(storage) {
     return (...a) => { const r = v.apply(t, a); return r && typeof r.then === 'function' ? r.then((x) => sleep(STORAGE_DELAY_MS).then(() => x)) : r; }; } });
 }
 
+let memoryDb = null; // the plain Quereus database (MODES=memory), which has no StampId()
 async function openMemory() {
   const db = new Database();
+  memoryDb = db;
   await db.exec(`declare schema main { ${innerDDL} }\napply schema main;`);
   return { db, close: async () => db.close?.() };
 }
@@ -379,7 +381,7 @@ async function timeWrite(db, ids) {
   await db.exec('BEGIN');
   await db.exec('INSERT INTO log_entries (id, timestamp, type_id, comment, event_utc_offset_minutes) VALUES (?, ?, ?, ?, ?)', [id, new Date().toISOString().replace('Z', ''), ids.activity, 'perf', 0]);
   for (const it of items) await db.exec('INSERT INTO log_entry_items (entry_id, item_id) VALUES (?, ?)', [id, it]);
-  if (OFFLINE) {
+  if (OFFLINE && db !== memoryDb) { // StampId() is the Optimystic plugin's; memory tables have none
     const tx = (await db.get('SELECT StampId() AS tx'))?.tx;
     if (tx) { lastTx = tx; offlineWrites.set(tx, { t0: t }); }
   }

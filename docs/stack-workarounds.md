@@ -15,6 +15,28 @@ When a stack release lands, check each entry's **Back out when** and **Check** l
 | W3 | Startup renders without waiting for the DB (catalog flag + 20 s cap) | strand open that is fast and never hangs | `App.tsx` |
 | W4 | Local TextDecoder `{ fatal: true }` polyfill | cadre-rn polyfills covering RN 0.82's native TextDecoder | `src/polyfills/textdecoder-fatal.js` |
 | W5 | Time-boxed control operations (genesis, publish, claim, remove) | control writes/reads that cannot wedge | `src/services/CadreService.ts`, `src/services/cadreAsync.ts` |
+| W7 | `@quereus/*` pinned to exactly 5.4.0 | [optimystic#66](https://github.com/gotchoices/Optimystic/issues/66): an optimystic release that loads on Quereus 5.5 | `apps/mobile/package.json` (`resolutions`) |
+
+## W7 — Quereus pinned to 5.4.0
+
+**What.** `resolutions` in `apps/mobile/package.json` pins `@quereus/quereus`, `store`,
+`isolation`, `plugin-leveldb` and `plugin-react-native-leveldb` to exactly `5.4.0`. (package.json
+has no comments, so this entry is the marker.)
+
+**Why.** Sereus 1.23.0 asks for `@quereus/quereus` `^5.4.0`, so a fresh install takes 5.5.0, which
+no longer exports `getTypeOrDefault`. `@optimystic/quereus-plugin-optimystic` 1.27.0 imports it,
+so on Node the plugin fails to load (`does not provide an export named 'getTypeOrDefault'`;
+cadre-cli 1.23 does not start), and in a React Native bundle the import is silently undefined.
+Sereus tested 1.23 on 5.4.0.
+
+**Upstream.** [optimystic#66](https://github.com/gotchoices/Optimystic/issues/66) (filed by another user, 2026-11-16).
+
+**Back out when** optimystic or Sereus releases a version that runs on Quereus 5.5 (or Sereus's
+range excludes it): drop the pins back to the plain ranges.
+
+**Check.** `npm i @serfab/cadre-cli@latest && npx cadre --version` in an empty directory starts,
+or `node -e "import('@optimystic/quereus-plugin-optimystic')"` loads, with Quereus resolved to
+its latest.
 
 ## W2 — Time-boxed control reads and a last-known snapshot (Sereus Connections)
 

@@ -1,8 +1,8 @@
-import { withWrite } from '../src/sync/writeLane';
-import { toSaveItems } from '../src/sync/entryDraft';
-import { overlayHistory } from '../src/sync/historyOverlay';
-import type { PendingChange } from '../src/sync/pendingChanges';
-import type { LogEntry as HistoryRow } from '../src/data/logHistory';
+import { withWrite } from '../../src/sync/writeLane';
+import { toSaveItems } from '../../src/sync/entryDraft';
+import { overlayHistory } from '../../src/sync/historyOverlay';
+import type { PendingChange } from '../../src/sync/pendingChanges';
+import type { LogEntry as HistoryRow } from '../../src/data/logHistory';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

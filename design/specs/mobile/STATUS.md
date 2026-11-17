@@ -297,7 +297,7 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       the serving cohort per read).  Rewrote them as single-table scans (db/stats.ts, db/catalog.ts):
       Node harness 126-372 ms -> 2-9 ms regardless of nodes; emulator New entry 8.7-9.5 s -> 1.0-2.3 s
       (1-3 nodes), Catalog 2.0-2.2 s -> 0.7-2.3 s.  Writes: ~45 ms solo, 0.3-0.8 s with 2-3 nodes,
-      1.5-2.5 s at 150 ms RTT.  Tools: src/db/perf.ts + scripts/perf/screen-timings.sh (HEALTH_PERF=1),
+      1.5-2.5 s at 150 ms RTT.  Tools: src/db/perf.ts + test/perf/screen-timings.sh (HEALTH_PERF=1),
       tmp/query-perf harness.  Upstream: optimystic#44 (join plans), optimystic#45 (per-read routing).
       Workarounds tracked in docs/stack-workarounds.md (STACK-WORKAROUND markers) for back-out.
 - [x] Node-scaling follow-ups on 1.18 (2026-10-23, tmp/query-perf-118):
@@ -349,7 +349,7 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       save commits locally in ~0.24 s, keeps its marker across a kill/restart, the app reopens in
       seconds, and the change drains 35 s after the nodes return.  sereus#53 still reproduces on
       1.19.1 (Node repro).
-- [x] Stack bench + offline-mode costs (2026-10-30; `tools/stack-bench/`, Node only).  Offline mode
+- [x] Stack bench + offline-mode costs (2026-10-30; `test/stack/`, Node only).  Offline mode
       costs a small transaction ~5x a synchronous one (68 vs 14 ms/row; 118 with a file journal) and
       drains at ~80 ms each, so bulk imports now run with the strand online (`withBulkWrite` →
       `CadreService.withStrandOnline`): S7 debug restore 178 s, vs ~7 min with offline mode on.  The
@@ -357,7 +357,7 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       before the queue sends, ~5 s pend round, ~3.4 s commit round, the JS thread busy ~40% (block
       decoding in the kit's TextDecoder polyfill 2.4-2.8 s, peer-store localeCompare 0.8 s).  Offline
       mode also fails an autocommit insert ("Path is invalid due to mutation of the tree") with a
-      journal that resolves immediately (repro in tools/stack-bench/repros) — filed optimystic#50.
+      journal that resolves immediately (repro in test/stack/repros) — filed optimystic#50.
       The S7's ~2.7 s before the queue sends is CPU, not a wait: block decoding in JS (~740 ms;
       RN storage reads bytes via getBuf + TextDecoder polyfill, rn-leveldb's getStr could do it
       natively) — filed optimystic#51 — plus structuredClone copies, cohort lookup and digests.
@@ -381,6 +381,21 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Sereus 1.23.0 / optimystic 1.27.0 / quereus 5.4.0 (2026-11-16).  Version bump only: no app
+      code change needed (no `db.watch`; `db.close()` not called inside a statement; no foreign
+      key actions or enforcement; no case-insensitive/timespan/boolean/any columns; the one
+      `limit` is always >= 2; schema types all registered).  Quereus pinned to 5.4.0
+      (STACK-WORKAROUND W7): Sereus's `^5.4.0` admits 5.5.0, which drops an export optimystic 1.27
+      imports, so a fresh install fails to load (cadre-cli 1.23 does not start).  S7 release,
+      fresh cadre, 2 cadre-cli 1.23 nodes: restore 74 s; save returns ~40 ms, local commit
+      ~0.8 s, synced 3.5-3.7 s (was 6.2-6.4 s), cohort 3; History items 0.64-0.70 s, New Entry
+      item usage ~0.9-1.0 s, Catalog counts ~0.28 s.
+- [x] Sereus 1.21.0 / optimystic 1.25.0 / quereus 4.25.0 (2026-11-03).  Version bump only; the
+      S7's 1.20 stores and cadre open as they were, test nodes moved to cadre-cli 1.21 in place.
+      Strand tables are now priced as `distributed` (optimystic 1.24): History's item query
+      (`entry_id IN (…)`, optimystic#44) 7.2 s -> 0.73-0.79 s on the S7; New Entry and Catalog
+      queries unchanged (item usage ~0.9 s, category counts ~0.27 s); saves unchanged (returns
+      0.36-0.45 s, local commit 1.1-1.4 s, synced 6.2-6.4 s, cohort 3).
 - [x] Device check of async saves on the S7 (2026-10-29 offline-mode build; 2026-11-01 on 1.20):
       nodes down → saves, an edit and a delete of still-local entries stay "on this device only"
       with markers; the app killed mid-save recovers each change (replayed before COMMIT, followed

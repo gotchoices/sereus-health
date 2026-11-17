@@ -5,7 +5,7 @@
  *
  *   [perf] write <ms> items=3
  *
- * so scripts/perf can time a log-entry save the way a user triggers one.  Entries it makes are
+ * so test/perf can time a log-entry save the way a user triggers one.  Entries it makes are
  * marked by their comment and can be deleted.
  *
  * `health://perf/submit` saves the same way through the background path the editor uses

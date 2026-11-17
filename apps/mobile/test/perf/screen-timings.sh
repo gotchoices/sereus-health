@@ -4,7 +4,7 @@
 #
 # Needs a debug build with HEALTH_PERF=1 (src/debug-bootstrap.js) and the app's data ready.
 #
-#   scripts/perf/screen-timings.sh [-s <adb serial>] [-w <seconds per screen>] [-r <rounds>] [label]
+#   test/perf/screen-timings.sh [-s <adb serial>] [-w <seconds per screen>] [-r <rounds>] [label]
 #
 # Per screen visit: queries, summed query ms, slowest query ms, and "wall" = ms from the
 # screen change to the last query finishing (roughly what the user waits for).  Control-DB

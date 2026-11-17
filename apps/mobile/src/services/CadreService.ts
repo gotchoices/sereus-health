@@ -1087,7 +1087,7 @@ class CadreServiceImpl {
    * Run a bulk write (catalog import, backup restore) with the health strand in online mode, then
    * put it back in offline mode.  Offline mode queues every transaction and sends them one by one,
    * which costs each small transaction several times an online commit and leaves later saves waiting
-   * behind the import (tools/stack-bench: ~68-118 ms vs ~14 ms per row, backlog drained at ~80 ms
+   * behind the import (test/stack: ~68-118 ms vs ~14 ms per row, backlog drained at ~80 ms
    * each).  Stays offline when the queue is waiting for an unreachable cadre: an online commit would
    * then fail, and the offline queue still delivers the import later.
    */
