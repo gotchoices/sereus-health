@@ -18,7 +18,7 @@ import { generateKeyPair } from '@libp2p/crypto/keys'; import { webSockets } fro
 const MODE = process.env.MODE ?? 'offline'; const N = Number(process.env.N ?? 200);
 const identity = await generateKeyPair('Ed25519'); const owner = ed25519KeyPairFromLibp2p(identity);
 const st = new Map(); const jd = mkdtempSync(join(tmpdir(), 'oc-'));
-const node = new CadreNode({ privateKey: identity, controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] }, profile: 'transaction', requireSignedSchemas: false,
+const node = new CadreNode({ privateKey: identity, controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] }, nodeClass: 'device', requireSignedSchemas: false,
   storage: { provider: (s) => { if (!st.has(s)) st.set(s, new MemoryRawStorage()); return st.get(s); } },
   network: { listenAddrs: [], transports: [webSockets()] }, hibernation: { enabled: false },
   strandOffline: { journal: (s) => new FileKVStore(join(jd, s)), initialMode: MODE } });
@@ -26,7 +26,7 @@ let committed = 0; node.on('strand:offline-status', ({ status }) => { if (status
 await node.start(); await node.getControlDatabase().ensureOwnerKey(owner.publicKeyB64); await node.initializeSeedBootstrap(owner.privateKeyB64);
 const strandId = randomUUID(); await node.publishStrand(strandId, 'o');
 const strand = await node.addStrand({ strandRow: { Id: strandId, MemberPrivateKey: null, Type: 'o', FounderOwnerKey: owner.publicKeyB64, FounderPeerId: node.peerId.toString() },
-  sAppConfig: { id: 'x', version: '1', schema: 'table entry (id text primary key, ts text, note text); table entry_item (entry_id text, item text, primary key (entry_id, item)); index entry_ts on entry (ts);', signature: '' }, founder: true });
+  sAppConfig: { id: 'x', version: '1', schemaVersion: 1, schema: 'table entry (id text primary key, ts text, note text); table entry_item (entry_id text, item text, primary key (entry_id, item)); index entry_ts on entry (ts);', signature: '' }, founder: true });
 const db = strand.database.getDatabase(); await db.exec("PRAGMA schema_path = 'app,main'");
 const t0 = performance.now();
 const WAIT = process.env.WAIT === '1'; // wait for each transaction to be sent before the next

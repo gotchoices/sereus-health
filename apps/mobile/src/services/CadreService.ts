@@ -106,6 +106,12 @@ const logger = createLogger('CadreService');
 
 const SAPP_ID = 'org.sereus.health';
 const SAPP_VERSION = '1.1';
+/**
+ * The health App schema's version (sereus 1.24 `SAppConfig.schemaVersion`): raise it with every
+ * change to design/specs/domain/schema.qsql.  A strand refuses an app whose number is lower than
+ * the newest any member has applied, so an older app cannot undo a newer one's columns.
+ */
+const SAPP_SCHEMA_VERSION = 1;
 const PARTY_ID_KEY = '@sereus/partyId';
 const STRAND_ID_KEY = '@sereus/healthStrandId';
 /** Set once the health strand has been founded + published (see doStart). */
@@ -427,7 +433,7 @@ class CadreServiceImpl {
           partyId,
           bootstrapNodes,
         },
-        profile: 'transaction',
+        nodeClass: 'device',
         // The health sApp schema is not yet signed (unsigned sAppConfig below),
         // so relax the fail-closed policy for dev/test.  MIGRATION TODO: give the
         // sApp an ed25519 author key, set sAppConfig.id = author public key and
@@ -602,6 +608,7 @@ class CadreServiceImpl {
         sAppConfig: {
           id: SAPP_ID,
           version: SAPP_VERSION,
+          schemaVersion: SAPP_SCHEMA_VERSION,
           schema: HEALTH_SCHEMA_DDL,
           // Unsigned — accepted only because requireSignedSchemas:false above.
           signature: '',

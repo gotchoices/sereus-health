@@ -25,7 +25,7 @@ const owner = ed25519KeyPairFromLibp2p(identity);
 const phone = new CadreNode({
   privateKey: identity,
   controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] },
-  profile: 'transaction',
+  nodeClass: 'device',
   requireSignedSchemas: false,
   storage: { provider: () => new MemoryRawStorage() },
   network: { listenAddrs: [], transports: [webSockets()], connectionGater: { denyDialMultiaddr: () => false } },
@@ -38,7 +38,7 @@ const strandId = randomUUID();
 await phone.publishStrand(strandId, 'o');
 await phone.addStrand({
   strandRow: { Id: strandId, MemberPrivateKey: null, Type: 'o', FounderOwnerKey: owner.publicKeyB64, FounderPeerId: phone.peerId.toString() },
-  sAppConfig: { id: 'org.example.repro', version: '1', schema: 'table t (id text primary key);', signature: '' },
+  sAppConfig: { id: 'org.example.repro', version: '1', schemaVersion: 1, schema: 'table t (id text primary key);', signature: '' },
   founder: true,
 });
 

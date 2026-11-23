@@ -194,7 +194,7 @@ async function openStrand() {
   const node = new CadreNode({
     privateKey: identity,
     controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] },
-    profile: 'transaction',
+    nodeClass: 'device',
     requireSignedSchemas: false,
     strandFilter: { mode: 'sAppId', sAppId: 'org.sereus.health' },
     storage: { provider: (scope) => { if (!storages.has(scope)) storages.set(scope, new MemoryRawStorage()); return slowStorage(storages.get(scope)); } },
@@ -214,7 +214,7 @@ async function openStrand() {
   await node.publishStrand(strandId, 'o');
   const strand = await node.addStrand({
     strandRow: { Id: strandId, MemberPrivateKey: null, Type: 'o', FounderOwnerKey: owner.publicKeyB64, FounderPeerId: node.peerId.toString() },
-    sAppConfig: { id: 'org.sereus.health', version: '1.1', schema: innerDDL, signature: '' },
+    sAppConfig: { id: 'org.sereus.health', version: '1.1', schemaVersion: 1, schema: innerDDL, signature: '' },
     founder: true,
   });
   const db = strand.database.getDatabase();

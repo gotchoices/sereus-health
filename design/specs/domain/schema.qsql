@@ -3,6 +3,8 @@
 -- Hash of this file enforces schema consistency across the network.
 --
 -- Version: 1.1
+-- Schema version: 1 — raise it (SAPP_SCHEMA_VERSION in apps/mobile/src/services/CadreService.ts)
+--   with every change to this file; a strand refuses an app older than its newest applied schema.
 -- Format: Quereus Declarative Schema
 --
 -- Time model (see rules.md / logging.md):

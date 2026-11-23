@@ -381,6 +381,15 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Sereus 1.24.0 / optimystic 1.29.0 / quereus 5.6.1 (2026-11-23).  `SAppConfig.schemaVersion`
+      (SAPP_SCHEMA_VERSION = 1 in CadreService; raise it with every schema.qsql change, noted in
+      its header); `profile: 'transaction'` -> `nodeClass: 'device'`; W7 (Quereus pin) backed out,
+      optimystic#66 fixed.  Every strand member must run 1.24 or later.  test/stack moved to 1.24.
+      S7 release, fresh cadre, 2 cadre-cli 1.24 nodes via apps/mobile/test/device/node.sh: restore
+      78 s; save returns ~40 ms, local commit 0.82-0.98 s, synced 2.8-3.2 s, cohort 3; History items
+      0.65-0.71 s, New Entry item usage 0.92-1.04 s, Catalog counts ~0.3 s; nodes down -> save
+      queued ("1 waiting to sync"), drained 56 s after the nodes returned.  Node bench: with one
+      node the phone's strand connects and saves are held in ~0.5 s (was ~37 s; sereus#56).
 - [x] Sereus 1.23.0 / optimystic 1.27.0 / quereus 5.4.0 (2026-11-16).  Version bump only: no app
       code change needed (no `db.watch`; `db.close()` not called inside a statement; no foreign
       key actions or enforcement; no case-insensitive/timespan/boolean/any columns; the one

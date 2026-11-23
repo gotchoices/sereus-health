@@ -41,7 +41,7 @@ const journals = new Map();
 const phone = new CadreNode({
   privateKey: identity,
   controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] },
-  profile: 'transaction',
+  nodeClass: 'device',
   requireSignedSchemas: false,
   strandFilter: { mode: 'sAppId', sAppId: 'org.example.repro' },
   storage: { provider: (scope) => { if (!storages.has(scope)) storages.set(scope, new MemoryRawStorage()); return storages.get(scope); } },
@@ -90,7 +90,7 @@ await phone.initializeSeedBootstrap(owner.privateKeyB64);
 await phone.publishStrand(strandId, 'o');
 strand = await phone.addStrand({
   strandRow: { Id: strandId, MemberPrivateKey: null, Type: 'o', FounderOwnerKey: owner.publicKeyB64, FounderPeerId: phone.peerId.toString() },
-  sAppConfig: { id: 'org.example.repro', version: '1', schema: 'table item (id text primary key, name text);', signature: '' },
+  sAppConfig: { id: 'org.example.repro', version: '1', schemaVersion: 1, schema: 'table item (id text primary key, name text);', signature: '' },
   founder: true,
 });
 db = strand.database.getDatabase();

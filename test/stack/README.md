@@ -9,8 +9,7 @@ against real `cadre-cli` nodes on this machine.
 Use it to find causes and compare stack versions. Absolute numbers differ from a phone (Node on a Mac
 is roughly 30× faster than Hermes on a Galaxy S7 for this work); confirm phone behavior on a device.
 
-Its `package.json` pins the stack versions the app runs (Quereus at 5.4.0, as the app does: see
-W7 in `docs/stack-workarounds.md`); move them together with the app's. The device helper
+Its `package.json` pins the stack versions the app runs; move them together with the app's. The device helper
 `apps/mobile/test/device/node.sh` runs its `cadre-cli`.
 
 ```
