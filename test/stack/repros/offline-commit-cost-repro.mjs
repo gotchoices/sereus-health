@@ -13,13 +13,13 @@
 // env: MODE=offline|online  N=200  WAIT=0
 import { mkdtempSync } from 'node:fs'; import { randomUUID } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { CadreNode, ed25519KeyPairFromLibp2p } from '@serfab/cadre-core';
-import { MemoryRawStorage } from '@optimystic/db-p2p'; import { FileKVStore } from '@optimystic/db-p2p-storage-fs';
+import { memoryNodeStorage } from '@optimystic/db-p2p'; import { FileKVStore } from '@optimystic/db-p2p-storage-fs';
 import { generateKeyPair } from '@libp2p/crypto/keys'; import { webSockets } from '@libp2p/websockets';
 const MODE = process.env.MODE ?? 'offline'; const N = Number(process.env.N ?? 200);
 const identity = await generateKeyPair('Ed25519'); const owner = ed25519KeyPairFromLibp2p(identity);
 const st = new Map(); const jd = mkdtempSync(join(tmpdir(), 'oc-'));
 const node = new CadreNode({ privateKey: identity, controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] }, nodeClass: 'device', requireSignedSchemas: false,
-  storage: { provider: (s) => { if (!st.has(s)) st.set(s, new MemoryRawStorage()); return st.get(s); } },
+  storage: { open: async (s) => { if (!st.has(s)) st.set(s, memoryNodeStorage()); return st.get(s); } },
   network: { listenAddrs: [], transports: [webSockets()] }, hibernation: { enabled: false },
   strandOffline: { journal: (s) => new FileKVStore(join(jd, s)), initialMode: MODE } });
 let committed = 0; node.on('strand:offline-status', ({ status }) => { if (status.kind === 'committed') committed++; });

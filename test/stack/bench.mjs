@@ -1,6 +1,6 @@
 // Health's real schema + a real backup, then health's own slowest queries, timed in:
 //   memory — plain Quereus (in-memory vtab): the cost of the SQL itself
-//   strand — a solo cadre-core strand on optimystic (MemoryRawStorage), as on the phone
+//   strand — a solo cadre-core strand on optimystic (memoryNodeStorage), as on the phone
 //
 // Run:  SYNTH=1 node query-perf.mjs   (or: node query-perf.mjs <health-backup.yaml>)
 //   env: MODES=memory,strand  RUNS=3  NODES=0  CADRE=<cadre-cli bin>  LATENCY_MS=0  STORAGE_DELAY_MS=0
@@ -10,13 +10,13 @@ import { readFileSync, appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import yaml from 'js-yaml';
 import { Database } from '@quereus/quereus';
-import { CadreNode, ed25519KeyPairFromLibp2p, encodeNodeClaimPayload, decodeNodeClaimPayload } from '@serfab/cadre-core';
+import { CadreNode, ed25519KeyPairFromLibp2p, encodeNodeClaimPayload, decodeNodeClaimPayload, generateStrandMemberKey } from '@serfab/cadre-core';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
-import { MemoryRawStorage } from '@optimystic/db-p2p';
+import { memoryNodeStorage } from '@optimystic/db-p2p';
 import { FileKVStore } from '@optimystic/db-p2p-storage-fs';
 import { generateKeyPair } from '@libp2p/crypto/keys';
 import { webSockets } from '@libp2p/websockets';
@@ -197,7 +197,7 @@ async function openStrand() {
     nodeClass: 'device',
     requireSignedSchemas: false,
     strandFilter: { mode: 'sAppId', sAppId: 'org.sereus.health' },
-    storage: { provider: (scope) => { if (!storages.has(scope)) storages.set(scope, new MemoryRawStorage()); return slowStorage(storages.get(scope)); } },
+    storage: { open: async (scope) => { if (!storages.has(scope)) storages.set(scope, memoryNodeStorage()); const ns = storages.get(scope); return { ...ns, blocks: slowStorage(ns.blocks) }; } },
     network: { listenAddrs: [], transports: [withLatency(webSockets())], connectionGater: { denyDialMultiaddr: () => false } },
     hibernation: { enabled: false },
     // OFFLINE=1: the phone's strand in offline mode, as health runs it (sereus 1.19.1). The journal
@@ -211,9 +211,12 @@ async function openStrand() {
   const owner = ed25519KeyPairFromLibp2p(identity);
   await node.getControlDatabase().ensureOwnerKey(owner.publicKeyB64);
   await node.initializeSeedBootstrap(owner.privateKeyB64);
-  await node.publishStrand(strandId, 'o');
+  // Closed, as health founds its strand (STRAND_TYPE=o for an open one).
+  const type = process.env.STRAND_TYPE === 'o' ? 'o' : 'c';
+  const memberKey = type === 'c' ? await generateStrandMemberKey() : null;
+  await node.publishStrand(strandId, type, memberKey ?? undefined);
   const strand = await node.addStrand({
-    strandRow: { Id: strandId, MemberPrivateKey: null, Type: 'o', FounderOwnerKey: owner.publicKeyB64, FounderPeerId: node.peerId.toString() },
+    strandRow: { Id: strandId, MemberPrivateKey: memberKey, Type: type, FounderOwnerKey: owner.publicKeyB64, FounderPeerId: node.peerId.toString() },
     sAppConfig: { id: 'org.sereus.health', version: '1.1', schemaVersion: 1, schema: innerDDL, signature: '' },
     founder: true,
   });

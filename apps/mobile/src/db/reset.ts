@@ -49,6 +49,7 @@ export async function resetDatabaseForDev(): Promise<void> {
       '@sereus/partyId',
       '@sereus/healthStrandId',
       '@sereus/healthStrandFounded',
+      '@sereus/healthStrandType', // STRAND_TYPE_KEY (services/CadreService.ts)
       '@sereus/bootstrapNodes',
       '@sereus/connectionsSnapshot', // CONNECTIONS_SNAPSHOT_KEY (data/sereusConnections.ts)
     ]);

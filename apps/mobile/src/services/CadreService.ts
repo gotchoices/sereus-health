@@ -55,6 +55,7 @@ import {
   type KeyStore,
   type NodeClaimPayload,
   ed25519KeyPairFromLibp2p,
+  generateStrandMemberKey,
   type Ed25519KeyPair,
   type MachineRemovalRefusal,
   type MachineRemovalResult,
@@ -73,9 +74,10 @@ import { webSockets } from '@libp2p/websockets';
 import { circuitRelayTransport } from '@libp2p/circuit-relay-v2';
 import { webRTC } from '@libp2p/webrtc';
 import { multiaddr } from '@multiformats/multiaddr';
-import type { Libp2pTransports } from '@optimystic/db-p2p';
+import type { Libp2pTransports, OpenNodeStorage } from '@optimystic/db-p2p';
+import { DEFAULT_DEVICE_STORAGE_ALLOTMENT_BYTES } from '@serfab/cadre-core/edge-node';
 import {
-  LevelDBRawStorage,
+  levelDbNodeStorage,
   LevelDBKVStore,
   openOptimysticRNDb,
   loadOrCreateRNPeerKey,
@@ -116,6 +118,14 @@ const PARTY_ID_KEY = '@sereus/partyId';
 const STRAND_ID_KEY = '@sereus/healthStrandId';
 /** Set once the health strand has been founded + published (see doStart). */
 const STRAND_FOUNDED_KEY = '@sereus/healthStrandFounded';
+/**
+ * Set to 'c' when the health strand was founded closed.  A strand founded before health moved to
+ * closed strands (2026-11-28) is open, and a strand's type is fixed at founding, so such an install
+ * cannot continue: it is told to clear its data.
+ */
+const STRAND_TYPE_KEY = '@sereus/healthStrandType';
+/** The node-local record holding the health strand's member key (its read secret), by strand id. */
+const STRAND_MEMBER_KEY_KV = 'health-strand-member-key';
 /** JSON array of bootstrap multiaddrs the user has added (Linux cadre nodes). */
 const BOOTSTRAP_NODES_KEY = '@sereus/bootstrapNodes';
 /**
@@ -300,14 +310,13 @@ class CadreServiceImpl {
   /** Listeners for the health strand's offline queue (see onOfflineStatus / onQueueState). */
   private readonly offlineStatusHandlers = new Set<(e: StrandOfflineStatus) => void>();
   private readonly queueStateHandlers = new Set<(e: StrandQueueState) => void>();
-  /** Each strand's offline journal, one per scope (cadre-core asks again on every rebuild). */
-  private readonly offlineJournals = new Map<string, InstanceType<typeof LevelDBKVStore>>();
   /**
-   * Each scope's block storage, one per scope.  Since optimystic 1.23 it carries its own read cache
-   * and a second one over the same handle throws while the first is open, so every request for a
-   * scope gets this one (as @serfab/cadre-rn's phone storage keeps it).
+   * Each scope's storage — blocks, the node-local key-value store (which also holds a strand's
+   * offline journal) and blob pieces — one per scope (sereus 1.25 `storage.open`).
+   * `levelDbNodeStorage` refuses a second open over one handle while the first is open, so every
+   * request for a scope gets this one, as @serfab/cadre-rn's phone storage keeps it.
    */
-  private readonly blockStores = new Map<string, InstanceType<typeof LevelDBRawStorage>>();
+  private readonly nodeStorages = new Map<string, OpenNodeStorage>();
   /** The node-local records' store (trusted owners, bootstrap peers, …), closed on stop. */
   private nodeLocalKv: InstanceType<typeof LevelDBKVStore> | null = null;
 
@@ -444,14 +453,10 @@ class CadreServiceImpl {
           // `scope` is cadre-core's storage scope key — `control-<hex>` for the
           // control network, the (lowercase) strand id for a strand.  It is
           // opaque and already safe as a database-name segment: use it verbatim.
-          provider: (scope: string) => {
-            let storage = this.blockStores.get(scope);
-            if (!storage) {
-              storage = new LevelDBRawStorage(this.getOrOpenDb(scope));
-              this.blockStores.set(scope, storage);
-            }
-            return storage;
-          },
+          open: async (scope: string) => this.scopeStorage(scope),
+          // LevelDB reports no free space, so without an allotment a node cannot tell how full
+          // it is and never refuses new data (sereus 1.25).  The phone kits' default, per network.
+          allotmentBytes: DEFAULT_DEVICE_STORAGE_ALLOTMENT_BYTES,
         },
         // Offline mode (sereus 1.19.1 / optimystic 1.20): a health-strand commit resolves once
         // the transaction is journaled on this phone, and the cadre gets it in the background, in
@@ -461,14 +466,10 @@ class CadreServiceImpl {
         // Strand tables stay network-acknowledged (tagged by Sereus).  See domain/cadre.md →
         // Write Outcomes, and src/sync/pendingChanges.ts for how the app follows the queue.
         strandOffline: {
-          journal: (scope: string) => {
-            let journal = this.offlineJournals.get(scope);
-            if (!journal) {
-              journal = new LevelDBKVStore(this.getOrOpenDb(scope));
-              this.offlineJournals.set(scope, journal);
-            }
-            return journal;
-          },
+          // The scope's own key-value store: a second store over the same handle would not see
+          // its unflushed writes (sereus 1.25).  Same default prefix as before, so queued
+          // transactions survive the upgrade.
+          journal: (scope: string) => this.scopeStorage(scope).kv,
           initialMode: 'offline',
         },
         network: {
@@ -557,6 +558,16 @@ class CadreServiceImpl {
       const strandId = await this.getOrCreateValue(STRAND_ID_KEY);
       this._strandId = strandId;
       const founded = (await AsyncStorage.getItem(STRAND_FOUNDED_KEY)) === '1';
+      if (founded && (await AsyncStorage.getItem(STRAND_TYPE_KEY)) !== 'c') {
+        throw new Error(
+          'This install holds an open health strand from an earlier build.  Health now uses a closed ' +
+            '(private) strand, and a strand cannot change type: clear the app data to start over.',
+        );
+      }
+      // Closed strand (private health record): per-party membership, managers and revocation
+      // (sereus docs/strands/lifecycle.md).  Its member key is minted once and kept here, so the
+      // publish (which may be deferred until the owner key exists) and every launch use the same one.
+      const memberKey = await this.strandMemberKey(strandId);
 
       // First time only: publish the strand into the control DB so a joining
       // drone discovers + replicates it, and found it (write the Header /
@@ -570,7 +581,7 @@ class CadreServiceImpl {
           // notes).  A timeout is not that error, so it is not retried.
           await retryAfterRestart(() =>
             withTimeout(
-              this.node!.publishStrand(strandId, 'o'),
+              this.node!.publishStrand(strandId, 'c', memberKey),
               CONTROL_OP_TIMEOUT_MS,
               'publishStrand',
             ),
@@ -594,8 +605,8 @@ class CadreServiceImpl {
       this.healthStrand = await attachStrandWhenWritable(this.node, {
         strandRow: {
           Id: strandId,
-          MemberPrivateKey: null,
-          Type: 'o', // open strand
+          MemberPrivateKey: memberKey,
+          Type: 'c', // closed strand
           // cadre-core 0.13: provenance — the owner key of the machine that
           // published this Strand row.  We ARE the founder (we publishStrand
           // above under our own owner identity), so it's our own owner key.
@@ -618,7 +629,7 @@ class CadreServiceImpl {
       logger.info('Health strand ready. Database available:', !!this.healthStrand?.database);
 
       if (!founded) {
-        await AsyncStorage.setItem(STRAND_FOUNDED_KEY, '1');
+        await AsyncStorage.multiSet([[STRAND_FOUNDED_KEY, '1'], [STRAND_TYPE_KEY, 'c']]);
       }
     } catch (err) {
       this._startError = err instanceof Error ? err.message : String(err);
@@ -914,6 +925,19 @@ class CadreServiceImpl {
    * connected node can discover it.  Safe to call repeatedly; failures are
    * logged, not thrown.
    */
+  /** The health strand's member key: read from the node-local store, minted and flushed on first use. */
+  private async strandMemberKey(strandId: string): Promise<string> {
+    const kv = this.nodeLocalKv;
+    if (!kv) throw new Error('node-local store not open');
+    const slot = `${STRAND_MEMBER_KEY_KV}.${strandId}`;
+    const existing = await kv.get(slot);
+    if (existing) return existing;
+    const key = await generateStrandMemberKey();
+    await kv.set(slot, key);
+    await kv.flush(); // on disk before anything is published or written under it
+    return key;
+  }
+
   private async republishStrand(): Promise<void> {
     if (!this.node || !this._strandId) return;
     if (!this._authorityPublicKey) {
@@ -921,11 +945,12 @@ class CadreServiceImpl {
       if (!this._authorityPublicKey) return;
     }
     try {
+      const memberKey = await this.strandMemberKey(this._strandId);
       // Same transient-only retry as the founding publish: this runs right after a
       // node is added, which is exactly when the control cohort is still settling.
       await retryAfterRestart(() =>
         withTimeout(
-          this.node!.publishStrand(this._strandId!, 'o'),
+          this.node!.publishStrand(this._strandId!, 'c', memberKey),
           CONTROL_OP_TIMEOUT_MS,
           'publishStrand',
         ),
@@ -1015,8 +1040,7 @@ class CadreServiceImpl {
     // so rn-leveldb's per-name lock is released.  Without this, `LevelDB.destroyDB(name)` from
     // `resetDatabaseForDev` would throw "DB is open" on the very next call.
     const stores: Array<[string, { close(): Promise<void> }]> = [
-      ...[...this.offlineJournals].map(([scope, j]): [string, { close(): Promise<void> }] => [`journal ${scope}`, j]),
-      ...[...this.blockStores].map(([scope, b]): [string, { close(): Promise<void> }] => [`blocks ${scope}`, b]),
+      ...[...this.nodeStorages].map(([scope, n]): [string, { close(): Promise<void> }] => [`storage ${scope}`, n]),
       ...(this.nodeLocalKv ? [['node-local store', this.nodeLocalKv] as [string, { close(): Promise<void> }]] : []),
     ];
     for (const [what, store] of stores) {
@@ -1026,8 +1050,7 @@ class CadreServiceImpl {
         logger.warn(`close ${what} failed:`, e);
       }
     }
-    this.offlineJournals.clear();
-    this.blockStores.clear();
+    this.nodeStorages.clear();
     this.nodeLocalKv = null;
     for (const [strandId, db] of this.openDbs) {
       try {
@@ -1052,6 +1075,16 @@ class CadreServiceImpl {
    * `rn-leveldb` permits exactly one open handle per database name, so the
    * cache is mandatory.
    */
+  /** One scope's storage over its LevelDB database, opened once (see {@link nodeStorages}). */
+  private scopeStorage(scope: string): OpenNodeStorage {
+    let storage = this.nodeStorages.get(scope);
+    if (!storage) {
+      storage = levelDbNodeStorage(this.getOrOpenDb(scope));
+      this.nodeStorages.set(scope, storage);
+    }
+    return storage;
+  }
+
   private getOrOpenDb(strandId: string): OptimysticDb {
     let db = this.openDbs.get(strandId);
     if (!db) {

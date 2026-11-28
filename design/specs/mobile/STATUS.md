@@ -381,6 +381,28 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Health strand closed (2026-11-28).  Founded `'c'` with a member key (`generateStrandMemberKey`,
+      kept in the node-local store and flushed before the publish); republish uses the same key.
+      An install with an open strand from an earlier build stops with "clear the app data" (strand
+      type is fixed at founding).  test/stack's bench founds closed too (`STRAND_TYPE=o` for open):
+      load 69 vs 60 ms/row, a second node's first copy ~104 vs ~48 s, synced with 2 nodes
+      0.36-0.77 vs 0.27-0.40 s.  S7 release, fresh cadre, 2 nodes: restore 84 s; save returns
+      40-84 ms, local commit ~0.87 s, synced 2.95-3.5 s, cohort 3 (JS stalls 1.4-1.6 s); offline
+      save kept its marker across a kill/restart and drained 36 s after the nodes returned.
+      Closed is not private yet: a party never invited can read AND write a closed strand with its
+      id and a node address (repro `test/stack/repros/closed-strand-snoop-repro.mjs`, filed
+      sereus#69; allowlist admission is Sereus backlog `feat-strand-member-allowlist-admission`).
+- [x] Sereus 1.25.0 / optimystic 1.30.0 / quereus 5.7.1 (2026-11-27).  `storage.provider` ->
+      `storage.open(scope)`: one `levelDbNodeStorage` per scope (blocks, node-local key-value
+      store, blob pieces); the offline journal is that storage's `kv` (same default prefix, so
+      queued transactions carry over); `allotmentBytes` = the device default (2 GiB per network;
+      LevelDB reports no free space).  Every machine of a party and of a strand must run 1.25.
+      test/stack on 1.25 (`memoryNodeStorage`).  S7 upgrade in place from 1.24: data opened, a
+      save queued under 1.24 kept its marker and drained once the nodes (cadre-cli 1.25 over
+      their 1.24 data) returned.  **Slower than 1.24**, fresh cadre and upgraded alike: save
+      returns ~0.2-0.29 s (was ~40 ms), local commit ~1.05-1.2 s, synced 4.0-5.1 s (was
+      2.8-3.2 s), with a 2.3-2.9 s JS stall per save; not the allotment (same without it).
+      Screens unchanged (History items ~0.65-0.75 s, New Entry ~0.94-0.98 s).  Cause not found yet.
 - [x] Sereus 1.24.0 / optimystic 1.29.0 / quereus 5.6.1 (2026-11-23).  `SAppConfig.schemaVersion`
       (SAPP_SCHEMA_VERSION = 1 in CadreService; raise it with every schema.qsql change, noted in
       its header); `profile: 'transaction'` -> `nodeClass: 'device'`; W7 (Quereus pin) backed out,

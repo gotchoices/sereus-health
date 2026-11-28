@@ -9,7 +9,7 @@
 // store (not MemoryKVStore, which the plugin refuses): `JOURNAL=pause` adds a 1 ms pause per flush.
 import { randomUUID } from 'node:crypto';
 import { CadreNode, ed25519KeyPairFromLibp2p } from '@serfab/cadre-core';
-import { MemoryRawStorage } from '@optimystic/db-p2p';
+import { memoryNodeStorage } from '@optimystic/db-p2p';
 import { generateKeyPair } from '@libp2p/crypto/keys';
 import { webSockets } from '@libp2p/websockets';
 
@@ -43,7 +43,7 @@ const node = new CadreNode({
   controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] },
   nodeClass: 'device',
   requireSignedSchemas: false,
-  storage: { provider: () => new MemoryRawStorage() },
+  storage: { open: async () => memoryNodeStorage() },
   network: { listenAddrs: [], transports: [webSockets()] },
   hibernation: { enabled: false },
   strandOffline: {

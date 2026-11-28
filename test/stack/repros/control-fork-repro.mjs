@@ -10,7 +10,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CadreNode, ed25519KeyPairFromLibp2p, encodeNodeClaimPayload, decodeNodeClaimPayload } from '@serfab/cadre-core';
-import { MemoryRawStorage } from '@optimystic/db-p2p';
+import { memoryNodeStorage } from '@optimystic/db-p2p';
 import { generateKeyPair } from '@libp2p/crypto/keys';
 import { webSockets } from '@libp2p/websockets';
 
@@ -27,7 +27,7 @@ const phone = new CadreNode({
   controlNetwork: { partyId: randomUUID(), bootstrapNodes: [] },
   nodeClass: 'device',
   requireSignedSchemas: false,
-  storage: { provider: () => new MemoryRawStorage() },
+  storage: { open: async () => memoryNodeStorage() },
   network: { listenAddrs: [], transports: [webSockets()], connectionGater: { denyDialMultiaddr: () => false } },
   hibernation: { enabled: false },
 });

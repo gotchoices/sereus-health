@@ -61,8 +61,17 @@ Rules:
 - **Cadre**: A user's personal cluster of devices (phone, server, NAS, etc.)
 - **Party ID**: UUID identifier for the cadre; auto-generated on first run
 - **Control Network**: Private database shared by cadre nodes (manages membership and strands)
-- **Strand**: Shared data space backed by an optimystic database
-- **Strand Guests**: Third parties with strand-level access (e.g., a doctor)
+- **Strand**: Shared data space backed by an optimystic database.  The health strand is the
+  person's private health record, so it is a **closed** strand (`'c'`): per-party membership,
+  managers (the person is the founding manager) and removal of a member, which the remaining
+  machines then refuse.  Strand type is fixed when a strand is founded.  Closed does not yet mean
+  private from strangers: today Sereus serves, and accepts writes from, a peer that was never a
+  member if it has the strand id and a node's address (sereus#69,
+  `test/stack/repros/closed-strand-snoop-repro.mjs`).
+- **Strand Guests**: Third parties invited into the health strand (e.g., a doctor), as members of
+  the closed strand, removable by the person.  Sereus has no per-member roles: a guest can read the
+  whole strand, and what a guest may write is up to the app schema.  Not shipped until guest
+  management (list, revoke, expiry) is designed.
 
 ## Authority Keys
 
