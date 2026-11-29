@@ -72,6 +72,9 @@ const en: Dict = {
   'logHistory.errorLoading': 'Failed to load history.',
   'logHistory.retry': 'Retry',
   'logHistory.clone': 'Clone',
+  'logHistory.openGraphs': 'Graphs',
+  'logHistory.search': 'Search entries',
+  'logHistory.newEntry': 'New entry',
   'logHistory.itemsMore': '+{count} more',
 
   'editEntry.titleNew': 'New Entry',

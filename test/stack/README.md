@@ -52,6 +52,7 @@ the cadre), like chat's CLI.
 - `callers.mjs` — calling-module chains in a CPU profile.
 - `restart-test.mjs` — does a phone-like node reopen its strand after a restart (nodes up / offline / one removed)?
 - `divergence-test.mjs` — control-database writes after nodes restart (sereus#53 scenarios).
+- `repros/address-parsing-count-repro.mjs` — exact calls per commit to multiaddr / peer-id parsing and peer-store merges (V8 precise coverage, idle window subtracted).
 - `repros/closed-strand-snoop-repro.mjs` — a party that was never invited reads (and with `WRITE=1` writes) a closed strand, given its id and a node address; `TYPE=o` is the open-strand control.
 - `repros/offline-commit-cost-repro.mjs` — offline mode's cost per small transaction on one machine, by queue depth (vs `MODE=online`).
 - `repros/strand-unconnected-repro.mjs` — after a claim, how long the phone's strand stays unconnected to its nodes (committing alone, cohort 1).

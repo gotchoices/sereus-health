@@ -381,6 +381,20 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Save responsiveness (2026-11-28).  S21+ calibration (release, 2 nodes): restore 16 s (S7 84),
+      save committed 0.22 s / synced ~1.0 s (S7 0.87 / ~3), History items 134 ms (S7 ~700), New
+      Entry 181 ms (S7 ~950), JS stall per save ~0.5 s (S7 1.4-2.6 s).  Profile of a save (S7 debug,
+      Metro): optimystic `peer-address-book` / `libp2p-key-network` re-parse multiaddrs and peer ids
+      on every save (~2.2 s of ~12 s added, debug), History re-rendering and date formatting ~1.5 s,
+      cadre-rn's Hermes polyfills ~0.6 s, RN WebSocket base64 ~0.4 s.  History fixed: one shared
+      `Intl.DateTimeFormat` with a per-timestamp cache, memoized rows, and the save's preview put
+      into the list instead of re-reading the entry (three queries, ~1.4 s on the S7).  S7 with
+      History on screen: stall 2.2-2.6 -> 1.6-1.9 s (1.5-1.65 with History off screen), synced
+      3.7-4.7 -> 3.2-3.6 s.  The rest is the stack's: optimystic#70 (~790 multiaddr parses and 48 peer-store merges per
+      small commit; `test/stack/repros/address-parsing-count-repro.mjs`).
+      History's header buttons and the row copy button now have accessibility labels.
+      Note: on a closed strand a membership read (`Strand.MemberPeer`, ~0.4 s) recurs with its own
+      ~2 s stall on the S7.
 - [x] Health strand closed (2026-11-28).  Founded `'c'` with a member key (`generateStrandMemberKey`,
       kept in the node-local store and flushed before the publish); republish uses the same key.
       An install with an open strand from an earlier build stops with "clear the app data" (strand

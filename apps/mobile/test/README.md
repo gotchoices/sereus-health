@@ -3,7 +3,7 @@
 | Folder | What | Runs on |
 |---|---|---|
 | `unit/` | Jest unit tests (`yarn test`). Tests next to the code they cover (`src/**/__tests__`) run too. | Node |
-| `device/` | Scripts that drive health on a phone over USB: local cadre test nodes (`node.sh`), guarded screen timing (`screens.sh`). | a phone + this Mac |
+| `device/` | Scripts that drive health on a phone over USB: test APKs (`build-apk.sh`), local cadre test nodes (`node.sh`), guarded screen timing (`screens.sh`). | a phone + this Mac |
 | `perf/` | Device timing and profiling: `[perf]` log summaries, CPU profiles over CDP, per-module attribution. | a phone (`HEALTH_PERF=1` build) |
 
 Tests of the Sereus stack itself under health's schema, which import no app code, live outside the
@@ -11,6 +11,13 @@ app in [`test/stack/`](../../../test/stack/) at the repository root. It has its 
 and dependency tree, kept away from Metro's.
 
 ## Device scripts
+
+**Test phones get debug-key APKs only.** `device/build-apk.sh` builds a release APK signed with
+`android/app/debug.keystore` (the same key debug builds use), checks the signature, and copies it to
+`android/app/build/outputs/apk/device-test/health-device-test.apk`; `build-apk.sh install` installs
+that copy on `$DEVICE`. The owner's own key signs only published builds, from the owner's shell.
+An APK signed with the other key cannot replace an installed one without uninstalling, which wipes
+the phone's data.
 
 Typical cadre-node session with a phone on USB (see `node.sh` for details):
 

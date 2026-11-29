@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,7 +12,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getLogHistoryEntry, getLogHistoryPage, type LogEntry, type LogCursor } from '../data/logHistory';
 import SyncStatusLine from '../components/SyncStatusLine';
-import { onChangeCommitted } from '../sync/pendingChanges';
+import { getPendingChanges, onChangeCommitted } from '../sync/pendingChanges';
 import { newestFirst, overlayHistory } from '../sync/historyOverlay';
 import { usePendingChanges } from '../sync/usePendingChanges';
 import { getTypeCount } from '../data/catalogImport';
@@ -21,6 +21,112 @@ import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 
 type Tab = 'home' | 'catalog' | 'assistant' | 'settings';
+
+/**
+ * One shared formatter, and each timestamp formatted once.  `toLocaleString` builds a new
+ * `Intl.DateTimeFormat` on every call, which on Hermes made re-rendering History after a save
+ * cost most of a second on a Galaxy S7.
+ */
+let timestampFormat: Intl.DateTimeFormat | null = null;
+const formattedTimestamps = new Map<string, string>();
+function formatTimestamp(iso: string): string {
+  const cached = formattedTimestamps.get(iso);
+  if (cached !== undefined) return cached;
+  timestampFormat ??= new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const text = timestampFormat.format(new Date(iso));
+  if (formattedTimestamps.size >= 2000) formattedTimestamps.clear();
+  formattedTimestamps.set(iso, text);
+  return text;
+}
+
+type EntryMark = 'saving' | 'local' | undefined;
+
+/**
+ * One History row.  Memoized: a save changes the pending list several times (saving, written,
+ * synced), and only the rows whose entry or mark changed need to render again.
+ */
+const EntryRow = memo(function EntryRow(props: {
+  item: LogEntry;
+  mark: EntryMark;
+  onEdit: (entryId: string) => void;
+  onClone: (entryId: string) => void;
+}) {
+  const { item, mark } = props;
+  const theme = useTheme();
+  const t = useT();
+  const allNames = [...(item.bundles ?? []), ...(item.items ?? [])];
+  const shown = allNames.slice(0, 3);
+  const remaining = Math.max(0, allNames.length - shown.length);
+  const itemsLine =
+    shown.join(', ') + (remaining > 0 ? `, ${t('logHistory.itemsMore', { count: remaining })}` : '');
+
+  return (
+    <TouchableOpacity
+      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      activeOpacity={0.8}
+      onPress={() => props.onEdit(item.id)}
+    >
+      {/* Line 1 */}
+      <View style={styles.row1}>
+        <View style={[styles.badge, { backgroundColor: badgeColor(theme, item.type) }]}>
+          <Text style={styles.badgeText}>{item.type}</Text>
+        </View>
+        <Text style={[styles.timestamp, { color: theme.textSecondary }]} numberOfLines={1}>
+          {formatTimestamp(item.timestamp)}
+        </Text>
+        {mark ? (
+          <View
+            style={styles.syncMark}
+            accessible
+            accessibilityLabel={mark === 'local' ? t('sync.markLocal') : t('sync.markSaving')}
+          >
+            <Ionicons
+              name={mark === 'local' ? 'cloud-offline-outline' : 'time-outline'}
+              size={14}
+              color={theme.textSecondary}
+            />
+          </View>
+        ) : null}
+
+        <TouchableOpacity
+          style={styles.cloneButton}
+          onPress={() => props.onClone(item.id)}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('logHistory.clone')}
+        >
+          <Ionicons name="copy-outline" size={18} color={theme.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Line 2 */}
+      <Text style={[styles.items, { color: theme.textPrimary }]} numberOfLines={1}>
+        {itemsLine}
+      </Text>
+
+      {/* Line 3 (optional) */}
+      {item.comment ? (
+        <Text style={[styles.comment, { color: theme.textSecondary }]} numberOfLines={1}>
+          {item.comment}
+        </Text>
+      ) : null}
+    </TouchableOpacity>
+  );
+});
+
+function badgeColor(theme: ReturnType<typeof useTheme>, type: string): string {
+  const lowerType = type.toLowerCase();
+  if (lowerType === 'activity') return theme.accentActivity;
+  if (lowerType === 'condition') return theme.accentCondition;
+  if (lowerType === 'outcome') return theme.accentOutcome;
+  return theme.accentPrimary;
+}
 
 export default function LogHistory(props: {
   onAddNew: () => void;
@@ -46,11 +152,24 @@ export default function LogHistory(props: {
   const [filterText, setFilterText] = useState('');
   const pending = usePendingChanges();
 
-  // A background save landed: patch that one row from the database instead of reloading the
-  // list (the overlay already showed the change; this swaps in the stored row).
+  // A background save landed: patch that one row instead of reloading the list.  The change's
+  // preview is the row as the editor built it, which is what History shows, so it goes in as is:
+  // reading the entry back costs three queries (over a second on a Galaxy S7) on every save.  The
+  // database is read only for a change without a preview; the next load replaces either.
   useEffect(() => onChangeCommitted(({ kind, entryId }) => {
     if (kind === 'delete') {
       setEntries((prev) => prev.filter((e) => e.id !== entryId));
+      return;
+    }
+    const preview = [...getPendingChanges()]
+      .reverse()
+      .find((c) => c.intent.kind !== 'other' && c.intent.entryId === entryId && c.preview)?.preview;
+    if (preview) {
+      setEntries((prev) => {
+        const next = [...prev.filter((e) => e.id !== entryId), preview];
+        next.sort(newestFirst);
+        return next;
+      });
       return;
     }
     getLogHistoryEntry(entryId)
@@ -130,83 +249,18 @@ export default function LogHistory(props: {
     });
   }, [overlay, filterText, filterVisible]);
 
-  const formatTimestamp = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  };
-
-  const badgeColor = (type: string) => {
-    const lowerType = type.toLowerCase();
-    if (lowerType === 'activity') return theme.accentActivity;
-    if (lowerType === 'condition') return theme.accentCondition;
-    if (lowerType === 'outcome') return theme.accentOutcome;
-    return theme.accentPrimary;
-  };
-
-  const renderEntry = ({ item }: { item: LogEntry }) => {
-    const allNames = [...(item.bundles ?? []), ...(item.items ?? [])];
-    const shown = allNames.slice(0, 3);
-    const remaining = Math.max(0, allNames.length - shown.length);
-    const itemsLine =
-      shown.join(', ') + (remaining > 0 ? `, ${t('logHistory.itemsMore', { count: remaining })}` : '');
-
-    return (
-      <TouchableOpacity
-        style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        activeOpacity={0.8}
-        onPress={() => props.onEdit(item.id)}
-      >
-        {/* Line 1 */}
-        <View style={styles.row1}>
-          <View style={[styles.badge, { backgroundColor: badgeColor(item.type) }]}>
-            <Text style={styles.badgeText}>{item.type}</Text>
-          </View>
-          <Text style={[styles.timestamp, { color: theme.textSecondary }]} numberOfLines={1}>
-            {formatTimestamp(item.timestamp)}
-          </Text>
-          {overlay.marks.get(item.id) ? (
-            <View
-              style={styles.syncMark}
-              accessible
-              accessibilityLabel={overlay.marks.get(item.id) === 'local' ? t('sync.markLocal') : t('sync.markSaving')}
-            >
-              <Ionicons
-                name={overlay.marks.get(item.id) === 'local' ? 'cloud-offline-outline' : 'time-outline'}
-                size={14}
-                color={theme.textSecondary}
-              />
-            </View>
-          ) : null}
-
-          <TouchableOpacity
-            style={styles.cloneButton}
-            onPress={() => props.onClone(item.id)}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="copy-outline" size={18} color={theme.textSecondary} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Line 2 */}
-        <Text style={[styles.items, { color: theme.textPrimary }]} numberOfLines={1}>
-          {itemsLine}
-        </Text>
-
-        {/* Line 3 (optional) */}
-        {item.comment ? (
-          <Text style={[styles.comment, { color: theme.textSecondary }]} numberOfLines={1}>
-            {item.comment}
-          </Text>
-        ) : null}
-      </TouchableOpacity>
-    );
-  };
+  // Stable callbacks for the memoized rows: the latest props without re-rendering every row.
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const onEdit = useCallback((id: string) => propsRef.current.onEdit(id), []);
+  const onClone = useCallback((id: string) => propsRef.current.onClone(id), []);
+  const marks = overlay.marks;
+  const renderEntry = useCallback(
+    ({ item }: { item: LogEntry }) => (
+      <EntryRow item={item} mark={marks.get(item.id) as EntryMark} onEdit={onEdit} onClone={onClone} />
+    ),
+    [marks, onEdit, onClone],
+  );
 
   // Empty state depends on WHY the list is empty:
   //  - catalog empty  → guide the user to set up a catalog (onboarding)
@@ -249,13 +303,28 @@ export default function LogHistory(props: {
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('logHistory.title')}</Text>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={props.onOpenGraphs} style={styles.headerIcon}>
+          <TouchableOpacity
+            onPress={props.onOpenGraphs}
+            style={styles.headerIcon}
+            accessibilityRole="button"
+            accessibilityLabel={t('logHistory.openGraphs')}
+          >
             <Ionicons name="stats-chart-outline" size={22} color={theme.textSecondary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setFilterVisible((v) => !v)} style={styles.headerIcon}>
+          <TouchableOpacity
+            onPress={() => setFilterVisible((v) => !v)}
+            style={styles.headerIcon}
+            accessibilityRole="button"
+            accessibilityLabel={t('logHistory.search')}
+          >
             <Ionicons name="search-outline" size={22} color={theme.textSecondary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={props.onAddNew} style={styles.headerIcon}>
+          <TouchableOpacity
+            onPress={props.onAddNew}
+            style={styles.headerIcon}
+            accessibilityRole="button"
+            accessibilityLabel={t('logHistory.newEntry')}
+          >
             <Ionicons name="add-circle" size={28} color={theme.accentPrimary} />
           </TouchableOpacity>
         </View>
