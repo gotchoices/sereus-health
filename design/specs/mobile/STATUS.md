@@ -381,6 +381,19 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Sereus 2.0.0 / optimystic 1.31.0 / quereus 5.8.0 (2026-12-01).  Version bump only for health
+      (no moved cadre-rn API in use; cadre-client now on npm, pulled in by cadre-rn).  Breaking in
+      2.0: a closed strand serves only its members' machines (sereus#69: the snoop repro now gets
+      nothing; the open control still reads and writes), and every machine of a closed strand must
+      run 2.0; optimystic >= 1.31 required.  test/stack on 2.0.  S21+ fresh cadre (2 cadre-cli 2.0
+      nodes): restore 17 s; save synced 0.54-0.88 s, JS stall 0.16-0.31 s (1.25: ~1.0 s / ~0.5 s).
+      S7 fresh cadre on 2.0: restore 84 s; synced 3.0-3.4 s, JS stall 1.5-1.7 s, cohort 3.
+      **Upgrading the S7 in place from a 1.25 closed strand fails**: after phone and both nodes
+      move to 2.0 every strand commit gets `Failed to get super-majority: 1/3 approvals (needed 3)`
+      on all three machines, for 6+ minutes and across an app restart; the app cannot open its
+      database.  Asked upstream whether in-place is supported (sereus#73; we expect export/restore).
+      Test phones: wipe and re-found.  Quereus lenses (Beta) are Sereus's intended path for app-schema
+      evolution but not built there yet (`feat-app-schema-migration-through-lenses`); nothing to report.
 - [x] Save responsiveness (2026-11-28).  S21+ calibration (release, 2 nodes): restore 16 s (S7 84),
       save committed 0.22 s / synced ~1.0 s (S7 0.87 / ~3), History items 134 ms (S7 ~700), New
       Entry 181 ms (S7 ~950), JS stall per save ~0.5 s (S7 1.4-2.6 s).  Profile of a save (S7 debug,

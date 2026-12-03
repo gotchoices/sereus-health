@@ -64,10 +64,11 @@ Rules:
 - **Strand**: Shared data space backed by an optimystic database.  The health strand is the
   person's private health record, so it is a **closed** strand (`'c'`): per-party membership,
   managers (the person is the founding manager) and removal of a member, which the remaining
-  machines then refuse.  Strand type is fixed when a strand is founded.  Closed does not yet mean
-  private from strangers: today Sereus serves, and accepts writes from, a peer that was never a
-  member if it has the strand id and a node's address (sereus#69,
-  `test/stack/repros/closed-strand-snoop-repro.mjs`).
+  machines then refuse.  Strand type is fixed when a strand is founded.  Since Sereus 2.0 a closed
+  strand's machines serve only its members' machines (sereus#69; checked with
+  `test/stack/repros/closed-strand-snoop-repro.mjs`: a stranger with the strand id and a node's
+  address is refused, while the open-strand control still reads and writes).  Not checked yet:
+  commits from a peer admitted during a launch window or by a proof (Sereus "Limits").
 - **Strand Guests**: Third parties invited into the health strand (e.g., a doctor), as members of
   the closed strand, removable by the person.  Sereus has no per-member roles: a guest can read the
   whole strand, and what a guest may write is up to the app schema.  Not shipped until guest
