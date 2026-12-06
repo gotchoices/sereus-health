@@ -3,7 +3,7 @@
 | Folder | What | Runs on |
 |---|---|---|
 | `unit/` | Jest unit tests (`yarn test`). Tests next to the code they cover (`src/**/__tests__`) run too. | Node |
-| `device/` | Scripts that drive health on a phone over USB: test APKs (`build-apk.sh`), local cadre test nodes (`node.sh`), guarded screen timing (`screens.sh`). | a phone + this Mac |
+| `device/` | Scripts that drive health on a phone over USB: test APKs (`build-apk.sh`), local cadre test nodes (`node.sh`), guarded taps by text (`ui.sh`, sourced), guarded screen timing (`screens.sh`). | a phone + this Mac |
 | `perf/` | Device timing and profiling: `[perf]` log summaries, CPU profiles over CDP, per-module attribution. | a phone (`HEALTH_PERF=1` build) |
 
 Tests of the Sereus stack itself under health's schema, which import no app code, live outside the

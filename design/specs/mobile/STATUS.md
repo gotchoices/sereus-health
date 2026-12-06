@@ -381,6 +381,15 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Sereus 2.1.0 / optimystic 1.31.0 / quereus 5.10.0 (2026-12-06).  Version bump only for health
+      (2.1's breaking changes are in APIs health does not use: a seatless members-only join now
+      rejects, cadre-client's invitation readiness, `PeerJoinBackfillConfig.responseTimeoutMs`).
+      sereus#73 answered: in-place upgrade from a pre-2.0 closed strand is supported; 2.0.0
+      re-offered a refused admission proof only every 15 min, 2.1 within seconds.  Snoop repro on
+      2.1: stranger still refused.  In place from 2.0, phone and both nodes restarted together: S7
+      synced 3.0-4.0 s (stall 1.5-1.8 s), S21+ 0.85-0.91 s (stall 0.36-0.40 s), cohort 3, no
+      super-majority errors.  Not re-tested: an in-place upgrade from 1.25 (both phones were
+      re-founded on 2.0).
 - [x] Sereus 2.0.0 / optimystic 1.31.0 / quereus 5.8.0 (2026-12-01).  Version bump only for health
       (no moved cadre-rn API in use; cadre-client now on npm, pulled in by cadre-rn).  Breaking in
       2.0: a closed strand serves only its members' machines (sereus#69: the snoop repro now gets

@@ -25,7 +25,8 @@ cmd=$1; k=$2
 [ -n "$cmd" ] && [ -n "$k" ] || { sed -n '2,20p' "$0"; exit 1; }
 [ -x "$CADRE" ] || { echo "no cadre-cli at $CADRE (run npm install in $STACK)"; exit 1; }
 dir="$NODES_DIR/n$k"; tcp=45${k}1; ws=45${k}2; hp=18${k}8; mp=19${k}9
-pids() { pgrep -f "cadre start -c cadre.yaml --health-port $hp" || true; }
+# Only the node process itself: the calling shell's command line can hold the same text.
+pids() { pgrep -f "^node .*cadre start -c cadre.yaml --health-port $hp( |$)" || true; }
 
 case $cmd in
   up)
@@ -45,7 +46,10 @@ case $cmd in
   claim)
     (cd "$dir" && "$CADRE" code -c cadre.yaml --health-port $hp 2>/dev/null) | python3 "$HERE/loopback-code.py";;
   down)
-    for p in $(pids); do kill "$p"; done; echo "node $k stopped";;
+    for p in $(pids); do kill "$p"; done
+    for _ in $(seq 1 10); do [ -z "$(pids)" ] && break; sleep 1; done
+    for p in $(pids); do kill -9 "$p"; done   # a node that ignores SIGTERM for 10 s
+    echo "node $k stopped";;
   status)
     (cd "$dir" && "$CADRE" status -c cadre.yaml --health-port $hp);;
   *) sed -n '2,20p' "$0"; exit 1;;
