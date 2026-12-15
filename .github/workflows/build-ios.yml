@@ -1,0 +1,84 @@
+name: Build iOS (unsigned simulator build)
+
+# Answers one question on every change: does the app still compile for iPhone?
+# It runs the existing `build_simulator` fastlane lane (Debug, iOS Simulator,
+# CODE_SIGNING_ALLOWED=NO). It holds no signing secrets, needs no Apple account
+# and publishes nothing; signed builds stay with `build_ipa` / `beta`, run by a
+# person. Standard GitHub-hosted macOS runners are free for public repositories.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Simulator build (no signing)
+    # macos-15-intel is what this was proven on (about 75 minutes, nothing cached).
+    # macos-15 (Apple silicon) should be several times faster, but on 2026-12-14 its
+    # free pool dropped queued jobs for lack of capacity; switch when it is dependable.
+    runs-on: macos-15-intel
+    timeout-minutes: 100
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      # apps/mobile has a yarn 4 lockfile but no .yarnrc.yml of its own; without
+      # this yarn would default to Plug'n'Play, which React Native cannot use.
+      YARN_NODE_LINKER: node-modules
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable corepack and yarn 4
+        run: |
+          corepack enable
+          corepack prepare yarn@4.12.0 --activate
+
+      - name: Tool versions
+        run: |
+          node --version
+          yarn --version
+          xcodebuild -version
+
+      # --no-immutable (yarn turns immutable on by itself in CI): the repository pins no yarn version (no packageManager
+      # field), and yarn 4 minors write different patch hashes into the lockfile.
+      - name: Install dependencies
+        run: yarn install --no-immutable
+
+      # Gemfile.lock was resolved on the macOS system Ruby (2.6.10, Bundler
+      # 1.17.2) and pins gems that refuse Ruby >= 3.2, so use that same Ruby
+      # here instead of ruby/setup-ruby.
+      - name: Install gems with the system Ruby
+        working-directory: apps/mobile
+        run: |
+          export PATH="/usr/bin:$PATH"
+          ruby --version
+          bundle --version
+          bundle install --path vendor/bundle --jobs 3
+
+      - name: Install pods
+        working-directory: apps/mobile/ios
+        run: |
+          export PATH="/usr/bin:$PATH"
+          bundle exec pod install
+
+      - name: fastlane build_simulator
+        working-directory: apps/mobile/ios
+        run: |
+          export PATH="/usr/bin:$PATH"
+          bundle exec fastlane build_simulator
