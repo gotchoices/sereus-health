@@ -381,6 +381,31 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [x] Sereus 2.5.0 / optimystic 1.34.0 / quereus 6.3.0 (2026-12-16).  No app code change.  Moved with
+      it: libp2p pins (`libp2p` 3.5.4, `@libp2p/interface` 3.4.0, `@libp2p/peer-id` 6.0.19,
+      `@libp2p/peer-collections` ^7.0.34, `@libp2p/webrtc` 6.0.33, as sereus 2.5's RN reference
+      app), since optimystic >= 1.32 needs libp2p ^3.5.4.  Quereus 6: breaking only for storage
+      modules (removed constraint-trust flags, `synthesizedPrimaryKey`); health has no `select *`
+      (6.2 fixed its column order over joins).  Every machine of a party must run the same Quereus
+      (transaction engine id).  Type-check clean, unit tests pass; test/stack on 2.5 (closed
+      strand still refuses a stranger, open control still reads).  S7 in place from 2.1: app
+      opened its database; both nodes started the strand only 3-5 min after restart.  S7 save
+      timing (2026-12-17, clone + save from History): local commit ~0.2-1 s after the tap,
+      synced 3.1-6 s, cohort 3, no strand errors (2.1: 3.0-4.0 s); JS stalls 1.1-1.5 s around
+      each save (2.1: 1.5-1.8 s), one of 4.1 s as a clone opened, then 0.5-0.8 s stalls for a few
+      seconds after synced.  Nodes restarted again: strand started in 50 s / 70 s (not the 3-5
+      min of 12-16); a save right after still synced in ~5 s, cohort 3.  S21+ in place from 2.1,
+      app and nodes 3/4 upgraded together: both nodes started the strand 35 s after launch, no
+      errors; synced 0.65-0.76 s after the local commit, cohort 3 (2 on the first save, a minute
+      after launch), stalls 0.2-0.28 s (2.1: 0.85-0.91 s, stalls 0.36-0.40 s).  New since 2.1,
+      unused by health: party-private extension tables (2.3), `@serfab/cadre-notifier` (2.5).
+- [x] iOS builds (2026-12-17).  PR #2 (merged): a Podfile hook makes glog's headers textual, so
+      NitroModules 0.37 builds on RN 0.82 (margelo/nitro#1573; drop it at RN 0.84+), plus an
+      unsigned simulator build in GitHub Actions on app PRs (~75 min on macos-15-intel).  Xcode
+      older than 16.3 also needs an iOS 16 deployment target (NitroModules imports CxxStdlib);
+      with it, the app built and launched to Welcome in an iPhone 16 simulator.  `apps/mobile` pins
+      yarn 4.3.1 (`packageManager`) and `nodeLinker: node-modules` (`.yarnrc.yml`), so a fresh
+      clone installs strictly (`--immutable`) without the parent folder's yarn config.
 - [x] Sereus 2.1.0 / optimystic 1.31.0 / quereus 5.10.0 (2026-12-06).  Version bump only for health
       (2.1's breaking changes are in APIs health does not use: a seatless members-only join now
       rejects, cadre-client's invitation readiness, `PeerJoinBackfillConfig.responseTimeoutMs`).

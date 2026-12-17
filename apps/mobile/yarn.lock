@@ -2360,7 +2360,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/crypto@npm:^5.1.10, @libp2p/crypto@npm:^5.1.13, @libp2p/crypto@npm:^5.1.23, @libp2p/crypto@npm:^5.1.9":
+"@libp2p/crypto@npm:^5.1.10, @libp2p/crypto@npm:^5.1.23, @libp2p/crypto@npm:^5.1.9":
   version: 5.1.23
   resolution: "@libp2p/crypto@npm:5.1.23"
   dependencies:
@@ -2387,6 +2387,21 @@ __metadata:
     uint8arraylist: "npm:^3.0.2"
     uint8arrays: "npm:^6.1.1"
   checksum: 10c0/c00d32251c118c3f94a1f2609a8bda22f158e6581f7c7dfcabf3e419ad580dcf2a385655ef06a165486cfb2dfa2c9427c33132d6644e906a05d7d3b614cf7919
+  languageName: node
+  linkType: hard
+
+"@libp2p/crypto@npm:^5.2.1":
+  version: 5.2.1
+  resolution: "@libp2p/crypto@npm:5.2.1"
+  dependencies:
+    "@libp2p/interface": "npm:^3.4.0"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    multiformats: "npm:^14.0.0"
+    protons-runtime: "npm:^7.0.0"
+    uint8arraylist: "npm:^3.0.2"
+    uint8arrays: "npm:^6.1.1"
+  checksum: 10c0/39e8d22f1cbadd9af14018799c62aa99e545f8930a474955a4f40caa7d071c8ea3addfadd3e4b43ae41560cee4d8fd95e58ebc955a1c6d6f531a51692c9051e5
   languageName: node
   linkType: hard
 
@@ -2428,7 +2443,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/interface-internal@npm:^3.0.13, @libp2p/interface-internal@npm:^3.1.13":
+"@libp2p/interface-internal@npm:^3.1.13":
   version: 3.1.13
   resolution: "@libp2p/interface-internal@npm:3.1.13"
   dependencies:
@@ -2440,17 +2455,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/interface@npm:3.3.0":
-  version: 3.3.0
-  resolution: "@libp2p/interface@npm:3.3.0"
+"@libp2p/interface-internal@npm:^3.2.4":
+  version: 3.2.5
+  resolution: "@libp2p/interface-internal@npm:3.2.5"
+  dependencies:
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/peer-collections": "npm:^7.0.35"
+    "@multiformats/multiaddr": "npm:^13.0.3"
+    progress-events: "npm:^1.0.1"
+  checksum: 10c0/098065371553d0d2972c52f149a7e6cd1dda25d12066b3c7cec05dc2108e9fc55cc871a767408c146914a99974dde98dc72620c7e8daf03e7ae8326b6a765631
+  languageName: node
+  linkType: hard
+
+"@libp2p/interface@npm:3.4.0":
+  version: 3.4.0
+  resolution: "@libp2p/interface@npm:3.4.0"
   dependencies:
     "@multiformats/dns": "npm:^1.0.6"
     "@multiformats/multiaddr": "npm:^13.0.3"
-    main-event: "npm:^1.0.1"
+    main-event: "npm:^1.0.5"
     multiformats: "npm:^14.0.0"
     progress-events: "npm:^1.1.0"
     uint8arraylist: "npm:^3.0.2"
-  checksum: 10c0/37f622c68fb359d05559188014846a180bfcd1ae70e31477e2f89d881c36cdb33ce692f0c858cd1366e5d3ba7450e05588113c44a91600509179ab3d4450a262
+  checksum: 10c0/d1791ada4689b492e81e9110dbe002fa4d025aa5ebfb848b0af01f3434e34a889601228ae4999edb2f7e1c2f84fed52e4a9722cff16c719c7e9794aa7311dd46
   languageName: node
   linkType: hard
 
@@ -2490,22 +2517,6 @@ __metadata:
     uint8arraylist: "npm:^3.0.2"
     uint8arrays: "npm:^6.1.1"
   checksum: 10c0/b26431b5e44b2ffafb06d5602087db45b6acbdbae6a8240d6c86ea3bca323207630f7c57ef7382a5a30b29b3b75c9f30fb719e5dc1ef548add88d607f35b3b35
-  languageName: node
-  linkType: hard
-
-"@libp2p/keychain@npm:^6.0.10":
-  version: 6.1.7
-  resolution: "@libp2p/keychain@npm:6.1.7"
-  dependencies:
-    "@libp2p/crypto": "npm:^5.1.23"
-    "@libp2p/interface": "npm:^3.3.0"
-    "@noble/hashes": "npm:^2.0.1"
-    asn1js: "npm:^3.0.6"
-    interface-datastore: "npm:^10.0.1"
-    multiformats: "npm:^14.0.0"
-    sanitize-filename: "npm:^1.6.3"
-    uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/d07d7a4f2da5b2cd04d4069118a74833079b720d8e0e5d9418e90cad45d75f5f72f28ba4654bc5b8c55d980c572ee5575ccd6e2acca835d367ad076463aebcbb
   languageName: node
   linkType: hard
 
@@ -2551,16 +2562,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/multistream-select@npm:^7.0.28":
-  version: 7.0.28
-  resolution: "@libp2p/multistream-select@npm:7.0.28"
+"@libp2p/logger@npm:^6.2.17":
+  version: 6.2.17
+  resolution: "@libp2p/logger@npm:6.2.17"
   dependencies:
-    "@libp2p/interface": "npm:^3.3.0"
-    "@libp2p/utils": "npm:^7.4.1"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@multiformats/multiaddr": "npm:^13.0.3"
+    interface-datastore: "npm:^10.0.1"
+    multiformats: "npm:^14.0.0"
+    weald: "npm:^1.1.0"
+  checksum: 10c0/36edd271a412a098e93916afc8711c419088fe79d1e01d37acf630e98acb2b55af4c67d222535f57e16c0571453a109f0f6cc91cd8ccde26e91c5ca382a8c19d
+  languageName: node
+  linkType: hard
+
+"@libp2p/multistream-select@npm:^7.0.34":
+  version: 7.0.34
+  resolution: "@libp2p/multistream-select@npm:7.0.34"
+  dependencies:
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/utils": "npm:^7.4.7"
     it-length-prefixed: "npm:^11.0.1"
     uint8arraylist: "npm:^3.0.2"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/a05d5dc6c3e4b4eafb336f1bdf7594a9ec75e62cd47eb57a46a4fdd383260dd8d861a372807e225eb402d584eec0fc553318684bbb2ced9b97ea2b83eac272e6
+  checksum: 10c0/dde58a6a2347cfe40a3a1af2b243d064ae2de9b02a510aae31e89e3051725d930eace03ff3e06957857f765fd882f013a1ce7cdb74ceaef7c3bb340057e798cb
   languageName: node
   linkType: hard
 
@@ -2606,27 +2630,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/peer-collections@npm:^7.0.28":
-  version: 7.0.28
-  resolution: "@libp2p/peer-collections@npm:7.0.28"
+"@libp2p/peer-collections@npm:^7.0.34":
+  version: 7.0.35
+  resolution: "@libp2p/peer-collections@npm:7.0.35"
   dependencies:
-    "@libp2p/interface": "npm:^3.3.0"
-    "@libp2p/peer-id": "npm:^6.0.15"
-    "@libp2p/utils": "npm:^7.4.1"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/peer-id": "npm:^6.0.19"
+    "@libp2p/utils": "npm:^7.4.7"
     multiformats: "npm:^14.0.0"
-  checksum: 10c0/33815302312b3e6a9c45a0be616dd8a270ffc05545ac2ce6e3121b36343c7eb80bc9af15e60e2f2110f1123a28a44bf9de8f5b44be5c0f0c89191916200b895a
+  checksum: 10c0/aa952603ba707a8b7b8970a8cb4c2ccea07aec977bb42054f37304ae2eb2bdaa85143676c6b79af661b7fbd2f66112310836e831fd74d3c2363a87281d6c5f1f
   languageName: node
   linkType: hard
 
-"@libp2p/peer-id@npm:6.0.15":
-  version: 6.0.15
-  resolution: "@libp2p/peer-id@npm:6.0.15"
+"@libp2p/peer-id@npm:6.0.19":
+  version: 6.0.19
+  resolution: "@libp2p/peer-id@npm:6.0.19"
   dependencies:
-    "@libp2p/crypto": "npm:^5.1.23"
-    "@libp2p/interface": "npm:^3.3.0"
+    "@libp2p/crypto": "npm:^5.2.1"
+    "@libp2p/interface": "npm:^3.4.0"
     multiformats: "npm:^14.0.0"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/ee796fc8fb42bbb32999207e0019abf31b62707936ab05ec4d49cce162395b0f072e0602d7bd4d4db38018c4bb011460fe1149fb42f6e187d6ea636d4aa5371f
+  checksum: 10c0/cf279d72b62713ed57e7691d93e44632913b4c79b290212945c3c6571adea16b016180de97580f130f86247690c9b0c1fd7e530e9fc869e3b358a0583711e100
   languageName: node
   linkType: hard
 
@@ -2647,25 +2671,42 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/peer-store@npm:^12.0.28":
-  version: 12.0.28
-  resolution: "@libp2p/peer-store@npm:12.0.28"
+"@libp2p/peer-record@npm:^9.0.20":
+  version: 9.0.20
+  resolution: "@libp2p/peer-record@npm:9.0.20"
   dependencies:
-    "@libp2p/crypto": "npm:^5.1.23"
-    "@libp2p/interface": "npm:^3.3.0"
-    "@libp2p/peer-collections": "npm:^7.0.28"
-    "@libp2p/peer-id": "npm:^6.0.15"
-    "@libp2p/peer-record": "npm:^9.0.16"
+    "@libp2p/crypto": "npm:^5.2.1"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/peer-id": "npm:^6.0.19"
+    "@multiformats/multiaddr": "npm:^13.0.3"
+    multiformats: "npm:^14.0.0"
+    protons-runtime: "npm:^7.0.0"
+    uint8-varint: "npm:^3.0.0"
+    uint8arraylist: "npm:^3.0.2"
+    uint8arrays: "npm:^6.1.1"
+  checksum: 10c0/034beb2709927b9c964f2939e72bfb0bdedcaac2668198cb1f302eb5fec94ce867b22af7a4dd2435da56e4cbf8c1ee19c0163c1ab7212e70db7a55d48fc198cd
+  languageName: node
+  linkType: hard
+
+"@libp2p/peer-store@npm:^12.0.35":
+  version: 12.0.37
+  resolution: "@libp2p/peer-store@npm:12.0.37"
+  dependencies:
+    "@libp2p/crypto": "npm:^5.2.1"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/peer-collections": "npm:^7.0.35"
+    "@libp2p/peer-id": "npm:^6.0.19"
+    "@libp2p/peer-record": "npm:^9.0.20"
     "@multiformats/multiaddr": "npm:^13.0.3"
     interface-datastore: "npm:^10.0.1"
     it-all: "npm:^3.0.9"
-    main-event: "npm:^1.0.1"
+    main-event: "npm:^1.0.5"
     mortice: "npm:^3.3.1"
     multiformats: "npm:^14.0.0"
     protons-runtime: "npm:^7.0.0"
     uint8arraylist: "npm:^3.0.2"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/f7351edcefd06690c5d876c80bd830f2663a3acde491c0931b44c9b6eded0c38eae37d43865231cf7146267fe49fa599dc3984a63508808187cd00a52585d98c
+  checksum: 10c0/09db57f83a8f1c3657c05158bf0d4849f263732f463a4d1ebe69bc59fe01f71291417e7615635c49e22c71387f74f8685b6c156628552e97970a3bb851b5fb3b
   languageName: node
   linkType: hard
 
@@ -2710,7 +2751,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/utils@npm:^7.0.0, @libp2p/utils@npm:^7.0.1, @libp2p/utils@npm:^7.0.13, @libp2p/utils@npm:^7.4.1":
+"@libp2p/utils@npm:^7.0.0, @libp2p/utils@npm:^7.0.1, @libp2p/utils@npm:^7.4.1":
   version: 7.4.1
   resolution: "@libp2p/utils@npm:7.4.1"
   dependencies:
@@ -2776,44 +2817,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libp2p/webrtc@npm:6.0.14":
-  version: 6.0.14
-  resolution: "@libp2p/webrtc@npm:6.0.14"
+"@libp2p/utils@npm:^7.4.7":
+  version: 7.4.7
+  resolution: "@libp2p/utils@npm:7.4.7"
   dependencies:
     "@chainsafe/is-ip": "npm:^2.1.0"
-    "@chainsafe/libp2p-noise": "npm:^17.0.0"
-    "@libp2p/crypto": "npm:^5.1.13"
-    "@libp2p/interface": "npm:^3.1.0"
-    "@libp2p/interface-internal": "npm:^3.0.13"
-    "@libp2p/keychain": "npm:^6.0.10"
-    "@libp2p/peer-id": "npm:^6.0.4"
-    "@libp2p/utils": "npm:^7.0.13"
-    "@multiformats/multiaddr": "npm:^13.0.1"
-    "@multiformats/multiaddr-matcher": "npm:^3.0.1"
-    "@peculiar/webcrypto": "npm:^1.5.0"
-    "@peculiar/x509": "npm:^1.13.0"
-    detect-browser: "npm:^5.3.0"
-    get-port: "npm:^7.1.0"
-    interface-datastore: "npm:^9.0.1"
-    it-length-prefixed: "npm:^10.0.1"
-    it-protobuf-stream: "npm:^2.0.3"
+    "@chainsafe/netmask": "npm:^2.0.0"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/logger": "npm:^6.2.17"
+    "@multiformats/multiaddr": "npm:^13.0.3"
+    "@multiformats/multiaddr-matcher": "npm:^3.0.2"
+    "@sindresorhus/fnv1a": "npm:^4.0.0"
+    any-signal: "npm:^4.1.1"
+    cborg: "npm:^7.0.0"
+    delay: "npm:^7.0.0"
+    is-loopback-addr: "npm:^2.0.2"
+    it-length-prefixed: "npm:^11.0.1"
+    it-pipe: "npm:^3.0.1"
     it-pushable: "npm:^3.2.3"
     it-stream-types: "npm:^2.0.2"
-    main-event: "npm:^1.0.1"
-    multiformats: "npm:^13.4.0"
-    node-datachannel: "npm:^0.29.0"
+    main-event: "npm:^1.0.5"
     p-defer: "npm:^4.0.1"
-    p-event: "npm:^7.0.0"
-    p-timeout: "npm:^7.0.0"
-    p-wait-for: "npm:^6.0.0"
-    progress-events: "npm:^1.0.1"
-    protons-runtime: "npm:^5.6.0"
+    p-event: "npm:^8.0.1"
+    progress-events: "npm:^1.1.0"
+    protons-runtime: "npm:^7.0.0"
     race-signal: "npm:^2.0.0"
-    react-native-webrtc: "npm:^124.0.6"
-    uint8-varint: "npm:^2.0.4"
-    uint8arraylist: "npm:^2.4.8"
-    uint8arrays: "npm:^5.1.0"
-  checksum: 10c0/dd3440842d3415d814825ca54f805156d74d18919ce9a0f74edf0a95af43da18a9e9263427ec2a99550605799b96860ccaec5657f08b56385347bf24c67165ea
+    uint8-varint: "npm:^3.0.0"
+    uint8arraylist: "npm:^3.0.2"
+    uint8arrays: "npm:^6.1.1"
+  checksum: 10c0/216df0b23433fa39d2f445eb03ca601ef8cdb56d7604f94b79914c93c4bf39b33eebd03e018b3f6bca682a373ac2cd3cae58763db4da4809c55f9167e2528301
   languageName: node
   linkType: hard
 
@@ -2888,15 +2920,6 @@ __metadata:
     progress-events: "npm:^1.0.0"
     uint8arrays: "npm:^5.0.2"
   checksum: 10c0/fb849af8a8a6e8bc6c035514476d6677befea96595f6847bfffc0612ad3a19e3678ebd893e6a1f4f4e19f1e3a4e3e19576f98fcc5bc64da6eafe65b8c7e5eb9a
-  languageName: node
-  linkType: hard
-
-"@multiformats/multiaddr-matcher@npm:^3.0.1":
-  version: 3.0.1
-  resolution: "@multiformats/multiaddr-matcher@npm:3.0.1"
-  dependencies:
-    "@multiformats/multiaddr": "npm:^13.0.0"
-  checksum: 10c0/f1d18bbb61d0f424a3f4c565d5f3ca80fbed362ea9c834f0b273f3ff63cfbd3798fd3c13bc0e63e8561ee9e7452abc18ebcf7c8f34c343f17070ce4f6d7f6ea8
   languageName: node
   linkType: hard
 
@@ -3090,9 +3113,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@optimystic/db-core@npm:1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/db-core@npm:1.31.0"
+"@optimystic/db-core@npm:1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/db-core@npm:1.34.0"
   dependencies:
     "@ipld/dag-pb": "npm:^4.2.0"
     "@noble/hashes": "npm:^2.0.1"
@@ -3100,27 +3123,27 @@ __metadata:
     ipfs-unixfs: "npm:^13.1.2"
     multiformats: "npm:^14.0.5"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/222feaee8dbc50733d30f88d31c57d4b57604fb4831013d3f2a070de01b190061d44e98d2c895b73cbbd40dd10ae098ad369007fef78de5580c388122b22467e
+  checksum: 10c0/0c60f6510405c003e516f749d899cd027258932de010c779d62248f6244574c31c9e5d5cacb8dc5b526ab690c9ed59f641df3b7018980bc5c31b193ab43d6f14
   languageName: node
   linkType: hard
 
-"@optimystic/db-p2p-storage-fs@npm:^1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/db-p2p-storage-fs@npm:1.31.0"
+"@optimystic/db-p2p-storage-fs@npm:^1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/db-p2p-storage-fs@npm:1.34.0"
   dependencies:
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
     debug: "npm:^4.4.3"
-  checksum: 10c0/341a28197d91c5ab3394d6ff6154ec392df31d23b6b44a0b4a37d456cd5379ca8f709fe98c4d6f0d24bb4439a1b50ce7533fcef51da20f3c654508a4a2e5d7a1
+  checksum: 10c0/0d5146de88c62d42dfdc3e8512affab955ac900b5329132319df30748f22ad3ebe20d47a4fc07eca69b74f8c4af034862917c1cfac4481822601e6af972d93ca
   languageName: node
   linkType: hard
 
-"@optimystic/db-p2p-storage-rn@npm:1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/db-p2p-storage-rn@npm:1.31.0"
+"@optimystic/db-p2p-storage-rn@npm:1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/db-p2p-storage-rn@npm:1.34.0"
   dependencies:
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
     debug: "npm:^4.4.3"
   peerDependencies:
     "@libp2p/crypto": ^5.1.23
@@ -3129,28 +3152,28 @@ __metadata:
   peerDependenciesMeta:
     rn-leveldb:
       optional: false
-  checksum: 10c0/6a03c962b6b277f918a2b94a78a60940d74e14c2891ee92c2bb79df5aed2ef48fe0a0bd7c79b6ea5d94f5eb99d45d65f3a7b8f7567d8fdbf7c45d52c6055631b
+  checksum: 10c0/4caeae4bd44a617bc42db2535451ee97b7ea5d10fa9c8dc76ce47d0b98292019764056f2995790c02926eed42bec7b9032bbd35b8ac593d551461feffb7b6007
   languageName: node
   linkType: hard
 
-"@optimystic/db-p2p-storage-web@npm:^1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/db-p2p-storage-web@npm:1.31.0"
+"@optimystic/db-p2p-storage-web@npm:^1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/db-p2p-storage-web@npm:1.34.0"
   dependencies:
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
     debug: "npm:^4.4.3"
     idb: "npm:^8.0.3"
   peerDependencies:
     "@libp2p/crypto": ^5.1.23
     "@libp2p/interface": ^3.3.0
-  checksum: 10c0/84f7f81d348bff6919c1563999bc65ceaf7cb7ede1314d8db037573515af417e42925bd04a19b0bf343d4fcfc73ad605ad6c297a20909818013189e6bd1e84d9
+  checksum: 10c0/33e6fe56c72690e4f9f8723f04d54086b1397f081717740bfafa31ab58a3a83ab02178a8927980a414f2e958024a18929c79f53c751f61e239b9338443ab0a32
   languageName: node
   linkType: hard
 
-"@optimystic/db-p2p@npm:1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/db-p2p@npm:1.31.0"
+"@optimystic/db-p2p@npm:1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/db-p2p@npm:1.34.0"
   dependencies:
     "@chainsafe/libp2p-noise": "npm:^17.0.0"
     "@chainsafe/libp2p-yamux": "npm:^8.0.1"
@@ -3169,39 +3192,39 @@ __metadata:
     "@multiformats/multiaddr": "npm:^13.0.1"
     "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.1"
-    "@optimystic/db-core": "npm:^1.31.0"
+    "@optimystic/db-core": "npm:^1.34.0"
     async-mutex: "npm:^0.5.0"
     debug: "npm:^4.4.3"
     it-all: "npm:^3.0.9"
     it-length-prefixed: "npm:^11.0.1"
     it-pipe: "npm:^3.0.1"
     it-pushable: "npm:^3.2.3"
-    libp2p: "npm:^3.3.11"
+    libp2p: "npm:^3.5.4"
     multiformats: "npm:^14.0.5"
     p2p-fret: "npm:^1.3.0"
     uint8arraylist: "npm:^3.0.2"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/efc231e66fb060d9ec22182185a69f740e4b5b90a9d662e8b84d701f18acf2b33bf75afd9354ba7caf3fb61520cb18389854dbe7cf634e9d7fe0d37137b7b351
+  checksum: 10c0/9ee78bb7d550d92efca34c97703b735e541d2e5fee039dc068715e695f439452ee28b5e7e592ac6a210966fa509c736b2050920ef50569ad251da2b35758c1c6
   languageName: node
   linkType: hard
 
-"@optimystic/quereus-plugin-crypto@npm:1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/quereus-plugin-crypto@npm:1.31.0"
+"@optimystic/quereus-plugin-crypto@npm:1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/quereus-plugin-crypto@npm:1.34.0"
   dependencies:
     "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.1"
     multiformats: "npm:^14.0.5"
     uint8arrays: "npm:^6.1.1"
   peerDependencies:
-    "@quereus/quereus": ^5.7.1
-  checksum: 10c0/438e5929271c8a2b64f4c4bbf8b98ca4f1dae2ef2db0ea9baf39b7912a5ccfbdf6a7145308caaee036f4368e84a8eb0afaba1e234c00dbe465003dcd50732cab
+    "@quereus/quereus": ^6.3.0
+  checksum: 10c0/ea0b1e1e727d949af2b480bc5339565ccd288afeffc1b4315442ba36ff836619f8ff566ccb8587352535494cd3b792df8b23a53a037bf85c297dada676d48c39
   languageName: node
   linkType: hard
 
-"@optimystic/quereus-plugin-optimystic@npm:1.31.0":
-  version: 1.31.0
-  resolution: "@optimystic/quereus-plugin-optimystic@npm:1.31.0"
+"@optimystic/quereus-plugin-optimystic@npm:1.34.0":
+  version: 1.34.0
+  resolution: "@optimystic/quereus-plugin-optimystic@npm:1.34.0"
   dependencies:
     "@chainsafe/libp2p-yamux": "npm:^8.0.1"
     "@libp2p/bootstrap": "npm:^12.0.32"
@@ -3212,14 +3235,14 @@ __metadata:
     "@libp2p/noise": "npm:^1.0.1"
     "@libp2p/tcp": "npm:^11.0.28"
     "@noble/hashes": "npm:^2.0.1"
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
     debug: "npm:^4.4.3"
-    libp2p: "npm:^3.3.11"
+    libp2p: "npm:^3.5.4"
     uint8arrays: "npm:^6.1.1"
   peerDependencies:
-    "@quereus/quereus": ^5.7.1
-  checksum: 10c0/7dd0a6adb8d836692153af557e493a53eee312edb52f00f9eb3c4d66fdd9234bce8671f910b421e82a1b5f5914721e45480b7e1037e47338b15ca692807e3036
+    "@quereus/quereus": ^6.3.0
+  checksum: 10c0/44d4b55d7c02e5389b1e1e449681989717fbc573c9e3dd288b57e08ab6461edc16e49083165a98d49c3f7f147688a4c1f6268885234824f0fa117a2a3ff4494b
   languageName: node
   linkType: hard
 
@@ -3249,19 +3272,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/asn1-cms@npm:^2.6.0, @peculiar/asn1-cms@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-cms@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    "@peculiar/asn1-x509-attr": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/7c689b30122147b8a97385593450f5b975d248a8254954566603cbc89a768e762fdf578d820a3fcbcd7addb00bb95d6a6df7983e1ad2eacd13631b29a4a33bfa
-  languageName: node
-  linkType: hard
-
 "@peculiar/asn1-csr@npm:^2.11.0":
   version: 2.11.1
   resolution: "@peculiar/asn1-csr@npm:2.11.1"
@@ -3274,18 +3284,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/asn1-csr@npm:^2.6.0":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-csr@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/2f957782750dc9b15dfc9c7bbe49e0e5feb1b6ee3e123f30b4153530aaf40566e8222f5e90bcd3ec73df7b2def5d8e7b25349708c61fa0c7136f02f46fbe108b
-  languageName: node
-  linkType: hard
-
 "@peculiar/asn1-ecc@npm:^2.11.0":
   version: 2.11.1
   resolution: "@peculiar/asn1-ecc@npm:2.11.1"
@@ -3295,18 +3293,6 @@ __metadata:
     asn1js: "npm:^3.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/af597c7300ba3354c457a7c505e7e225e135e3dcf2f7627f45cbfd352e26243edf1a9edd0f1dd8f4637457511103732fe13198a36ab634572b2aa84e8a15becc
-  languageName: node
-  linkType: hard
-
-"@peculiar/asn1-ecc@npm:^2.6.0":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-ecc@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/5264bb1bf0eee4e27c9222b17636eeacb326753309f308dbb8a08297b9a0ae2ddb76fa4658c47f096bab0056a78a5713558b6332524b8d0438797c719e32f0ea
   languageName: node
   linkType: hard
 
@@ -3324,20 +3310,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/asn1-pfx@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-pfx@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-cms": "npm:^2.9.4"
-    "@peculiar/asn1-pkcs8": "npm:^2.9.4"
-    "@peculiar/asn1-rsa": "npm:^2.9.4"
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/9771f42a8454092735efc36804120e07c0d115d84f431f4b22784751cc24a4ba7c39492239a6040bd225dc4eff2783feb9a21a23aa53c31c2adf63c1276c556a
-  languageName: node
-  linkType: hard
-
 "@peculiar/asn1-pkcs8@npm:^2.11.1":
   version: 2.11.1
   resolution: "@peculiar/asn1-pkcs8@npm:2.11.1"
@@ -3347,18 +3319,6 @@ __metadata:
     asn1js: "npm:^3.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/47423dbaae273b77ba8b8c1fecf65898fb65d6d3b15adc5c101e8874f7e837eca8ed0469947f285554a9471bfafb9b73bd6045d51990b92deaab5be57ee1936d
-  languageName: node
-  linkType: hard
-
-"@peculiar/asn1-pkcs8@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-pkcs8@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/7fdd9b8c870410c72d303b579a10adcfa057a9331447fa68ac5896c3ae23a57a6a8ff945b86c327332298dab14b73bc6afa1b3e7a0fee141dca71fc74b31a39b
   languageName: node
   linkType: hard
 
@@ -3378,22 +3338,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/asn1-pkcs9@npm:^2.6.0":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-pkcs9@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-cms": "npm:^2.9.4"
-    "@peculiar/asn1-pfx": "npm:^2.9.4"
-    "@peculiar/asn1-pkcs8": "npm:^2.9.4"
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    "@peculiar/asn1-x509-attr": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/39d3242f0fcc583d6ab1c4fc76758fecfd1726ea85b209548cea76fa36ff8632ad0a6b93445636aa300be2fa10789dc076894b7117098b62c32ab96585cda5c7
-  languageName: node
-  linkType: hard
-
 "@peculiar/asn1-rsa@npm:^2.11.0, @peculiar/asn1-rsa@npm:^2.11.1":
   version: 2.11.1
   resolution: "@peculiar/asn1-rsa@npm:2.11.1"
@@ -3403,18 +3347,6 @@ __metadata:
     asn1js: "npm:^3.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/80d7e7587dfa4e5744dd53e696248bf1b80b458f1edbb1ff524459996ff2d45628345975d8148aabfadf101cc095cfd699e2f1ec6cdb8a7184c9fddf81c798e4
-  languageName: node
-  linkType: hard
-
-"@peculiar/asn1-rsa@npm:^2.6.0, @peculiar/asn1-rsa@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-rsa@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/bd26e357cb7deb63575fa28bf4713f3aa3abe68335b6a4e0c0884b96406391c76120ff86d8384277481d63676cde919e9e979e91fba95e7bb7c6d408e8660504
   languageName: node
   linkType: hard
 
@@ -3429,7 +3361,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/asn1-schema@npm:^2.6.0, @peculiar/asn1-schema@npm:^2.7.0, @peculiar/asn1-schema@npm:^2.9.4":
+"@peculiar/asn1-schema@npm:^2.7.0":
   version: 2.9.4
   resolution: "@peculiar/asn1-schema@npm:2.9.4"
   dependencies:
@@ -3449,18 +3381,6 @@ __metadata:
     asn1js: "npm:^3.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/0e02be6d5c565686a876428b38907df97c89e4d757a5f39b05aac71ee06b3a0ead237c3d3bc8acea865a9b5e14ef508c93060b890b95f7eb0d0aca68df28af48
-  languageName: node
-  linkType: hard
-
-"@peculiar/asn1-x509-attr@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-x509-attr@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/asn1-x509": "npm:^2.9.4"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/2d4a54a0976ddb0baa5fa9bad1183779158d065d28f65098d2fdfdc93d74029ef782368d818b535953e1328efcf88fd6b095e51946b0c8649f3b9bc1b28a17e5
   languageName: node
   linkType: hard
 
@@ -3486,18 +3406,6 @@ __metadata:
     asn1js: "npm:^3.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/6cba3d38d5ae2055366d57dc92e543c6d5b281730bcd61717a3dfa73bb1ee5c8fc8f2241046cb6504c8be47edc137c022bf64776ca529988c0c729bd5584274b
-  languageName: node
-  linkType: hard
-
-"@peculiar/asn1-x509@npm:^2.6.0, @peculiar/asn1-x509@npm:^2.9.4":
-  version: 2.9.4
-  resolution: "@peculiar/asn1-x509@npm:2.9.4"
-  dependencies:
-    "@peculiar/asn1-schema": "npm:^2.9.4"
-    "@peculiar/utils": "npm:^2.0.2"
-    asn1js: "npm:^3.0.10"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/82a1c4d87c5b53da6c826eb7a9e290a900383891ad59c91421e35c8d5080e9973a9151cb7a2ef1e035958a0fce75c70bdf130b12d2afdf9ef913a1ae29ecfd42
   languageName: node
   linkType: hard
 
@@ -3532,25 +3440,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@peculiar/x509@npm:^1.13.0":
-  version: 1.14.3
-  resolution: "@peculiar/x509@npm:1.14.3"
-  dependencies:
-    "@peculiar/asn1-cms": "npm:^2.6.0"
-    "@peculiar/asn1-csr": "npm:^2.6.0"
-    "@peculiar/asn1-ecc": "npm:^2.6.0"
-    "@peculiar/asn1-pkcs9": "npm:^2.6.0"
-    "@peculiar/asn1-rsa": "npm:^2.6.0"
-    "@peculiar/asn1-schema": "npm:^2.6.0"
-    "@peculiar/asn1-x509": "npm:^2.6.0"
-    pvtsutils: "npm:^1.3.6"
-    reflect-metadata: "npm:^0.2.2"
-    tslib: "npm:^2.8.1"
-    tsyringe: "npm:^4.10.0"
-  checksum: 10c0/949231ca9daf84534bfe255f28a856df497302fed294d227c6a28e50f5cfb67ed1d91afe6db787b88294ce042295243dbcb44455fe2efa5ed07428a74392eec9
-  languageName: node
-  linkType: hard
-
 "@peculiar/x509@npm:^2.0.0":
   version: 2.2.0
   resolution: "@peculiar/x509@npm:2.2.0"
@@ -3570,35 +3459,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@quereus/isolation@npm:^5.10.0":
-  version: 5.10.0
-  resolution: "@quereus/isolation@npm:5.10.0"
+"@quereus/isolation@npm:^6.3.0":
+  version: 6.3.0
+  resolution: "@quereus/isolation@npm:6.3.0"
   dependencies:
-    "@quereus/quereus": "npm:^5.10.0"
+    "@quereus/quereus": "npm:^6.3.0"
   peerDependencies:
-    "@quereus/quereus": ^5.10.0
-  checksum: 10c0/276a7bd1a8b7cf97424eeb77604fd59ec856ca2051fe4d02967f4417a912493c6eb7dca3d897bef8468aae30feb7128a9d0d1d0765cafada6b4850f8fd1ef189
+    "@quereus/quereus": ^6.3.0
+  checksum: 10c0/4cfdff361c83d9765a8f51fc7dcbda69001718d585e342d64dd122eac19b95279b11665a8b2c86e6fad47e8c31fecf693a2192a7311e77ee75ddfa6ede7df4c8
   languageName: node
   linkType: hard
 
-"@quereus/plugin-react-native-leveldb@npm:^5.10.0":
-  version: 5.10.0
-  resolution: "@quereus/plugin-react-native-leveldb@npm:5.10.0"
+"@quereus/plugin-react-native-leveldb@npm:^6.3.0":
+  version: 6.3.0
+  resolution: "@quereus/plugin-react-native-leveldb@npm:6.3.0"
   dependencies:
-    "@quereus/quereus": "npm:^5.10.0"
-    "@quereus/store": "npm:^5.10.0"
+    "@quereus/quereus": "npm:^6.3.0"
+    "@quereus/store": "npm:^6.3.0"
   peerDependencies:
-    "@quereus/isolation": ^5.10.0
-    "@quereus/quereus": ^5.10.0
-    "@quereus/store": ^5.10.0
+    "@quereus/isolation": ^6.3.0
+    "@quereus/quereus": ^6.3.0
+    "@quereus/store": ^6.3.0
     rn-leveldb: ^3.11.0
-  checksum: 10c0/0ada06331193b6246a0ddcd9bcfff65986d2e9b7760fd667c8d1881858519ebb32feea9f7db9f5dcc975bd044ff6cc8a83faf5075420a6eff73dace70047c250
+  checksum: 10c0/39f9ebf151c92e09098c3e1e4af853c34e6d3005fface236596fe0acd53ebbebff1a22e7cf9d0bd67b9aea9ae4e2b4484274cdb0d4f9433aded79e9ed61e34cb
   languageName: node
   linkType: hard
 
-"@quereus/quereus@npm:^5.10.0":
-  version: 5.10.0
-  resolution: "@quereus/quereus@npm:5.10.0"
+"@quereus/quereus@npm:^6.3.0":
+  version: 6.3.0
+  resolution: "@quereus/quereus@npm:6.3.0"
   dependencies:
     debug: "npm:^4.4.3"
     fast-json-patch: "npm:^3.1.1"
@@ -3606,20 +3495,20 @@ __metadata:
     moat-maker: "npm:^2.2.0"
     temporal-polyfill: "npm:^0.3.0"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/8535c17a19d65fe8417e33eb26fdc2d761221f8f4499e7e9b298eb5cb36830bbd67eed0f00e68f599340507b673bc2c3852d0244f4411beb6a289d014a869e63
+  checksum: 10c0/1a411d3bbb4ee52b2982cc44beadbec8957fc70f7c52e315ee042c8a53ed8a2d03502469ecd4e9f1cde96b4d02d01ad82af2463ffaece5eff8dd37d43038be8b
   languageName: node
   linkType: hard
 
-"@quereus/store@npm:^5.10.0":
-  version: 5.10.0
-  resolution: "@quereus/store@npm:5.10.0"
+"@quereus/store@npm:^6.3.0":
+  version: 6.3.0
+  resolution: "@quereus/store@npm:6.3.0"
   dependencies:
-    "@quereus/isolation": "npm:^5.10.0"
-    "@quereus/quereus": "npm:^5.10.0"
+    "@quereus/isolation": "npm:^6.3.0"
+    "@quereus/quereus": "npm:^6.3.0"
   peerDependencies:
-    "@quereus/isolation": ^5.10.0
-    "@quereus/quereus": ^5.10.0
-  checksum: 10c0/9fb154fac86674f5062f3bf4007ca304805dd3679c99006e029bfd1e745130cb841b220166976d1a8082195d2b1208ba6b4a00236fe08922dbcc2ded7d7ae935
+    "@quereus/isolation": ^6.3.0
+    "@quereus/quereus": ^6.3.0
+  checksum: 10c0/4d82a5b29651cbbf68d0115f5485c8df98d2ca97a0897ee67cb3ffe600760990555ed79add7efb5dba721ad2724e6b140ebff4641a062438d93b81ef82e5dc4d
   languageName: node
   linkType: hard
 
@@ -4105,21 +3994,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@serfab/cadre-client@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@serfab/cadre-client@npm:2.1.0"
+"@serfab/cadre-client@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/cadre-client@npm:2.5.0"
   dependencies:
     "@multiformats/multiaddr": "npm:^13.0.3"
+    "@serfab/cadre-notifier": "npm:^2.5.0"
     uint8arrays: "npm:^6.1.1"
   peerDependencies:
-    "@serfab/cadre-core": ^2.1.0
-  checksum: 10c0/8761cff936c6d0be24dcece25d9c3eca26b932110b1777c8268bea255c2b38cc0c6ec750f03f07b0b4260626131f347196461e6ebc37315379b8e96772041bfe
+    "@serfab/cadre-core": ^2.5.0
+  checksum: 10c0/d79247ecb98ce8bb6b9f4646ee0b62d13b48f054c0684cd737213900c10db3e8ae2c1f7ac53f161e8f389956f15ba976b2b3065d76b6a197d5891113c2d90981
   languageName: node
   linkType: hard
 
-"@serfab/cadre-core@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@serfab/cadre-core@npm:2.1.0"
+"@serfab/cadre-core@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/cadre-core@npm:2.5.0"
   dependencies:
     "@libp2p/circuit-relay-v2": "npm:^4.2.13"
     "@libp2p/crypto": "npm:^5.1.23"
@@ -4127,35 +4017,49 @@ __metadata:
     "@libp2p/peer-id": "npm:^6.0.15"
     "@libp2p/peer-record": "npm:^9.0.16"
     "@libp2p/tcp": "npm:^11.0.28"
+    "@libp2p/utils": "npm:^7.4.1"
     "@libp2p/webrtc": "npm:6.0.33"
     "@libp2p/websockets": "npm:^10.1.21"
     "@multiformats/multiaddr": "npm:^13.0.3"
     "@noble/ciphers": "npm:^2.0.1"
     "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.0"
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
-    "@optimystic/quereus-plugin-crypto": "npm:^1.31.0"
-    "@optimystic/quereus-plugin-optimystic": "npm:^1.31.0"
-    "@quereus/quereus": "npm:^5.7.1"
-    "@serfab/quereus-plugin-sereus": "npm:^2.1.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
+    "@optimystic/quereus-plugin-crypto": "npm:^1.34.0"
+    "@optimystic/quereus-plugin-optimystic": "npm:^1.34.0"
+    "@quereus/quereus": "npm:^6.3.0"
+    "@serfab/config-check": "npm:^2.5.0"
+    "@serfab/quereus-plugin-sereus": "npm:^2.5.0"
     debug: "npm:^4.4.3"
-    libp2p: "npm:^3.3.11"
+    libp2p: "npm:^3.5.4"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/898c73de70b5b67de8c52f30c469e05a3d6ea45ae8f3b2045a613755d54e0909a8ac511d50c8b32645d667173e8f480dab4af4f09b69ab91d6c5ba3b85dd0a2c
+  checksum: 10c0/4737962b98cfff0177a688fb8d17b802b703b357d1db9fd38a93a1d2253581d50360cc26f45525b963ee33325e14d3096db1aa6f30d2da1409635918bc76ac72
   languageName: node
   linkType: hard
 
-"@serfab/cadre-rn@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@serfab/cadre-rn@npm:2.1.0"
+"@serfab/cadre-notifier@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/cadre-notifier@npm:2.5.0"
+  peerDependencies:
+    "@serfab/cadre-core": ^2.5.0
+  peerDependenciesMeta:
+    "@serfab/cadre-core":
+      optional: true
+  checksum: 10c0/8a01f33d11a57d3ac659949a78c13f68cf47bb5d5ada1160b3639169d6330271fb2b0605913dd1aa6d03d0f478f2c2ca3df93df63c13a2fae00cdd94b6186a37
+  languageName: node
+  linkType: hard
+
+"@serfab/cadre-rn@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/cadre-rn@npm:2.5.0"
   dependencies:
     "@libp2p/circuit-relay-v2": "npm:^4.2.13"
     "@libp2p/websockets": "npm:^10.1.21"
     "@noble/hashes": "npm:^2.0.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
-    "@optimystic/db-p2p-storage-rn": "npm:^1.31.0"
-    "@serfab/cadre-client": "npm:^2.1.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
+    "@optimystic/db-p2p-storage-rn": "npm:^1.34.0"
+    "@serfab/cadre-client": "npm:^2.5.0"
     "@ungap/structured-clone": "npm:^1.3.0"
     buffer: "npm:^6.0.3"
     event-target-polyfill: "npm:^0.0.4"
@@ -4164,7 +4068,7 @@ __metadata:
     web-streams-polyfill: "npm:^4.1.0"
   peerDependencies:
     "@craftzdog/react-native-buffer": ^6.1.2
-    "@serfab/cadre-core": ^2.1.0
+    "@serfab/cadre-core": ^2.5.0
     react-native: ">=0.79.0"
     react-native-get-random-values: ^1.11.0
     react-native-nitro-modules: ">=0.31.2"
@@ -4188,26 +4092,33 @@ __metadata:
       optional: true
     react-native-webrtc:
       optional: true
-  checksum: 10c0/f67b98ffb86722a266bafa7ae6c6afe1de503dbb218f93ea17e4945e8418bea6b904283daca9991f405e06ae8ab435822b8e58cff797410f5aef30018e49ac78
+  checksum: 10c0/e5e716a72391884e8ff5278d24adb981d78a6a8be3228e5ce3a01dfa9eaaaec8d66c8f458f96336c740bb5a7f2f3b5c07b4dc3f075580ea8f4f22a20992c2efd
   languageName: node
   linkType: hard
 
-"@serfab/quereus-plugin-sereus@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@serfab/quereus-plugin-sereus@npm:2.1.0"
+"@serfab/config-check@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/config-check@npm:2.5.0"
+  checksum: 10c0/c72eb32ef1e9fe3efc9aa69ba99b869cb2bfe08a0e3ce5bb5e110841fc95938e87bf925b5db11b8873f4c4f4c86d64d61b5c25ad7b3a0763c541fb4b05f768ec
+  languageName: node
+  linkType: hard
+
+"@serfab/quereus-plugin-sereus@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@serfab/quereus-plugin-sereus@npm:2.5.0"
   dependencies:
     "@libp2p/circuit-relay-v2": "npm:^4.2.13"
     "@libp2p/interface": "npm:^3.3.0"
     "@libp2p/websockets": "npm:^10.1.21"
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
-    "@optimystic/db-p2p-storage-fs": "npm:^1.31.0"
-    "@optimystic/db-p2p-storage-web": "npm:^1.31.0"
-    "@optimystic/quereus-plugin-crypto": "npm:^1.31.0"
-    "@optimystic/quereus-plugin-optimystic": "npm:^1.31.0"
-    "@quereus/quereus": "npm:^5.7.1"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
+    "@optimystic/db-p2p-storage-fs": "npm:^1.34.0"
+    "@optimystic/db-p2p-storage-web": "npm:^1.34.0"
+    "@optimystic/quereus-plugin-crypto": "npm:^1.34.0"
+    "@optimystic/quereus-plugin-optimystic": "npm:^1.34.0"
+    "@quereus/quereus": "npm:^6.3.0"
     debug: "npm:^4.4.3"
-  checksum: 10c0/47b088f169456e6c597bc5d5d282473bf25f09e10144a51a1ba42e18ecea9c03fea700ac9618a0eaafaaa3b6fe59cf02e19f7a36bad7d5b6d69f5216c2e32ce2
+  checksum: 10c0/4799d9ac805fdb255ae56a18dbee86d0261503c9493506a2695c2a648fb46d4a74c1a7d13d01c0e713df7f06ec75fd4429f7846c8fdeefbc157b65f862b6375d
   languageName: node
   linkType: hard
 
@@ -4245,6 +4156,13 @@ __metadata:
   version: 3.1.0
   resolution: "@sindresorhus/fnv1a@npm:3.1.0"
   checksum: 10c0/75b31084b4d886eb774266c546ecd06744758d26e1b89c9a2ee11d5f8f84541c1e1befa4b37d8548fd78c03a617dcfe92730a65178510369a73ecf4cda4c341b
+  languageName: node
+  linkType: hard
+
+"@sindresorhus/fnv1a@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "@sindresorhus/fnv1a@npm:4.0.0"
+  checksum: 10c0/f854d2e270e462d7412250f87b0f9ecb5564568958faaaace5bf332ba76901687a72f025b4e27db33a888828db238446719fd47712948eea8cc166015bdd3513
   languageName: node
   linkType: hard
 
@@ -5110,7 +5028,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bl@npm:^4.0.3, bl@npm:^4.1.0":
+"bl@npm:^4.1.0":
   version: 4.1.0
   resolution: "bl@npm:4.1.0"
   dependencies:
@@ -5334,6 +5252,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cborg@npm:^7.0.0":
+  version: 7.0.1
+  resolution: "cborg@npm:7.0.1"
+  bin:
+    cborg: lib/bin.js
+  checksum: 10c0/4096d39be874c3e51777e114d709bd7969b5e7e56880873963cc6531a411dc89e9bcd5d69d51455258902e38ddfd808771498f2e9c6576552fa7ad3ff9a26e8a
+  languageName: node
+  linkType: hard
+
 "chalk@npm:^4.0.0, chalk@npm:^4.1.0, chalk@npm:^4.1.2":
   version: 4.1.2
   resolution: "chalk@npm:4.1.2"
@@ -5348,13 +5275,6 @@ __metadata:
   version: 1.0.2
   resolution: "char-regex@npm:1.0.2"
   checksum: 10c0/57a09a86371331e0be35d9083ba429e86c4f4648ecbe27455dbfb343037c16ee6fdc7f6b61f433a57cc5ded5561d71c56a150e018f40c2ffb7bc93a26dae341e
-  languageName: node
-  linkType: hard
-
-"chownr@npm:^1.1.1":
-  version: 1.1.4
-  resolution: "chownr@npm:1.1.4"
-  checksum: 10c0/ed57952a84cc0c802af900cf7136de643d3aba2eecb59d29344bc2f3f9bf703a301b9d84cdc71f82c3ffc9ccde831b0d92f5b45f91727d6c9da62f23aef9d9db
   languageName: node
   linkType: hard
 
@@ -5870,15 +5790,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"decompress-response@npm:^6.0.0":
-  version: 6.0.0
-  resolution: "decompress-response@npm:6.0.0"
-  dependencies:
-    mimic-response: "npm:^3.1.0"
-  checksum: 10c0/bd89d23141b96d80577e70c54fb226b2f40e74a6817652b80a116d7befb8758261ad073a8895648a29cc0a5947021ab66705cb542fa9c143c82022b27c5b175e
-  languageName: node
-  linkType: hard
-
 "dedent@npm:^1.0.0":
   version: 1.7.1
   resolution: "dedent@npm:1.7.1"
@@ -5888,13 +5799,6 @@ __metadata:
     babel-plugin-macros:
       optional: true
   checksum: 10c0/ae29ec1c5bd5216c698c9f23acaa5b720260fd4cef3c8b5af887eb5f8c9e6fdd5fed8668767437b4efea35e2991bd798987717633411a1734807c28255769b78
-  languageName: node
-  linkType: hard
-
-"deep-extend@npm:^0.6.0":
-  version: 0.6.0
-  resolution: "deep-extend@npm:0.6.0"
-  checksum: 10c0/1c6b0abcdb901e13a44c7d699116d3d4279fdb261983122a3783e7273844d5f2537dc2e1c454a23fcf645917f93fbf8d07101c1d03c015a87faa662755212566
   languageName: node
   linkType: hard
 
@@ -5967,14 +5871,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"detect-browser@npm:^5.3.0":
-  version: 5.3.0
-  resolution: "detect-browser@npm:5.3.0"
-  checksum: 10c0/88d49b70ce3836e7971345b2ebdd486ad0d457d1e4f066540d0c12f9210c8f731ccbed955fcc9af2f048f5d4629702a8e46bedf5bcad42ad49a3a0927bfd5a76
-  languageName: node
-  linkType: hard
-
-"detect-libc@npm:^2.0.0, detect-libc@npm:^2.0.4":
+"detect-libc@npm:^2.0.4":
   version: 2.1.2
   resolution: "detect-libc@npm:2.1.2"
   checksum: 10c0/acc675c29a5649fa1fb6e255f993b8ee829e510b6b56b0910666949c80c364738833417d0edb5f90e4e46be17228b0f2b66a010513984e18b15deeeac49369c4
@@ -6117,15 +6014,6 @@ __metadata:
   dependencies:
     iconv-lite: "npm:^0.6.2"
   checksum: 10c0/36d938712ff00fe1f4bac88b43bcffb5930c1efa57bbcdca9d67e1d9d6c57cfb1200fb01efe0f3109b2ce99b231f90779532814a81370a1bd3274a0f58585039
-  languageName: node
-  linkType: hard
-
-"end-of-stream@npm:^1.1.0, end-of-stream@npm:^1.4.1":
-  version: 1.4.5
-  resolution: "end-of-stream@npm:1.4.5"
-  dependencies:
-    once: "npm:^1.4.0"
-  checksum: 10c0/b0701c92a10b89afb1cb45bf54a5292c6f008d744eb4382fa559d54775ff31617d1d7bc3ef617575f552e24fad2c7c1a1835948c66b3f3a4be0a6c1f35c883d8
   languageName: node
   linkType: hard
 
@@ -6687,13 +6575,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expand-template@npm:^2.0.3":
-  version: 2.0.3
-  resolution: "expand-template@npm:2.0.3"
-  checksum: 10c0/1c9e7afe9acadf9d373301d27f6a47b34e89b3391b1ef38b7471d381812537ef2457e620ae7f819d2642ce9c43b189b3583813ec395e2938319abe356a9b2f51
-  languageName: node
-  linkType: hard
-
 "expect@npm:^29.0.0, expect@npm:^29.7.0":
   version: 29.7.0
   resolution: "expect@npm:29.7.0"
@@ -6906,13 +6787,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fs-constants@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "fs-constants@npm:1.0.0"
-  checksum: 10c0/a0cde99085f0872f4d244e83e03a46aa387b74f5a5af750896c6b05e9077fac00e9932fdf5aef84f2f16634cd473c63037d7a512576da7d5c2b9163d1909f3a8
-  languageName: node
-  linkType: hard
-
 "fs-extra@npm:^8.1.0":
   version: 8.1.0
   resolution: "fs-extra@npm:8.1.0"
@@ -7068,13 +6942,6 @@ __metadata:
     es-errors: "npm:^1.3.0"
     get-intrinsic: "npm:^1.2.6"
   checksum: 10c0/d6a7d6afca375779a4b307738c9e80dbf7afc0bdbe5948768d54ab9653c865523d8920e670991a925936eb524b7cb6a6361d199a760b21d0ca7620194455aa4b
-  languageName: node
-  linkType: hard
-
-"github-from-package@npm:0.0.0":
-  version: 0.0.0
-  resolution: "github-from-package@npm:0.0.0"
-  checksum: 10c0/737ee3f52d0a27e26332cde85b533c21fcdc0b09fb716c3f8e522cfaa9c600d4a631dec9fcde179ec9d47cca89017b7848ed4d6ae6b6b78f936c06825b1fcc12
   languageName: node
   linkType: hard
 
@@ -7422,13 +7289,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ini@npm:~1.3.0":
-  version: 1.3.8
-  resolution: "ini@npm:1.3.8"
-  checksum: 10c0/ec93838d2328b619532e4f1ff05df7909760b6f66d9c9e2ded11e5c1897d6f2f9980c54dd638f88654b00919ce31e827040631eab0a3969e4d1abefa0719516a
-  languageName: node
-  linkType: hard
-
 "interface-datastore@npm:^10.0.0, interface-datastore@npm:^10.0.1":
   version: 10.0.1
   resolution: "interface-datastore@npm:10.0.1"
@@ -7437,23 +7297,6 @@ __metadata:
     interface-store: "npm:^8.0.0"
     uint8arrays: "npm:^6.1.1"
   checksum: 10c0/140b24ba08c8eb6b1dcf84dd5927195eb7b00261d0ae5a25056cace0e7e4903e262faf5cb79408f69dedad7242cc12b462b6742dc152612ae049eef0f2cc1f57
-  languageName: node
-  linkType: hard
-
-"interface-datastore@npm:^9.0.1":
-  version: 9.0.2
-  resolution: "interface-datastore@npm:9.0.2"
-  dependencies:
-    interface-store: "npm:^7.0.0"
-    uint8arrays: "npm:^5.1.0"
-  checksum: 10c0/dbddf752de35ba97696190c63db4920a130db7bf41ba8fb1930c00c58cd9e6b0266e5b17535cb54e6242c432ca67c56d198b7890af1660cd2b71d986759b48d0
-  languageName: node
-  linkType: hard
-
-"interface-store@npm:^7.0.0":
-  version: 7.0.1
-  resolution: "interface-store@npm:7.0.1"
-  checksum: 10c0/91a509ea1e495812f759f48a3cae4e15ad11d6751b2d8eba61814d88414c65e370c370803937b1481198812a3cdd8e1417a950b6275fa9ed93cd8649b92021e3
   languageName: node
   linkType: hard
 
@@ -7711,7 +7554,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-network-error@npm:^1.3.0":
+"is-network-error@npm:^1.3.2":
   version: 1.3.2
   resolution: "is-network-error@npm:1.3.2"
   checksum: 10c0/37edc576497b21d022754b49203358ee80fdac4a11a71a09687f38ad789ec437dd930c223301df39f1c920566692b31345e0108ae720996e592cab3879eca74f
@@ -7956,19 +7799,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"it-byte-stream@npm:^2.0.0":
-  version: 2.0.6
-  resolution: "it-byte-stream@npm:2.0.6"
-  dependencies:
-    abort-error: "npm:^1.0.2"
-    it-queueless-pushable: "npm:^2.0.0"
-    it-stream-types: "npm:^2.0.2"
-    race-signal: "npm:^2.0.0"
-    uint8arraylist: "npm:^2.4.8"
-  checksum: 10c0/669d1b594f28a3aac0179560780ac3e543ca22dba79e4cfcd7c19c5b0b4c15c62448cc4f9bd59e9c6d1d39c84972f814786346e891a0eb585d53d3b60ac84c40
-  languageName: node
-  linkType: hard
-
 "it-byte-stream@npm:^3.0.0":
   version: 3.0.0
   resolution: "it-byte-stream@npm:3.0.0"
@@ -7998,19 +7828,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"it-length-prefixed-stream@npm:^2.0.0":
-  version: 2.0.6
-  resolution: "it-length-prefixed-stream@npm:2.0.6"
-  dependencies:
-    abort-error: "npm:^1.0.2"
-    it-byte-stream: "npm:^2.0.0"
-    it-stream-types: "npm:^2.0.2"
-    uint8-varint: "npm:^2.0.4"
-    uint8arraylist: "npm:^2.4.8"
-  checksum: 10c0/2322f0b820c2741a84f74f0d1fb11e8cc900bb0e23c92e656893c54aa6987db0c343b08b49c777ac51939f66b8308ed9d17fbdf767aebdce0df24ad80b73ca26
-  languageName: node
-  linkType: hard
-
 "it-length-prefixed-stream@npm:^3.0.0":
   version: 3.0.1
   resolution: "it-length-prefixed-stream@npm:3.0.1"
@@ -8021,19 +7838,6 @@ __metadata:
     uint8-varint: "npm:^3.0.0"
     uint8arraylist: "npm:^3.0.1"
   checksum: 10c0/ea209fa76606f67c7aefbce52f5a283512a8019d5f62ba24f1eb308e3055c20162e4b27da3bd1b46defd310e4f94448d68244faa518f45d7279e91448c6887e7
-  languageName: node
-  linkType: hard
-
-"it-length-prefixed@npm:^10.0.1":
-  version: 10.0.1
-  resolution: "it-length-prefixed@npm:10.0.1"
-  dependencies:
-    it-reader: "npm:^6.0.1"
-    it-stream-types: "npm:^2.0.1"
-    uint8-varint: "npm:^2.0.1"
-    uint8arraylist: "npm:^2.0.0"
-    uint8arrays: "npm:^5.0.1"
-  checksum: 10c0/9b32946eee33296f77718423a183ad09654d3dfc9b1a06efe91bd650c83285dd7201268ad40dc1040cd25f5a0c5e28349c1a5ca121ca3fc9dd52ab4e272a0711
   languageName: node
   linkType: hard
 
@@ -8102,18 +7906,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"it-protobuf-stream@npm:^2.0.3":
-  version: 2.0.6
-  resolution: "it-protobuf-stream@npm:2.0.6"
-  dependencies:
-    abort-error: "npm:^1.0.2"
-    it-length-prefixed-stream: "npm:^2.0.0"
-    it-stream-types: "npm:^2.0.2"
-    uint8arraylist: "npm:^2.4.8"
-  checksum: 10c0/8bef52ccd0858fbf988ec9df90ac841d17a18195f2440b211b3c267213af63e74d81c8d6545687f0dde9047fc63bef1b5262655d02826e69d5906823b41eb784
-  languageName: node
-  linkType: hard
-
 "it-protobuf-stream@npm:^3.0.0":
   version: 3.0.1
   resolution: "it-protobuf-stream@npm:3.0.1"
@@ -8156,16 +7948,6 @@ __metadata:
     p-defer: "npm:^4.0.1"
     race-signal: "npm:^2.0.0"
   checksum: 10c0/e41907a5c8838419f46f255c08c3b770c4c62e965d5f9fd57405e63931a63e400bc9b118a257dce5639b71a0b6586e40a40987d214304af2c128ba7e50979a85
-  languageName: node
-  linkType: hard
-
-"it-reader@npm:^6.0.1":
-  version: 6.0.4
-  resolution: "it-reader@npm:6.0.4"
-  dependencies:
-    it-stream-types: "npm:^2.0.1"
-    uint8arraylist: "npm:^2.0.0"
-  checksum: 10c0/7c87be7df0d573fa2fc3bd29ec7b5c34e3ec722bb65d7f19a25c52f3bfd2e0170073850f2ebde2c8b48156c4fd9cc684583f63ca601c6dad53c31859f6b1c275
   languageName: node
   linkType: hard
 
@@ -8825,21 +8607,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"libp2p@npm:3.3.11":
-  version: 3.3.11
-  resolution: "libp2p@npm:3.3.11"
+"libp2p@npm:3.5.4":
+  version: 3.5.4
+  resolution: "libp2p@npm:3.5.4"
   dependencies:
     "@chainsafe/is-ip": "npm:^2.1.0"
     "@chainsafe/netmask": "npm:^2.0.0"
-    "@libp2p/crypto": "npm:^5.1.23"
-    "@libp2p/interface": "npm:^3.3.0"
-    "@libp2p/interface-internal": "npm:^3.1.13"
-    "@libp2p/logger": "npm:^6.2.13"
-    "@libp2p/multistream-select": "npm:^7.0.28"
-    "@libp2p/peer-collections": "npm:^7.0.28"
-    "@libp2p/peer-id": "npm:^6.0.15"
-    "@libp2p/peer-store": "npm:^12.0.28"
-    "@libp2p/utils": "npm:^7.4.1"
+    "@libp2p/crypto": "npm:^5.2.1"
+    "@libp2p/interface": "npm:^3.4.0"
+    "@libp2p/interface-internal": "npm:^3.2.4"
+    "@libp2p/logger": "npm:^6.2.17"
+    "@libp2p/multistream-select": "npm:^7.0.34"
+    "@libp2p/peer-collections": "npm:^7.0.34"
+    "@libp2p/peer-id": "npm:^6.0.19"
+    "@libp2p/peer-store": "npm:^12.0.35"
+    "@libp2p/utils": "npm:^7.4.7"
     "@multiformats/dns": "npm:^1.0.6"
     "@multiformats/multiaddr": "npm:^13.0.3"
     "@multiformats/multiaddr-matcher": "npm:^3.0.2"
@@ -8848,15 +8630,15 @@ __metadata:
     interface-datastore: "npm:^10.0.1"
     it-merge: "npm:^3.0.12"
     it-parallel: "npm:^3.0.13"
-    main-event: "npm:^1.0.1"
+    main-event: "npm:^1.0.5"
     multiformats: "npm:^14.0.0"
     p-defer: "npm:^4.0.1"
-    p-event: "npm:^7.0.0"
-    p-retry: "npm:^8.0.0"
+    p-event: "npm:^8.0.1"
+    p-retry: "npm:^9.0.0"
     progress-events: "npm:^1.1.0"
     race-signal: "npm:^2.0.0"
     uint8arrays: "npm:^6.1.1"
-  checksum: 10c0/ba1bf3a9e8443ea53e11b807541cc3680ba1a474dee0d967997236409d1538336c53e43bb1b3e62f432c95851ec12bd6278832bea7b72dc8aaac3dd69fb4b440
+  checksum: 10c0/4c733d8b0ebcee2efde93aea8016d0958bab5fa682f306713358027cd657ccc28ebfc72406c1f85cb2c4896205e2412f1266f09b4a079d3e003cade90b5d77a9
   languageName: node
   linkType: hard
 
@@ -9365,13 +9147,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mimic-response@npm:^3.1.0":
-  version: 3.1.0
-  resolution: "mimic-response@npm:3.1.0"
-  checksum: 10c0/0d6f07ce6e03e9e4445bee655202153bdb8a98d67ee8dc965ac140900d7a2688343e6b4c9a72cfc9ef2f7944dfd76eef4ab2482eb7b293a68b84916bac735362
-  languageName: node
-  linkType: hard
-
 "minimatch@npm:^10.1.1":
   version: 10.1.1
   resolution: "minimatch@npm:10.1.1"
@@ -9396,13 +9171,6 @@ __metadata:
   dependencies:
     brace-expansion: "npm:^2.0.1"
   checksum: 10c0/de96cf5e35bdf0eab3e2c853522f98ffbe9a36c37797778d2665231ec1f20a9447a7e567cb640901f89e4daaa95ae5d70c65a9e8aa2bb0019b6facbc3c0575ed
-  languageName: node
-  linkType: hard
-
-"minimist@npm:^1.2.0, minimist@npm:^1.2.3":
-  version: 1.2.8
-  resolution: "minimist@npm:1.2.8"
-  checksum: 10c0/19d3fcdca050087b84c2029841a093691a91259a47def2f18222f41e7645a0b7c44ef4b40e88a1e58a40c84d2ef0ee6047c55594d298146d0eb3f6b737c20ce6
   languageName: node
   linkType: hard
 
@@ -9482,13 +9250,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mkdirp-classic@npm:^0.5.2, mkdirp-classic@npm:^0.5.3":
-  version: 0.5.3
-  resolution: "mkdirp-classic@npm:0.5.3"
-  checksum: 10c0/95371d831d196960ddc3833cc6907e6b8f67ac5501a6582f47dfae5eb0f092e9f8ce88e0d83afcae95d6e2b61a01741ba03714eeafb6f7a6e9dcc158ac85b168
-  languageName: node
-  linkType: hard
-
 "mkdirp@npm:^1.0.4":
   version: 1.0.4
   resolution: "mkdirp@npm:1.0.4"
@@ -9520,17 +9281,17 @@ __metadata:
     "@craftzdog/react-native-buffer": "npm:^6.1.2"
     "@libp2p/circuit-relay-v2": "npm:^4.2.13"
     "@libp2p/utils": "npm:^7.4.1"
-    "@libp2p/webrtc": "npm:6.0.14"
+    "@libp2p/webrtc": "npm:6.0.33"
     "@libp2p/websockets": "npm:^10.1.21"
     "@multiformats/multiaddr": "npm:^13.0.3"
     "@notifee/react-native": "npm:^9.1.8"
-    "@optimystic/db-core": "npm:^1.31.0"
-    "@optimystic/db-p2p": "npm:^1.31.0"
-    "@optimystic/db-p2p-storage-rn": "npm:^1.31.0"
-    "@quereus/isolation": "npm:^5.10.0"
-    "@quereus/plugin-react-native-leveldb": "npm:^5.10.0"
-    "@quereus/quereus": "npm:^5.10.0"
-    "@quereus/store": "npm:^5.10.0"
+    "@optimystic/db-core": "npm:^1.34.0"
+    "@optimystic/db-p2p": "npm:^1.34.0"
+    "@optimystic/db-p2p-storage-rn": "npm:^1.34.0"
+    "@quereus/isolation": "npm:^6.3.0"
+    "@quereus/plugin-react-native-leveldb": "npm:^6.3.0"
+    "@quereus/quereus": "npm:^6.3.0"
+    "@quereus/store": "npm:^6.3.0"
     "@react-native-async-storage/async-storage": "npm:^2.1.0"
     "@react-native-community/cli": "npm:20.0.0"
     "@react-native-community/cli-platform-android": "npm:20.0.0"
@@ -9542,8 +9303,8 @@ __metadata:
     "@react-native/metro-config": "npm:0.82.1"
     "@react-native/new-app-screen": "npm:0.82.1"
     "@react-native/typescript-config": "npm:0.82.1"
-    "@serfab/cadre-core": "npm:^2.1.0"
-    "@serfab/cadre-rn": "npm:^2.1.0"
+    "@serfab/cadre-core": "npm:^2.5.0"
+    "@serfab/cadre-rn": "npm:^2.5.0"
     "@types/d3-scale": "npm:^4.0.9"
     "@types/jest": "npm:^29.5.13"
     "@types/js-yaml": "npm:^4.0.9"
@@ -9624,7 +9385,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"multiformats@npm:^13.0.0, multiformats@npm:^13.4.0":
+"multiformats@npm:^13.0.0":
   version: 13.4.2
   resolution: "multiformats@npm:13.4.2"
   checksum: 10c0/b7be09b8bf8198d601c8f8c9a358b9a6aca5a14d61239a84f88d8266322e4e7c3015fe7bdf88b589b9993a4abb752defabb932719d1b457a53277e264c4cee11
@@ -9644,13 +9405,6 @@ __metadata:
   bin:
     nanoid: bin/nanoid.js
   checksum: 10c0/5b362ad9822388dfebdf655849c76d3539e074d1003fbe6eb5dff8687faf93a9abbb19bdc5d134b9b8599f875f9b091feacfd7099b34b5fef23bc3f5be41dd10
-  languageName: node
-  linkType: hard
-
-"napi-build-utils@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "napi-build-utils@npm:2.0.0"
-  checksum: 10c0/5833aaeb5cc5c173da47a102efa4680a95842c13e0d9cc70428bd3ee8d96bb2172f8860d2811799b5daa5cbeda779933601492a2028a6a5351c6d0fcf6de83db
   languageName: node
   linkType: hard
 
@@ -9693,25 +9447,6 @@ __metadata:
   version: 3.0.4
   resolution: "nocache@npm:3.0.4"
   checksum: 10c0/66e5db1206bee44173358c2264ae9742259273e9719535077fe27807441bad58f0deeadf3cec2aa62d4f86ccb8a0e067c9a64b6329684ddc30a57e377ec458ee
-  languageName: node
-  linkType: hard
-
-"node-abi@npm:^3.3.0":
-  version: 3.96.0
-  resolution: "node-abi@npm:3.96.0"
-  dependencies:
-    semver: "npm:^7.3.5"
-  checksum: 10c0/d5f70cc9c384f807c79fbd3020ec03510d3a3540e95a51cabc9a52f658a474aa9e9a15cd331d6c49eb2d6983c6cfcef7483e1fdb833686584a599041b9d171cd
-  languageName: node
-  linkType: hard
-
-"node-datachannel@npm:^0.29.0":
-  version: 0.29.0
-  resolution: "node-datachannel@npm:0.29.0"
-  dependencies:
-    node-gyp: "npm:latest"
-    prebuild-install: "npm:^7.1.3"
-  checksum: 10c0/e877ae55bbff1efe24b206ce65f309eb105084626069980dcadf56da4e0dc9e92a7fb208808895375b12cb263b035e4ea6d9738fe5b99d778cfbec1d5039dd4d
   languageName: node
   linkType: hard
 
@@ -9941,7 +9676,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"once@npm:^1.3.0, once@npm:^1.3.1, once@npm:^1.4.0":
+"once@npm:^1.3.0":
   version: 1.4.0
   resolution: "once@npm:1.4.0"
   dependencies:
@@ -10098,12 +9833,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"p-retry@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "p-retry@npm:8.0.0"
+"p-retry@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "p-retry@npm:9.0.0"
   dependencies:
-    is-network-error: "npm:^1.3.0"
-  checksum: 10c0/81a788f35888c3cdb36f97286577c8ba57ccd8e9347db3c6ded79b3e12e2838bcda733753e0c0bdaac77d4620ddfc7e230d3c9a4bcf2fda3a12ea57bcf9443d1
+    is-network-error: "npm:^1.3.2"
+  checksum: 10c0/69f80655ad6d08f6b1b15c007cca1586980a32d7a07ebe3e5a59a22cac4cf7d892a4700c6dbbe6dc6f0b1a6e90b289df586d76113c640f4ee35f2e23ad62c594
   languageName: node
   linkType: hard
 
@@ -10268,28 +10003,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prebuild-install@npm:^7.1.3":
-  version: 7.1.3
-  resolution: "prebuild-install@npm:7.1.3"
-  dependencies:
-    detect-libc: "npm:^2.0.0"
-    expand-template: "npm:^2.0.3"
-    github-from-package: "npm:0.0.0"
-    minimist: "npm:^1.2.3"
-    mkdirp-classic: "npm:^0.5.3"
-    napi-build-utils: "npm:^2.0.0"
-    node-abi: "npm:^3.3.0"
-    pump: "npm:^3.0.0"
-    rc: "npm:^1.2.7"
-    simple-get: "npm:^4.0.0"
-    tar-fs: "npm:^2.0.0"
-    tunnel-agent: "npm:^0.6.0"
-  bin:
-    prebuild-install: bin.js
-  checksum: 10c0/25919a42b52734606a4036ab492d37cfe8b601273d8dfb1fa3c84e141a0a475e7bad3ab848c741d2f810cef892fcf6059b8c7fe5b29f98d30e0c29ad009bedff
-  languageName: node
-  linkType: hard
-
 "prelude-ls@npm:^1.2.1":
   version: 1.2.1
   resolution: "prelude-ls@npm:1.2.1"
@@ -10418,16 +10131,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pump@npm:^3.0.0":
-  version: 3.0.4
-  resolution: "pump@npm:3.0.4"
-  dependencies:
-    end-of-stream: "npm:^1.1.0"
-    once: "npm:^1.3.1"
-  checksum: 10c0/2780e66b5471c19e3e3e1063b84f3f6a3a08367f24c5ed552f98cd5901e6ada27c7ad6495d4244f553fd03b01884a4561933064f053f47c8994d84fd352768ea
-  languageName: node
-  linkType: hard
-
 "punycode@npm:^2.1.0":
   version: 2.3.1
   resolution: "punycode@npm:2.3.1"
@@ -10522,20 +10225,6 @@ __metadata:
     iconv-lite: "npm:~0.4.24"
     unpipe: "npm:~1.0.0"
   checksum: 10c0/449844344fc90547fb994383a494b83300e4f22199f146a79f68d78a199a8f2a923ea9fd29c3be979bfd50291a3884733619ffc15ba02a32e703b612f8d3f74a
-  languageName: node
-  linkType: hard
-
-"rc@npm:^1.2.7":
-  version: 1.2.8
-  resolution: "rc@npm:1.2.8"
-  dependencies:
-    deep-extend: "npm:^0.6.0"
-    ini: "npm:~1.3.0"
-    minimist: "npm:^1.2.0"
-    strip-json-comments: "npm:~2.0.1"
-  bin:
-    rc: ./cli.js
-  checksum: 10c0/24a07653150f0d9ac7168e52943cc3cb4b7a22c0e43c7dff3219977c2fdca5a2760a304a029c20811a0e79d351f57d46c9bde216193a0f73978496afc2b85b15
   languageName: node
   linkType: hard
 
@@ -10907,7 +10596,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"readable-stream@npm:^3.1.1, readable-stream@npm:^3.4.0":
+"readable-stream@npm:^3.4.0":
   version: 3.6.2
   resolution: "readable-stream@npm:3.6.2"
   dependencies:
@@ -11180,7 +10869,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.0.1, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
+"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
   version: 5.2.1
   resolution: "safe-buffer@npm:5.2.1"
   checksum: 10c0/6501914237c0a86e9675d4e51d89ca3c21ffd6a31642efeba25ad65720bce6921c9e7e974e5be91a786b25aa058b5303285d3c15dbabf983a919f5f630d349f3
@@ -11424,24 +11113,6 @@ __metadata:
   version: 3.0.7
   resolution: "signal-exit@npm:3.0.7"
   checksum: 10c0/25d272fa73e146048565e08f3309d5b942c1979a6f4a58a8c59d5fa299728e9c2fcd1a759ec870863b1fd38653670240cd420dad2ad9330c71f36608a6a1c912
-  languageName: node
-  linkType: hard
-
-"simple-concat@npm:^1.0.0":
-  version: 1.0.1
-  resolution: "simple-concat@npm:1.0.1"
-  checksum: 10c0/62f7508e674414008910b5397c1811941d457dfa0db4fd5aa7fa0409eb02c3609608dfcd7508cace75b3a0bf67a2a77990711e32cd213d2c76f4fd12ee86d776
-  languageName: node
-  linkType: hard
-
-"simple-get@npm:^4.0.0":
-  version: 4.0.1
-  resolution: "simple-get@npm:4.0.1"
-  dependencies:
-    decompress-response: "npm:^6.0.0"
-    once: "npm:^1.3.1"
-    simple-concat: "npm:^1.0.0"
-  checksum: 10c0/b0649a581dbca741babb960423248899203165769747142033479a7dc5e77d7b0fced0253c731cd57cf21e31e4d77c9157c3069f4448d558ebc96cf9e1eebcf0
   languageName: node
   linkType: hard
 
@@ -11742,13 +11413,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-json-comments@npm:~2.0.1":
-  version: 2.0.1
-  resolution: "strip-json-comments@npm:2.0.1"
-  checksum: 10c0/b509231cbdee45064ff4f9fd73609e2bcc4e84a4d508e9dd0f31f70356473fde18abfb5838c17d56fb236f5a06b102ef115438de0600b749e818a35fbbc48c43
-  languageName: node
-  linkType: hard
-
 "strnum@npm:^1.1.1":
   version: 1.1.2
   resolution: "strnum@npm:1.1.2"
@@ -11785,31 +11449,6 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10c0/6c4032340701a9950865f7ae8ef38578d8d7053f5e10518076e6554a9381fa91bd9c6850193695c141f32b21f979c985db07265a758867bac95de05f7d8aeb39
-  languageName: node
-  linkType: hard
-
-"tar-fs@npm:^2.0.0":
-  version: 2.1.5
-  resolution: "tar-fs@npm:2.1.5"
-  dependencies:
-    chownr: "npm:^1.1.1"
-    mkdirp-classic: "npm:^0.5.2"
-    pump: "npm:^3.0.0"
-    tar-stream: "npm:^2.1.4"
-  checksum: 10c0/b987429214c3ab3be1f439b4e097dc310acf449c35f355956d801f59ef4cfde3b9827797ab2d2f087ed024e459eedc9b3cd860c9190b86e356ba348ade928684
-  languageName: node
-  linkType: hard
-
-"tar-stream@npm:^2.1.4":
-  version: 2.2.0
-  resolution: "tar-stream@npm:2.2.0"
-  dependencies:
-    bl: "npm:^4.0.3"
-    end-of-stream: "npm:^1.4.1"
-    fs-constants: "npm:^1.0.0"
-    inherits: "npm:^2.0.3"
-    readable-stream: "npm:^3.1.1"
-  checksum: 10c0/2f4c910b3ee7196502e1ff015a7ba321ec6ea837667220d7bcb8d0852d51cb04b87f7ae471008a6fb8f5b1a1b5078f62f3a82d30c706f20ada1238ac797e7692
   languageName: node
   linkType: hard
 
@@ -11964,15 +11603,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tunnel-agent@npm:^0.6.0":
-  version: 0.6.0
-  resolution: "tunnel-agent@npm:0.6.0"
-  dependencies:
-    safe-buffer: "npm:^5.0.1"
-  checksum: 10c0/4c7a1b813e7beae66fdbf567a65ec6d46313643753d0beefb3c7973d66fcec3a1e7f39759f0a0b4465883499c6dc8b0750ab8b287399af2e583823e40410a17a
-  languageName: node
-  linkType: hard
-
 "type-check@npm:^0.4.0, type-check@npm:~0.4.0":
   version: 0.4.0
   resolution: "type-check@npm:0.4.0"
@@ -12093,7 +11723,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uint8-varint@npm:^2.0.1, uint8-varint@npm:^2.0.2, uint8-varint@npm:^2.0.4":
+"uint8-varint@npm:^2.0.2":
   version: 2.0.4
   resolution: "uint8-varint@npm:2.0.4"
   dependencies:
