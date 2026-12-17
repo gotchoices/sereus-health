@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
+import { useCadreLifecycle } from '../sync/useCadreLifecycle';
 import { usePendingChanges, summarize } from '../sync/usePendingChanges';
 import { dismissChange, type PendingChange } from '../sync/pendingChanges';
 
@@ -34,6 +35,9 @@ export default function SyncSummary(props: { hasNodes: boolean }) {
   const changes = usePendingChanges();
   const { waiting, oldestQueuedAt } = summarize(changes);
   const failed = changes.filter((c) => c.state === 'failed');
+  // A solo phone has no cadre to reconnect to, so these lines need nodes.
+  const { resuming, degraded } = useCadreLifecycle();
+  const connection = !props.hasNodes ? null : resuming ? t('sync.reconnecting') : degraded ? t('sync.notConnectedDetail') : null;
 
   const line = (icon: string, text: string, color = theme.textSecondary, onDismiss?: () => void) => (
     <View key={text} style={styles.row}>
@@ -49,6 +53,7 @@ export default function SyncSummary(props: { hasNodes: boolean }) {
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      {connection ? line('sync-outline', connection) : null}
       {failed.map((c) => line('alert-circle-outline', t('sync.notSavedItem', { what: describe(c, t) }), theme.error, () => dismissChange(c.key)))}
       {!props.hasNodes
         ? line('phone-portrait-outline', t('sync.onlyThisDevice'))

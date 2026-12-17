@@ -410,7 +410,18 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
         and stopped, closed strand re-keyed here; saves after it synced ~2 s, cohort 3; a cadre-cli
         node served as a relay ("Reachable through a relay" in 10 s), guest invitation minted;
         relay removed, strand re-attached 6.4 s after the rebuild and saves synced, cohort 3.
-  - [ ] M3, lifecycle.  - [ ] M4, cadre membership.  - [ ] M5, invitations and sharing.
+  - [x] **M3, lifecycle.**  The kit's background runner (`createBackgroundRunner` over
+        `phoneNodeLifecycle(phone)`), started after the first start.  Hibernation closes the health
+        strand's database on the same node, so `CadreService` drops it on `strand:hibernating` and
+        wakes it (`wakeStrand`, then `getStrand`) on the next read or save and on the return to the
+        foreground.  Sereus Connections → Sync says "Reconnecting…" while a resume settles and "Not
+        connected" after one timed out (only with nodes); the status line adds "not connected" to
+        waiting saves then.  S7: background 60 s → strand hibernated 2 s after leaving; back in front
+        it woke in 1.9-3.8 s, History and Clone loaded, a save synced in 1.2 s, cohort 3.  Nodes
+        stopped while in the background: no "degraded" (the runner never saw the control connection
+        drop), the save queued ("1 waiting to sync") and drained 24 s after the nodes came back.  Not
+        exercised: the runner's own cold start of a node the OS stopped in a live process.
+  - [ ] M4, cadre membership.  - [ ] M5, invitations and sharing.
 - [x] Sereus 2.5.0 / optimystic 1.34.0 / quereus 6.3.0 (2026-12-16).  No app code change.  Moved with
       it: libp2p pins (`libp2p` 3.5.4, `@libp2p/interface` 3.4.0, `@libp2p/peer-id` 6.0.19,
       `@libp2p/peer-collections` ^7.0.34, `@libp2p/webrtc` 6.0.33, as sereus 2.5's RN reference

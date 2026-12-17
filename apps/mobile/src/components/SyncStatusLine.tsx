@@ -4,6 +4,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 import { usePendingChanges } from '../sync/usePendingChanges';
+import { useCadreLifecycle } from '../sync/useCadreLifecycle';
 import type { PendingChange } from '../sync/pendingChanges';
 
 /** A save still being written is not "waiting to sync" until it has taken this long. */
@@ -27,6 +28,7 @@ export default function SyncStatusLine(props: { onPress?: () => void }) {
   const theme = useTheme();
   const t = useT();
   const changes = usePendingChanges();
+  const { degraded } = useCadreLifecycle();
   const [now, setNow] = useState(() => Date.now());
 
   // Re-check once a still-saving change could cross the slow-save threshold.
@@ -44,6 +46,8 @@ export default function SyncStatusLine(props: { onPress?: () => void }) {
   const parts: string[] = [];
   if (failed) parts.push(t('sync.notSavedCount', { count: failed }));
   if (waiting) parts.push(t('sync.waitingCount', { count: waiting }));
+  // Back in front, the cadre did not reconnect in time: say why the changes are still waiting.
+  if (waiting && degraded) parts.push(t('sync.notConnected'));
   return (
     <TouchableOpacity
       disabled={!props.onPress}

@@ -37,6 +37,9 @@ const en: Dict = {
   'sync.catalogChange': 'A catalog change',
   'sync.entryChange': 'A log entry change',
   'sync.otherChange': 'A change',
+  'sync.notConnected': 'not connected',
+  'sync.reconnecting': 'Reconnecting to your cadre…',
+  'sync.notConnectedDetail': 'Not connected to your cadre right now. Changes stay on this phone and sync when it reconnects.',
 
   'gettingStarted.welcomeTitle': 'Welcome to Sereus Health',
   'gettingStarted.welcomeBody': 'Log what you do and how you feel to find what helps. First, set up your catalog.',

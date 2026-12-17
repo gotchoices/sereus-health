@@ -37,6 +37,10 @@ import {
   type PhoneNodeOptions,
 } from '@serfab/cadre-rn/phone-node';
 import { buildNoiseCrypto, DEFAULT_NOISE_CRYPTO_MODE } from '@serfab/cadre-rn/noise-crypto';
+import { phoneNodeLifecycle } from '@serfab/cadre-rn/lifecycle';
+import { createBackgroundRunner, type RunnerState } from '@serfab/cadre-client/lifecycle';
+import { writable, type Readable } from '@serfab/cadre-client';
+import { AppState } from 'react-native';
 import { CONTROL_OP_TIMEOUT_MS, withTimeout } from './cadreAsync';
 import { webSockets } from '@libp2p/websockets';
 import { circuitRelayTransport } from '@libp2p/circuit-relay-v2';
@@ -140,6 +144,27 @@ const phone = createPhoneNode({
   }),
 });
 
+/** The lifecycle runner's state, for the sync status UI. */
+export type CadreLifecycle = { state: RunnerState; resuming: boolean; degraded: boolean };
+
+/**
+ * The kit's lifecycle runner: on `background` it hibernates the node's strands and keeps the control
+ * connection for as long as the OS allows; on `active` it starts the node again if the OS killed it
+ * (from the saved start) and waits, bounded, for the control network to reconnect.  Started once,
+ * after the first successful start.  A node it starts again is a new node: the status watcher in
+ * `CadreServiceImpl` re-attaches the health strand on it.
+ */
+const runner = createBackgroundRunner({ ...phoneNodeLifecycle(phone), appState: AppState });
+const lifecycleStore = writable<CadreLifecycle>({ state: 'foreground', resuming: false, degraded: false });
+runner.onStateChange((state) => {
+  lifecycleStore.set({ state, resuming: runner.resuming, degraded: runner.degraded });
+  logger.info(`lifecycle: ${state}${runner.resuming ? ' (resuming)' : ''}${runner.degraded ? ' (degraded)' : ''}`);
+  // Back in front: wake the health strand now, so queued saves go out and screens read at once.
+  if (state === 'foreground' && !runner.resuming) {
+    cadreService.ensureStarted().catch((err) => logger.warn('waking the health strand failed:', err));
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -170,6 +195,8 @@ class CadreServiceImpl {
   private strandNode: CadreNode | null = null;
   /** The strand was closed by a rebuild: attach it again once the new node runs. */
   private reattachPending = false;
+  /** The health strand is hibernating on the running node (the lifecycle runner, in the background). */
+  private hibernated = false;
   private _strandId: string | null = null;
   private _startError: string | null = null;
   private _startPromise: Promise<void> | null = null;
@@ -192,6 +219,7 @@ class CadreServiceImpl {
         this.healthStrand = null;
         this.strandNode = null;
         this._startPromise = null;
+        this.hibernated = false;
         // A rebuild passes through `stopped` before the new node runs; `stop()` clears
         // `strandNode` first, so a stop the app asked for never lands here.
         this.reattachPending = true;
@@ -205,6 +233,20 @@ class CadreServiceImpl {
         this.ensureStarted().catch((err) => logger.warn('re-attaching the health strand failed:', err));
       }
     });
+    // The lifecycle runner hibernates the strand in the background, which closes its database on
+    // the same node.  The next `ensureStarted` (a read, a save, or the return to the foreground)
+    // wakes it; until then nobody may hold the old handle.
+    phone.on('strand:hibernating', (e: { strandId: string }) => {
+      if (e.strandId !== this._strandId || !this.healthStrand) return;
+      logger.info('Health strand hibernating');
+      this.healthStrand = null;
+      this.hibernated = true;
+      this._startPromise = null;
+      for (const h of this.strandReplacedHandlers) {
+        try { h(); } catch (err) { logger.warn('strand-replaced handler failed:', err); }
+      }
+    });
+
     // Forwarded for the health strand only, to whoever tracks sync status (src/sync/pendingChanges.ts).
     // `phone.on` re-applies each handler to every node a start builds.
     phone.on('strand:offline-status', (e: StrandOfflineStatus) => {
@@ -227,7 +269,12 @@ class CadreServiceImpl {
     });
   }
 
-  /** The kit's phone node (for `@serfab/cadre-client` and the lifecycle runner). */
+  /** The lifecycle runner's state: background / resuming / degraded (a resume that timed out). */
+  get lifecycle(): Readable<CadreLifecycle> {
+    return lifecycleStore;
+  }
+
+  /** The kit's phone node (for `@serfab/cadre-client`). */
   get phoneNode() {
     return phone;
   }
@@ -268,13 +315,30 @@ class CadreServiceImpl {
   async ensureStarted(): Promise<void> {
     if (this.healthStrand) return;
     if (this._startPromise) return this._startPromise;
-    this._startPromise = this.doStart();
+    this._startPromise = this.hibernated && phone.node === this.strandNode ? this.wake() : this.doStart();
     try {
       await this._startPromise;
     } catch (err) {
       this._startPromise = null;
       throw err;
     }
+  }
+
+  /**
+   * Wake the hibernating health strand on the running node.  A wake rebuilds the strand, so its
+   * instance (and database) is read back from the node afterwards.
+   */
+  private async wake(): Promise<void> {
+    const node = this.running();
+    const strandId = this._strandId;
+    if (!strandId) throw new Error('Health strand not initialized');
+    const started = Date.now();
+    await node.wakeStrand(strandId);
+    const instance = node.getStrand(strandId);
+    if (!instance?.database) throw new Error('Health strand did not wake');
+    this.healthStrand = instance;
+    this.hibernated = false;
+    logger.info(`Health strand woke in ${Date.now() - started} ms`);
   }
 
   private async doStart(): Promise<void> {
@@ -300,6 +364,7 @@ class CadreServiceImpl {
       this.healthStrand = instance;
       this.strandNode = node;
       logger.info('Health strand ready:', strandId);
+      runner.start(); // idempotent
     } catch (err) {
       this._startError = err instanceof Error ? err.message : String(err);
       logger.error('doStart failed:', this._startError);
@@ -401,6 +466,7 @@ class CadreServiceImpl {
     this.healthStrand = null;
     this.strandNode = null;
     this.reattachPending = false;
+    this.hibernated = false;
     this._strandId = null;
     this._startPromise = null;
     await phone.stop();
