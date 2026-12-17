@@ -11,26 +11,9 @@ When a stack release lands, check each entry's **Back out when** and **Check** l
 
 | ID | Workaround | Waiting on | Where |
 |---|---|---|---|
-| W2 | Time-boxed control-DB reads + last-known snapshot on Sereus Connections | consistent control reads that block on a solo or reconnecting cohort | `src/data/sereusConnections.ts` |
 | W3 | Startup renders without waiting for the DB (catalog flag + 20 s cap) | strand open that is fast and never hangs | `App.tsx` |
 | W4 | Local TextDecoder `{ fatal: true }` polyfill | cadre-rn polyfills covering RN 0.82's native TextDecoder | `src/polyfills/textdecoder-fatal.js` |
-| W5 | Time-boxed control operations (genesis, publish, claim, remove) | control writes/reads that cannot wedge | `src/services/CadreService.ts`, `src/services/cadreAsync.ts` |
-
-## W2 — Time-boxed control reads and a last-known snapshot (Sereus Connections)
-
-**What.** `readControlRows` gives up after 5 s; the screen shows the last completed list of owner
-keys and machines (memory + AsyncStorage) and never lets a read that gave up shrink it.
-
-**Why.** `OwnerKey` / `CadrePeer` reads are consistent reads that need the control cohort; on a
-solo node, or while the cohort reconnects after a relaunch or a return from background, they can
-block, and the list would drop to "This device" only.
-
-**Back out when** control reads of locally held rows return promptly regardless of cohort state
-(local-first reads of the control DB). Keep the instant first render from the snapshot if it is
-still wanted for UX; drop the time-box and the "gave up" fallback.
-
-**Check.** On the emulator with nodes paused or down, open Sereus Connections with `HEALTH_PERF=1`:
-no `[control] … !gaveup` lines and reads under ~100 ms.
+| W5 | Time-boxed guest-invitation publish | control writes that cannot wedge | `src/services/CadreService.ts`, `src/services/cadreAsync.ts` |
 
 ## W3 — Startup does not wait for the database
 
@@ -58,22 +41,25 @@ covered for `fatal`).
 
 **Check.** Remove the import; the app boots and `[cadre-rn] polyfill audit` reports no TextDecoder gap.
 
-## W5 — Time-boxed control operations
+## W5 — Time-boxed guest-invitation publish
 
-**What.** `withTimeout(…, CONTROL_OP_TIMEOUT_MS / AUTHORITY_GENESIS_TIMEOUT_MS / CLAIM_TIMEOUT_MS)`
-around owner genesis, `publishStrand`, `addDrone`, `deliverSeed`, `removeMachine`, and
-`retryAfterRestart` around publishes right after a restart.
+**What.** `withTimeout(…, CONTROL_OP_TIMEOUT_MS)` around `publishFormationInvite` in
+`CadreService.createGuestInvitation`.  (Owner genesis, the strand's publish, claims, connects and
+removals are the kit's and `@serfab/cadre-client`'s since 2026-12-17, with their own bounds.)
 
-**Why.** Control operations have hung on a solo node, and the first writes after a lone restart fail
-with "Failed to get super-majority" until the cohort reconnects (sereus 1.9 notes).
+**Why.** Control operations have hung on a solo node.
 
-**Back out when** control operations either complete or fail promptly on their own, with a typed
-error, in every cohort state.
+**Back out when** the guest invitation moves onto `@serfab/cadre-client`'s invitations with sharing
+strands (design/specs/mobile/sereus-adoption.md, M5), or control writes fail promptly on their own.
 
-**Check.** Exercise claim / remove / publish with nodes up, down and paused; none should need the
-app-side timeout to return.
+**Check.** Invite a guest with the nodes down; the call returns without the app-side timeout.
 
 ## Backed out
+
+- **W2 — Time-boxed control reads and a last-known snapshot on Sereus Connections** (→ 2026-12-17).
+  The screen reads through `@serfab/cadre-client`'s stores, which bound control reads themselves
+  (`controlReadMs`, 6 s) and keep the last value shown when a refresh fails
+  (design/specs/mobile/sereus-adoption.md, M2).
 
 - **W7 — Quereus pinned to 5.4.0** (2026-11-16 → 2026-11-23). Sereus 1.23's `^5.4.0` admitted
   Quereus 5.5.0, which dropped an export optimystic 1.27 imports, so a fresh install failed to

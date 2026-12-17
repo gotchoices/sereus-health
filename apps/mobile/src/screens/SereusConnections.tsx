@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+/**
+ * Sereus Connections (design/specs/mobile/screens/sereus-connections.md): this device's cadre on
+ * `@serfab/cadre-client` — its cadrons with presence, adding one by code or address, a seed for a
+ * node not created yet, removal, the owner keys and the owner key backup, relays and reachability,
+ * and the health strand's guest invitation.
+ *
+ * Every client call returns a result rather than throwing; errors are worded here by `kind` (and
+ * `reason`) from health's catalog.  Never log a node code or an invitation: they carry secrets.
+ */
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import SyncSummary from '../components/SyncSummary';
 import {
   ActivityIndicator,
@@ -13,29 +22,25 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
-  forgetCachedNode,
-  formatPartyId,
-  formatPeerId,
-  getCachedSereusConnections,
-  getSereusConnections,
-  type AuthorityKey,
-  type SereusConnectionsData,
-  type SereusNode,
-} from '../data/sereusConnections';
-import { cadreService, NodeRemovalRefusedError } from '../services/CadreService';
-import {
-  classifyClaimFailure,
+  cadreStore,
+  cadronPresence,
   isNodeCode,
-  nodeReach,
   ownerFingerprint,
-  readNodeCode,
+  reachabilityStore,
   shortPeerId,
-  type ClaimFailure,
-  type NodeClaimPayload,
-  type NodeCodeProblem,
-} from '../cadre/nodeCode';
-import { nodeCodeInbox } from '../cadre/nodeCodeInbox';
+  suggestedName,
+  type CadreError,
+  type CadreMachine,
+  type CadronPresence,
+  type CadronPreferences,
+  type NodeCodePreview,
+  type Readable,
+} from '@serfab/cadre-client';
+import type { CadreOwnerKey } from '@serfab/cadre-core';
+import { cadreClient } from '../cadre/client';
+import { nodeCodes } from '../cadre/nodeCodes';
 import { NodeCodeScanner } from '../cadre/NodeCodeScanner';
+import { cadreService } from '../services/CadreService';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 
@@ -45,510 +50,472 @@ import { useT } from '../i18n/useT';
  */
 const CLAIM_SLOW_HINT_MS = 20_000;
 
-/** Connection events arrive in bursts while the cadre reconnects: one refresh per burst. */
-const CONNECTION_EVENT_DEBOUNCE_MS = 750;
-
-/** A generated secret (node seed / guest invitation) to show for copy + transport. */
+/** A generated secret (node seed / guest invitation / owner key) to show for copy + transport. */
 type SecretResult = { title: string; body: string; value: string };
+
+/** A node code under review: its text (kept only until the claim) and what it says. */
+type PendingClaim = { code: string; preview: NodeCodePreview };
+
+/** Bind a cadre-client store (`useSyncExternalStore` over its `subscribe` and `get`). */
+function useStore<T>(store: Readable<T>): T {
+  return useSyncExternalStore(store.subscribe as (onChange: () => void) => () => void, store.get, store.get);
+}
+
+/** The cadron preferences (names), kept fresh. */
+function usePreferences(): CadronPreferences | null {
+  const [prefs, setPrefs] = useState<CadronPreferences | null>(null);
+  useEffect(() => {
+    const read = () => { void cadreClient.invitations.preferences().then(setPrefs); };
+    read();
+    return cadreClient.changes.invitations(read);
+  }, []);
+  return prefs;
+}
+
+/** Shorten a long id or key for a row: first and last characters. */
+function abbreviate(value: string | null | undefined): string {
+  if (!value) return '—';
+  return value.length <= 16 ? value : `${value.slice(0, 6)}…${value.slice(-4)}`;
+}
 
 export default function SereusConnections(props: { onBack: () => void }) {
   const theme = useTheme();
   const t = useT();
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [partyId, setPartyId] = useState<string | null>(null);
-  const [keys, setKeys] = useState<AuthorityKey[]>([]);
-  const [cadre, setCadre] = useState<SereusNode[]>([]);
-  const [guests, setGuests] = useState<SereusNode[]>([]);
+  // One store per screen; each reads while subscribed and re-reads on the client's change events.
+  const cadre = useMemo(() => cadreStore(cadreClient), []);
+  const reach = useMemo(() => reachabilityStore(cadreClient), []);
+  const load = useStore(cadre);
+  const reachLoad = useStore(reach);
+  const prefs = usePreferences();
+  const pendingCode = useStore(nodeCodes.pending);
+
+  const [ownerKeys, setOwnerKeys] = useState<CadreOwnerKey[]>([]);
+  const [startError, setStartError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyText, setBusyText] = useState<string | null>(null);
   const [secret, setSecret] = useState<SecretResult | null>(null);
   const [nodeModal, setNodeModal] = useState(false);
+  const [relayModal, setRelayModal] = useState(false);
   const [addr, setAddr] = useState('');
-  const [busyText, setBusyText] = useState<string | null>(null);
+  const [relayAddr, setRelayAddr] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
-  // A decoded node code awaiting the user's approval (nothing is claimed before it).
-  const [pendingClaim, setPendingClaim] = useState<NodeClaimPayload | null>(null);
+  // A node code awaiting the user's approval (nothing is claimed before it).
+  const [pendingClaim, setPendingClaim] = useState<PendingClaim | null>(null);
   const [claiming, setClaiming] = useState(false);
-  const claimingRef = useRef(false);
-  const pendingRef = useRef(false);
-  pendingRef.current = pendingClaim !== null;
 
-  // Refreshing happens in the background: the screen shows the last-known list at
-  // once (getCachedSereusConnections) and a refresh only replaces what it actually
-  // read (the data layer never lets a read that gave up shrink the list).
-  const [refreshing, setRefreshing] = useState(false);
-  // The node is running and a refresh has completed: connection events can be heard.
-  const [ready, setReady] = useState(false);
-  const hasDataRef = useRef(false);
-  const reloadInFlight = useRef<Promise<void> | null>(null);
-  const reloadAgain = useRef(false);
-
-  const applyData = useCallback((data: SereusConnectionsData) => {
-    hasDataRef.current = true;
-    setPartyId(data.partyId);
-    setKeys(data.keys ?? []);
-    setCadre(data.cadreNodes ?? []);
-    setGuests(data.guestNodes ?? []);
-  }, []);
-
-  /** Refresh from the control DB.  One at a time; a request during one runs once more after it. */
-  const reload = useCallback((): Promise<void> => {
-    if (reloadInFlight.current) {
-      reloadAgain.current = true;
-      return reloadInFlight.current;
-    }
-    const run = (async () => {
-      setRefreshing(true);
-      try {
-        do {
-          reloadAgain.current = false;
-          applyData(await getSereusConnections());
-        } while (reloadAgain.current);
-      } finally {
-        reloadInFlight.current = null;
-        setRefreshing(false);
-      }
-    })();
-    reloadInFlight.current = run;
-    return run;
-  }, [applyData]);
-
+  // The node starts with the app's database; this screen may open first (a node-code link).
   useEffect(() => {
     let alive = true;
-    setError(null);
-    // Instant: the last-known list, without waiting for the node or the network.
-    getCachedSereusConnections()
-      .then((cached) => {
-        if (alive && cached && !hasDataRef.current) {
-          applyData(cached);
-          setLoading(false);
-        }
-      })
-      .catch(() => {});
-    reload()
-      .then(() => {
-        if (alive) setReady(true);
-      })
-      .catch(() => {
-        if (alive && !hasDataRef.current) setError(t('sereus.errorLoading'));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [t, reload, applyData]);
+    cadreService
+      .ensureStarted()
+      .then(() => { if (alive) cadre.reload(); })
+      .catch((err) => { if (alive) setStartError(err instanceof Error ? err.message : String(err)); });
+    return () => { alive = false; };
+  }, [cadre]);
 
-  // Live node status: refresh whenever a control-network peer connects or
-  // disconnects, so a pairing that drops is visible, not silent.  Events come in
-  // bursts while the cadre reconnects, so they are collapsed into one refresh.
+  // The owner keys (the kit's `listOwnerKeys`), read with the machine list.
+  const status = load.state === 'ready' ? load.value : null;
   useEffect(() => {
-    if (!ready) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const unsubscribe = cadreService.onControlConnectionChange(() => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        reload().catch(() => {});
-      }, CONNECTION_EVENT_DEBOUNCE_MS);
-    });
-    return () => {
-      if (timer) clearTimeout(timer);
-      unsubscribe();
-    };
-  }, [ready, reload]);
+    if (!status?.running) return;
+    let alive = true;
+    cadreService.phoneNode
+      .listOwnerKeys()
+      .then((keys) => { if (alive) setOwnerKeys(keys); })
+      .catch((err) => console.warn('[SereusConnections] owner keys:', err instanceof Error ? err.message : err));
+    return () => { alive = false; };
+  }, [status]);
 
-  /** Run a cadre mutation with a busy spinner + honest error surfacing. */
+  // -----------------------------------------------------------------------
+  // Wording
+  // -----------------------------------------------------------------------
+
+  /** A client error in health's words: by kind and reason, else the client's English message. */
+  const errorText = useCallback(
+    (error: CadreError): string => {
+      switch (error.kind) {
+        case 'invalid-node-code':
+          switch (error.reason) {
+            case 'newer-version': return t('sereus.codeNewerVersion');
+            case 'damaged': return t('sereus.codeDamaged');
+            case 'this-device': return t('sereus.codeThisDevice');
+            case 'already-a-cadron': return t('sereus.codeAlreadyCadron');
+            default: return t('sereus.codeNotNodeCode');
+          }
+        case 'node-unreachable':
+          return error.reason === 'home-network' ? t('sereus.claimUnreachableHome') : t('sereus.claimUnreachableAnywhere');
+        case 'claim-refused':
+          switch (error.reason) {
+            case 'already-claimed': return t('sereus.claimAlreadyClaimed');
+            case 'claim-proof-invalid': return t('sereus.claimProofInvalid');
+            case 'claim-rate-limited': return t('sereus.claimRateLimited');
+            case 'claim-not-persisted': return t('sereus.claimNotPersisted');
+            default: return t('sereus.claimRefused');
+          }
+        case 'claim-failed':
+          return error.reason === 'busy' ? t('sereus.claimBusy') : t('sereus.claimFailed');
+        case 'removal-refused':
+          return error.reason === 'self' ? t('sereus.removeRefused.self') : t('sereus.removeRefused.not-an-owner');
+        case 'invalid-address':
+          return t('sereus.addressInvalid');
+        case 'unavailable':
+          return error.reason === 'owner-not-ready' ? t('sereus.ownerNotReady') : t('sereus.cadreUnavailable');
+        case 'not-supported':
+          return t('sereus.notOwnerHere');
+        case 'unreachable':
+          return t('sereus.unreachable');
+        default:
+          return error.message;
+      }
+    },
+    [t],
+  );
+
+  const presenceText = (presence: CadronPresence) => t(`sereus.presence.${presence}`);
+
+  // -----------------------------------------------------------------------
+  // Handlers
+  // -----------------------------------------------------------------------
+
+  /** Run an action behind the busy overlay; a throw (not a result) is shown as it is. */
   const runAction = useCallback(
-    async (fn: () => Promise<void>) => {
+    async (fn: () => Promise<void>, text?: string) => {
       setBusy(true);
-      setBusyText(null);
+      setBusyText(text ?? null);
       try {
         await fn();
       } catch (err) {
         Alert.alert(t('sereus.actionFailed'), err instanceof Error ? err.message : String(err));
       } finally {
         setBusy(false);
+        setBusyText(null);
       }
     },
     [t],
   );
 
-  // -----------------------------------------------------------------------
-  // Handlers
-  // -----------------------------------------------------------------------
-
-  const handleCopyPartyId = () => {
-    if (partyId) {
-      Clipboard.setString(partyId);
-      Alert.alert(t('sereus.copied'));
-    }
-  };
-
-  /** Copy a full value (owner key or peer id) — the row shows it shortened. */
-  const handleCopyValue = (value: string) => {
+  /** Copy a full value (party id, key, peer id): the row shows it shortened. */
+  const copy = (value: string | null | undefined) => {
+    if (!value) return;
     Clipboard.setString(value);
     Alert.alert(t('sereus.copied'));
   };
 
-  const handleAddKey = () => {
-    // cadre-core 0.8 single-key model: the authority key IS the node identity,
-    // so "create" just runs (idempotent) genesis to arm seed/invite flows.
-    void runAction(async () => {
-      await cadreService.createAuthorityKey();
-      await reload();
-      Alert.alert(t('sereus.keyCreated'));
-    });
-  };
-
-  // Open the connect-to-node modal (enter a Linux cadre node's bootstrap
-  // multiaddr — the primary way to add a reachable drone/server).
-  const handleAddNode = () => {
-    setAddr('');
-    setNodeModal(true);
-  };
-
-  // Dial + persist the entered bootstrap multiaddr so the strand replicates to
-  // the Linux node.  The node must already trust this phone's owner key
-  // (see handleShowOwnerKey) out-of-band.
-  const handleConnect = () => {
-    void runAction(async () => {
-      const res = await cadreService.connectToNode(addr);
-      setNodeModal(false);
-      await reload();
-      const node = formatPeerId(res.peerId);
-      if (res.delivered) {
-        Alert.alert(t('sereus.connected'), t('sereus.connectedBody', { node }));
-      } else {
-        // The node IS authorized at this point — it just didn't take the seed
-        // over the wire.  Say WHY, and hand the seed over so it can be applied
-        // out of band; without it the node can't join.
-        setSecret({
-          title: t('sereus.seedTitle'),
-          body: t('sereus.seedManualBody', {
-            node,
-            reason: res.reason ?? t('sereus.seedReasonUnknown'),
-          }),
-          value: res.encodedSeed,
-        });
-      }
-    });
-  };
-
-  // -- Node codes (claim a node that shows a sereus-join:1.… code) -----------
-
-  const codeProblemText = useCallback(
-    (problem: NodeCodeProblem) =>
-      problem === 'newer-version'
-        ? t('sereus.codeNewerVersion')
-        : problem === 'damaged'
-          ? t('sereus.codeDamaged')
-          : t('sereus.codeNotNodeCode'),
-    [t],
-  );
-
-  const claimFailureText = useCallback(
-    (failure: ClaimFailure) => {
-      if (failure.kind === 'unreachable') {
-        return failure.reach === 'home-network'
-          ? t('sereus.claimUnreachableHome')
-          : t('sereus.claimUnreachableAnywhere');
-      }
-      if (failure.kind === 'failed') return t('sereus.claimFailed');
-      switch (failure.refusal) {
-        case 'already-claimed':
-          return t('sereus.claimAlreadyClaimed');
-        case 'claim-proof-invalid':
-          return t('sereus.claimProofInvalid');
-        case 'claim-rate-limited':
-          return t('sereus.claimRateLimited');
-        case 'claim-not-persisted':
-          return t('sereus.claimNotPersisted');
-        default:
-          return t('sereus.claimRefused');
-      }
-    },
-    [t],
-  );
-
-  /** Decode a code (scanned, pasted or linked) and ask for approval. */
-  const handleCode = useCallback(
-    (text: string) => {
-      const reading = readNodeCode(text);
-      if (!reading.ok) {
-        Alert.alert(t('sereus.codeInvalidTitle'), codeProblemText(reading.problem));
-        return;
-      }
+  /** Read a code (scanned, pasted or linked) and show what it says for approval. */
+  const reviewCode = useCallback(
+    async (code: string) => {
       setNodeModal(false);
       setScannerOpen(false);
-      setPendingClaim(reading.payload);
+      const preview = await cadreClient.cadre.inspectNodeCode(code);
+      if (!preview.ok) {
+        Alert.alert(t('sereus.codeInvalidTitle'), errorText(preview.error));
+        return;
+      }
+      setPendingClaim({ code, preview: preview.value });
     },
-    [t, codeProblemText],
+    [t, errorText],
   );
 
   const runClaim = useCallback(
-    async (payload: NodeClaimPayload) => {
-      claimingRef.current = true;
+    async ({ code, preview }: PendingClaim) => {
       setClaiming(true);
       setBusy(true);
       setBusyText(t('sereus.claiming'));
       const slowTimer = setTimeout(() => setBusyText(t('sereus.claimingSlow')), CLAIM_SLOW_HINT_MS);
       try {
-        await cadreService.claimNode(payload);
-        setAddr('');
-        await reload().catch(() => {});
-        Alert.alert(t('sereus.claimedTitle'), t('sereus.claimedBody', { node: formatPeerId(payload.peerId) }));
-      } catch (err) {
-        const failure = classifyClaimFailure(err, payload);
-        console.warn(`[SereusConnections] claim of ${payload.peerId} failed (${failure.kind}):`, failure.detail);
-        const message = `${claimFailureText(failure)}\n\n${t('sereus.claimDetail', { detail: failure.detail })}`;
+        const claimed = await cadreClient.cadre.claimNode(code);
+        if (claimed.ok) {
+          setAddr('');
+          // Named after its host straight away (ADOPTING.md), when it has one.
+          const host = suggestedName({ addresses: preview.addresses });
+          if (host) {
+            const current = await cadreClient.invitations.preferences();
+            await cadreClient.invitations.setPreferences({ names: { ...current.names, [preview.peerId]: host } });
+          }
+          cadre.reload();
+          Alert.alert(t('sereus.claimedTitle'), t('sereus.claimedBody', { node: host ?? shortPeerId(preview.peerId) }));
+          return;
+        }
+        console.warn(`[SereusConnections] claim of ${preview.peerId} failed (${claimed.error.kind}${claimed.error.reason ? `/${claimed.error.reason}` : ''})`);
         Alert.alert(
           t('sereus.claimFailedTitle'),
-          message,
-          failure.canRetrySameCode
+          errorText(claimed.error),
+          claimed.error.retryable
             ? [
                 { text: t('sereus.close'), style: 'cancel' },
-                { text: t('sereus.tryAgain'), onPress: () => void runClaim(payload) },
+                { text: t('sereus.tryAgain'), onPress: () => void runClaim({ code, preview }) },
               ]
             : [{ text: t('sereus.close') }],
         );
       } finally {
         clearTimeout(slowTimer);
-        claimingRef.current = false;
         setClaiming(false);
         setBusy(false);
         setBusyText(null);
       }
     },
-    [t, reload, claimFailureText],
+    [t, errorText, cadre],
   );
 
   const handleApproveClaim = () => {
-    const payload = pendingClaim;
+    const claim = pendingClaim;
     setPendingClaim(null);
-    if (payload) void runClaim(payload);
+    if (claim) void runClaim(claim);
   };
 
-  // Codes opened from outside the app (system camera, a tapped sereus-join: link)
-  // wait in the inbox until this screen has loaded.  One claim at a time: a code
-  // that arrives during a prompt or a claim is dropped, so the prompt on screen is
-  // always for the code the user acted on.
+  // A code opened from outside the app waits in the inbox until this screen can prompt.  The newest
+  // code wins: one arriving while a prompt is open replaces that prompt; one arriving during a claim
+  // waits until the claim has finished.
   useEffect(() => {
-    if (loading) return;
-    const takeLinked = () => {
-      const code = nodeCodeInbox.take();
-      if (!code) return;
-      if (claimingRef.current || pendingRef.current) {
-        Alert.alert(t('sereus.linkIgnored'));
+    if (!pendingCode || claiming || load.state === 'loading') return;
+    const code = nodeCodes.take();
+    if (code) void reviewCode(code);
+  }, [pendingCode, claiming, load.state, reviewCode]);
+
+  // Add a node by its address: authorize it and hand over its seed (or show the seed to deliver).
+  const handleConnect = () => {
+    void runAction(async () => {
+      const res = await cadreClient.cadre.connectNode(addr.trim());
+      if (!res.ok) {
+        Alert.alert(t('sereus.actionFailed'), errorText(res.error));
         return;
       }
-      handleCode(code);
-    };
-    takeLinked();
-    return nodeCodeInbox.subscribe(takeLinked);
-  }, [loading, t, handleCode]);
-
-  // Show this device's owner PUBLIC key so the user can configure the Linux node
-  // to trust it (cadre start --pin-owner-key / CADRE_OWNER_KEYS).
-  const handleShowOwnerKey = () => {
-    void runAction(async () => {
-      await cadreService.ensureStarted();
-      let key = cadreService.getOwnerPublicKey();
-      if (!key) {
-        await cadreService.createAuthorityKey();
-        key = cadreService.getOwnerPublicKey();
-      }
-      if (!key) throw new Error(t('sereus.ownerKeyUnavailable'));
       setNodeModal(false);
-      setSecret({ title: t('sereus.ownerKeyTitle'), body: t('sereus.ownerKeyBody'), value: key });
+      setAddr('');
+      cadre.reload();
+      const node = shortPeerId(res.value.peerId);
+      if (res.value.delivered) {
+        Alert.alert(t('sereus.connected'), t('sereus.connectedBody', { node }));
+      } else {
+        // The node IS authorized at this point; it just didn't take the seed over the network.
+        setSecret({
+          title: t('sereus.seedTitle'),
+          body: t('sereus.seedManualBody', { node, reason: res.value.reason ?? t('sereus.seedReasonUnknown') }),
+          value: res.value.seed ?? '',
+        });
+      }
     });
   };
 
-  // The seed path: mint a base64url seed to hand to a drone via cadre-cli.
+  // This device's owner PUBLIC key, for a node started with --pin-owner-key.
+  const handleShowOwnerKey = () => {
+    const key = cadreService.getOwnerPublicKey();
+    if (!key) {
+      Alert.alert(t('sereus.actionFailed'), t('sereus.ownerKeyUnavailable'));
+      return;
+    }
+    setNodeModal(false);
+    setSecret({ title: t('sereus.ownerKeyTitle'), body: t('sereus.ownerKeyBody'), value: key });
+  };
+
+  // A seed for a node not created yet (a provider-hosted node made from it); authorizes nothing.
   const handleDroneSeed = () => {
     void runAction(async () => {
-      const seed = await cadreService.createDroneSeed();
+      const seed = await cadreClient.cadre.createSeed();
+      if (!seed.ok) {
+        Alert.alert(t('sereus.actionFailed'), errorText(seed.error));
+        return;
+      }
       setNodeModal(false);
-      setSecret({ title: t('sereus.seedTitle'), body: t('sereus.seedBody'), value: seed });
-      await reload();
+      setSecret({ title: t('sereus.seedTitle'), body: t('sereus.seedBody'), value: seed.value });
     });
   };
 
-  const handleAddGuest = () => {
-    void runAction(async () => {
-      const invite = await cadreService.createGuestInvitation();
-      setSecret({
-        title: t('sereus.inviteTitle'),
-        body: t('sereus.inviteBody'),
-        value: invite.token,
-      });
-      await reload();
-    });
-  };
-
-  const handleRemoveNode = (node: SereusNode) => {
-    const isCadre = node.type === 'cadre';
-    Alert.alert(
-      isCadre ? t('sereus.removeCadreTitle') : t('sereus.revokeGuestTitle'),
-      isCadre ? t('sereus.removeCadreBody', { node: formatPeerId(node.peerId) }) : t('sereus.revokeGuestBody'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: () => {
-            if (isCadre) {
-              // Signed CadrePeer delete + forget its addresses (CadreService.removeNode).
-              void runAction(async () => {
-                try {
-                  await cadreService.removeNode(node.peerId);
-                } catch (err) {
-                  if (err instanceof NodeRemovalRefusedError) {
-                    Alert.alert(t('sereus.removeRefusedTitle'), t(`sereus.removeRefused.${err.reason}`));
-                    return;
-                  }
-                  throw err;
-                }
-                await forgetCachedNode(node.peerId);
-                await reload();
-                Alert.alert(t('sereus.removedTitle'), t('sereus.removedBody', { node: formatPeerId(node.peerId) }));
-              });
+  // The owner key's private half, for an offline backup: behind a confirmation, never logged.
+  const handleBackupOwnerKey = () => {
+    Alert.alert(t('sereus.backupOwnerKeyTitle'), t('sereus.backupOwnerKeyConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('sereus.backupOwnerKeyReveal'),
+        style: 'destructive',
+        onPress: () => {
+          void runAction(async () => {
+            const key = await cadreClient.cadre.exportOwnerKey();
+            if (!key.ok) {
+              Alert.alert(t('sereus.actionFailed'), errorText(key.error));
               return;
             }
-            // Guest revocation needs the strand-membership API (not wired yet):
-            // drop it from this view and say so honestly.
-            setGuests((prev) => prev.filter((n) => n.id !== node.id));
-            Alert.alert(t('sereus.removeLocalNote'));
-          },
+            setSecret({ title: t('sereus.backupOwnerKeyTitle'), body: t('sereus.backupOwnerKeyBody'), value: key.value });
+          });
         },
-      ],
-    );
+      },
+    ]);
+  };
+
+  // A guest invitation to the health strand.  Somebody must be able to answer it: checked first.
+  const handleAddGuest = () => {
+    void runAction(async () => {
+      const who = await cadreClient.invitable();
+      if (!who.ok) {
+        Alert.alert(t('sereus.actionFailed'), errorText(who.error));
+        return;
+      }
+      const invite = await cadreService.createGuestInvitation();
+      setSecret({ title: t('sereus.inviteTitle'), body: t('sereus.inviteBody'), value: invite.token });
+    });
+  };
+
+  // Remove a cadron: confirm with what the removal will do, then the complete removal.
+  const handleRemoveNode = (machine: CadreMachine, label: string) => {
+    void runAction(async () => {
+      const plan = await cadreClient.cadre.planRemoval(machine.peerId);
+      if (!plan.ok) {
+        Alert.alert(t('sereus.actionFailed'), errorText(plan.error));
+        return;
+      }
+      if (plan.value.refusal) {
+        Alert.alert(t('sereus.removeRefusedTitle'), t(`sereus.removeRefused.${plan.value.refusal}`));
+        return;
+      }
+      const also = [
+        plan.value.invitations > 0 ? t('sereus.removeAlsoInvitations', { count: String(plan.value.invitations) }) : null,
+        plan.value.closedStrands.length > 0 ? t('sereus.removeAlsoStrands') : null,
+      ].filter(Boolean).join('\n');
+      Alert.alert(
+        t('sereus.removeCadreTitle'),
+        `${t('sereus.removeCadreBody', { node: label })}${also ? `\n\n${also}` : ''}`,
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('common.delete'),
+            style: 'destructive',
+            onPress: () => {
+              void runAction(async () => {
+                const done = await cadreClient.cadre.removeMachine(machine.peerId);
+                if (!done.ok) {
+                  Alert.alert(done.error.kind === 'removal-refused' ? t('sereus.removeRefusedTitle') : t('sereus.actionFailed'), errorText(done.error));
+                  return;
+                }
+                cadre.reload();
+                const pending = done.value.closedStrands.some((s) => s.outcome !== 'rotated');
+                Alert.alert(
+                  t('sereus.removedTitle'),
+                  `${t('sereus.removedBody', { node: label })}${pending ? `\n\n${t('sereus.removedKeyPending')}` : ''}`,
+                );
+              });
+            },
+          },
+        ],
+      );
+    });
+  };
+
+  // Relays: where this phone reserves an address others can reach it at.  Applying them rebuilds
+  // the node, so `set` returns at once; reachability shows the reservation (or the failure).
+  const setRelays = (relays: string[]) => {
+    void runAction(async () => {
+      const res = await cadreClient.relays.set(relays);
+      if (!res.ok) {
+        Alert.alert(t('sereus.actionFailed'), errorText(res.error));
+        return;
+      }
+      setRelayModal(false);
+      setRelayAddr('');
+      reach.reload();
+    });
   };
 
   // -----------------------------------------------------------------------
   // Renderers
   // -----------------------------------------------------------------------
 
-  const getKeyIcon = (type: AuthorityKey['type']) => {
-    switch (type) {
-      case 'vault':
-        return 'key-outline';
-      case 'dongle':
-        return 'hardware-chip-outline';
-      case 'external':
-        return 'document-outline';
-      default:
-        return 'key-outline';
-    }
-  };
+  const presenceColor = (presence: CadronPresence) =>
+    presence === 'connected' ? theme.accentOutcome : presence === 'recent' ? theme.accentPrimary : theme.textSecondary;
 
-  const renderKey = (key: AuthorityKey) => (
-    <View
-      key={key.id}
-      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
-    >
-      <Ionicons name={getKeyIcon(key.type)} size={20} color={theme.textPrimary} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.name, { color: theme.textPrimary }]}>{key.type}</Text>
-        <View style={styles.copyRow}>
-          <Text style={{ color: theme.textSecondary, ...typography.small }}>
-            {key.protection} ·{' '}
-          </Text>
-          <TouchableOpacity
-            onPress={() => handleCopyValue(key.publicKey)}
-            hitSlop={HIT_SLOP}
-            style={styles.copyRow}
-            accessibilityLabel={t('sereus.copyKey')}
-          >
-            <Text style={{ color: theme.textSecondary, ...typography.small }}>
-              {formatPeerId(key.publicKey)}
-            </Text>
-            <Ionicons name="copy-outline" size={14} color={theme.accentPrimary} />
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
-  );
+  /** The row title: this device, the person's name for it, its host, or its short id. */
+  const machineLabel = (m: CadreMachine) =>
+    m.thisDevice ? t('sereus.thisDevice') : m.name || prefs?.names[m.peerId] || suggestedName(m) || shortPeerId(m.peerId);
 
-  const renderNode = (node: SereusNode) => {
-    const isCadre = node.type === 'cadre';
-    const icon =
-      node.deviceType === 'phone'
-        ? 'phone-portrait-outline'
-        : node.deviceType === 'desktop'
-          ? 'desktop-outline'
-          : 'server-outline';
-    const statusColor =
-      node.status === 'online'
-        ? theme.accentOutcome
-        : node.status === 'unknown'
-          ? theme.textSecondary
-          : theme.error;
-    const statusText =
-      node.status === 'online'
-        ? t('sereus.statusOnline')
-        : node.status === 'unknown'
-          ? t('sereus.statusUnknown')
-          : t('sereus.statusUnreachable');
-    const removeIcon = isCadre ? 'trash-outline' : 'unlink-outline';
-
+  const renderMachine = (m: CadreMachine) => {
+    const presence = m.thisDevice ? 'connected' : cadronPresence(m);
+    const label = machineLabel(m);
+    const host = suggestedName(m);
+    const detail = m.thisDevice
+      ? null
+      : [m.trusted === false ? t('sereus.notVerified') : presenceText(presence), m.alwaysOn ? t('sereus.alwaysOn') : null]
+          .filter(Boolean)
+          .join(' · ');
     return (
-      <View
-        key={node.id}
-        style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
-      >
-        <Ionicons name={icon} size={20} color={theme.textPrimary} />
+      <View key={m.peerId} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Ionicons name={m.alwaysOn ? 'server-outline' : 'phone-portrait-outline'} size={20} color={theme.textPrimary} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
-            {node.name}
+            {label}
           </Text>
-          {node.source ? (
+          {host && host !== label ? (
             <Text style={{ color: theme.textSecondary, ...typography.small }} numberOfLines={1}>
-              {node.source}
+              {host}
             </Text>
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-            <View style={[styles.dot, { backgroundColor: statusColor }]} />
-            <Text style={{ color: theme.textSecondary, ...typography.small }}>{statusText}</Text>
-            <Text style={{ color: theme.textSecondary, ...typography.small }}>·</Text>
+            <View style={[styles.dot, { backgroundColor: m.trusted === false ? theme.error : presenceColor(presence) }]} />
+            {detail ? <Text style={{ color: theme.textSecondary, ...typography.small }}>{detail}</Text> : null}
+            {detail ? <Text style={{ color: theme.textSecondary, ...typography.small }}>·</Text> : null}
             <TouchableOpacity
-              onPress={() => handleCopyValue(node.peerId)}
+              onPress={() => copy(m.peerId)}
               hitSlop={HIT_SLOP}
               style={styles.copyRow}
               accessibilityLabel={t('sereus.copyPeerId')}
             >
-              <Text style={{ color: theme.textSecondary, ...typography.small }}>
-                {formatPeerId(node.peerId)}
-              </Text>
+              {label !== shortPeerId(m.peerId) ? (
+                <Text style={{ color: theme.textSecondary, ...typography.small }}>{shortPeerId(m.peerId)}</Text>
+              ) : null}
               <Ionicons name="copy-outline" size={14} color={theme.accentPrimary} />
             </TouchableOpacity>
           </View>
         </View>
-
         {/* This device can't remove itself from its own cadre. */}
-        {node.peerId !== cadreService.peerId ? (
+        {!m.thisDevice ? (
           <TouchableOpacity
             hitSlop={HIT_SLOP}
-            onPress={() => handleRemoveNode(node)}
-            accessibilityLabel={isCadre ? t('sereus.removeCadreTitle') : t('sereus.revokeGuestTitle')}
+            onPress={() => handleRemoveNode(m, label)}
+            accessibilityLabel={t('sereus.removeCadreTitle')}
           >
-            <Ionicons
-              name={removeIcon}
-              size={20}
-              color={isCadre ? theme.error : theme.textSecondary}
-            />
+            <Ionicons name="trash-outline" size={20} color={theme.error} />
           </TouchableOpacity>
         ) : null}
       </View>
     );
   };
 
-  /** Owner fingerprint for the claim prompt: the node prints the same 8 characters. */
-  const ownerFingerprintText = () => {
-    const key = cadreService.getOwnerPublicKey();
-    return key ? ownerFingerprint(key) : '—';
+  const renderOwnerKey = (key: CadreOwnerKey) => (
+    <View key={key.key} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Ionicons name="key-outline" size={20} color={theme.textPrimary} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.name, { color: theme.textPrimary }]}>{key.label ?? t('sereus.keyUnnamed')}</Text>
+        <View style={styles.copyRow}>
+          <Text style={{ color: theme.textSecondary, ...typography.small }}>
+            {[key.heldHere ? t('sereus.keyHeldHere') : t('sereus.keyElsewhere'), key.trusted ? null : t('sereus.notVerified')]
+              .filter(Boolean)
+              .join(' · ')}{' · '}
+          </Text>
+          <TouchableOpacity
+            onPress={() => copy(key.key)}
+            hitSlop={HIT_SLOP}
+            style={styles.copyRow}
+            accessibilityLabel={t('sereus.copyKey')}
+          >
+            <Text style={{ color: theme.textSecondary, ...typography.small }}>{ownerFingerprint(key.key)}</Text>
+            <Ionicons name="copy-outline" size={14} color={theme.accentPrimary} />
+          </TouchableOpacity>
+        </View>
+      </View>
+      {key.heldHere ? (
+        <TouchableOpacity onPress={handleBackupOwnerKey} hitSlop={HIT_SLOP} accessibilityLabel={t('sereus.backupOwnerKeyTitle')}>
+          <Ionicons name="download-outline" size={20} color={theme.accentPrimary} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+
+  /** One line on whether anybody can answer an invitation from this device, and how. */
+  const reachText = (): string => {
+    if (reachLoad.state !== 'ready') return t('common.loading');
+    const r = reachLoad.value;
+    if (r.relayError) return t('sereus.relayError', { error: r.relayError });
+    if (r.reachable) return r.via === 'own-machine' ? t('sereus.reachableOwnMachine') : t('sereus.reachableThisDevice');
+    if (r.relayPending) return t('sereus.relayPending');
+    return t('sereus.notReachable');
   };
 
   const renderFact = (label: string, value: string, note?: string) => (
@@ -563,15 +530,14 @@ export default function SereusConnections(props: { onBack: () => void }) {
 
   const renderSectionHeader = (
     title: string,
-    count: number,
+    count: number | null,
     onAdd?: () => void,
+    addLabel?: string,
     addDisabled?: boolean,
   ) => (
     <View style={styles.sectionHeader}>
-      <Text
-        style={{ color: theme.textSecondary, ...typography.small, fontWeight: '700', flex: 1 }}
-      >
-        {title} ({count})
+      <Text style={{ color: theme.textSecondary, ...typography.small, fontWeight: '700', flex: 1 }}>
+        {count === null ? title : `${title} (${count})`}
       </Text>
       {onAdd && (
         <TouchableOpacity
@@ -579,12 +545,9 @@ export default function SereusConnections(props: { onBack: () => void }) {
           disabled={addDisabled}
           hitSlop={HIT_SLOP}
           style={{ opacity: addDisabled ? 0.4 : 1 }}
+          accessibilityLabel={addLabel}
         >
-          <Ionicons
-            name="add-circle-outline"
-            size={22}
-            color={addDisabled ? theme.textSecondary : theme.accentPrimary}
-          />
+          <Ionicons name="add-circle-outline" size={22} color={addDisabled ? theme.textSecondary : theme.accentPrimary} />
         </TouchableOpacity>
       )}
     </View>
@@ -593,6 +556,10 @@ export default function SereusConnections(props: { onBack: () => void }) {
   // -----------------------------------------------------------------------
   // Render
   // -----------------------------------------------------------------------
+
+  const machines = status?.machines ?? [];
+  const relays = reachLoad.state === 'ready' ? reachLoad.value.relays : [];
+  const loadError = startError ?? (load.state === 'failed' ? errorText(load.error) : null);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -605,99 +572,90 @@ export default function SereusConnections(props: { onBack: () => void }) {
           {t('sereus.title')}
         </Text>
         <View style={styles.headerIcon}>
-          {/* Refreshing in the background; what is shown is the last-known list. */}
-          {refreshing && !loading ? (
+          {/* Re-reading in the background; what is shown is the last read. */}
+          {load.refreshing && load.state === 'ready' ? (
             <ActivityIndicator size="small" color={theme.textSecondary} accessibilityLabel={t('sereus.refreshing')} />
           ) : null}
         </View>
       </View>
 
-      {loading ? (
+      {loadError ? (
+        <View style={styles.center}>
+          <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>{loadError}</Text>
+          {load.state === 'failed' ? (
+            <TouchableOpacity onPress={() => cadre.reload()} hitSlop={HIT_SLOP}>
+              <Text style={{ color: theme.accentPrimary }}>{t('sereus.tryAgain')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : !status ? (
         <View style={styles.center}>
           <Text style={{ color: theme.textSecondary }}>{t('common.loading')}</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={{ color: theme.textSecondary }}>{error}</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: spacing[3] }}>
           {/* Network ID */}
-          <View style={styles.sectionHeader}>
-            <Text
-              style={{
-                color: theme.textSecondary,
-                ...typography.small,
-                fontWeight: '700',
-                flex: 1,
-              }}
-            >
-              {t('sereus.networkId')}
-            </Text>
-          </View>
+          {renderSectionHeader(t('sereus.networkId'), null)}
           <TouchableOpacity
-            onPress={handleCopyPartyId}
+            onPress={() => copy(status.partyId)}
             style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <Ionicons name="finger-print-outline" size={20} color={theme.textPrimary} />
-            <Text style={[styles.name, { color: theme.textPrimary, flex: 1 }]}>
-              {formatPartyId(partyId)}
+            <Text style={[styles.name, { color: theme.textPrimary, flex: 1 }]} numberOfLines={1}>
+              {status.partyId ?? '—'}
             </Text>
             <Ionicons name="copy-outline" size={18} color={theme.textSecondary} />
           </TouchableOpacity>
 
           {/* Sync (screens/sereus-connections.md → Sync) */}
-          <View style={styles.sectionHeader}>
-            <Text style={{ color: theme.textSecondary, ...typography.small, fontWeight: '700', flex: 1 }}>
-              {t('sync.sectionTitle')}
-            </Text>
+          {renderSectionHeader(t('sync.sectionTitle'), null)}
+          <SyncSummary hasNodes={machines.length > 1} />
+
+          {/* Reachability: whether anybody can answer an invitation, and the relays */}
+          {renderSectionHeader(t('sereus.reachability'), null, () => { setRelayAddr(''); setRelayModal(true); }, t('sereus.addRelay'))}
+          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Ionicons name="globe-outline" size={20} color={theme.textPrimary} />
+            <Text style={{ color: theme.textPrimary, ...typography.body, flex: 1 }}>{reachText()}</Text>
           </View>
-          <SyncSummary hasNodes={cadre.length > 1} />
-
-          {/* My Keys */}
-          {renderSectionHeader(t('sereus.myKeys'), keys.length, handleAddKey)}
-          {keys.length === 0 ? (
-            <View style={[styles.emptySection, { borderColor: theme.border }]}>
-              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
-                {t('sereus.noKeys')}
+          {relays.map((relay) => (
+            <View key={relay} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Ionicons name="git-network-outline" size={20} color={theme.textPrimary} />
+              <Text style={{ color: theme.textSecondary, ...typography.small, flex: 1 }} numberOfLines={2}>
+                {relay}
               </Text>
-              <Text
-                style={{ color: theme.textSecondary, ...typography.small, textAlign: 'center' }}
+              <TouchableOpacity
+                onPress={() => setRelays(relays.filter((r) => r !== relay))}
+                hitSlop={HIT_SLOP}
+                accessibilityLabel={t('sereus.removeRelay')}
               >
-                {t('sereus.addFirstKey')}
-              </Text>
+                <Ionicons name="trash-outline" size={20} color={theme.error} />
+              </TouchableOpacity>
+            </View>
+          ))}
+
+          {/* My Keys: the cadre's owner keys */}
+          {renderSectionHeader(t('sereus.myKeys'), ownerKeys.length)}
+          {ownerKeys.length === 0 ? (
+            <View style={[styles.emptySection, { borderColor: theme.border }]}>
+              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>{t('sereus.noKeys')}</Text>
             </View>
           ) : (
-            keys.map(renderKey)
+            ownerKeys.map(renderOwnerKey)
           )}
 
-          {/* My Nodes */}
-          {renderSectionHeader(t('sereus.myNodes'), cadre.length, handleAddNode)}
-          {cadre.length === 0 ? (
-            <View style={[styles.emptySection, { borderColor: theme.border }]}>
-              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
-                {t('sereus.noNodes')}
-              </Text>
-            </View>
-          ) : (
-            cadre.map(renderNode)
-          )}
+          {/* My Nodes: this device first, then its cadrons */}
+          {renderSectionHeader(t('sereus.myNodes'), machines.length, () => { setAddr(''); setNodeModal(true); }, t('sereus.addNode'), !status.ownerEnrolled)}
+          {machines.map(renderMachine)}
 
           {/* Strand Guests */}
-          {renderSectionHeader(t('sereus.strandGuests'), guests.length, handleAddGuest)}
-          {guests.length === 0 ? (
-            <View style={[styles.emptySection, { borderColor: theme.border }]}>
-              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
-                {t('sereus.noGuests')}
-              </Text>
-            </View>
-          ) : (
-            guests.map(renderNode)
-          )}
+          {renderSectionHeader(t('sereus.strandGuests'), 0, handleAddGuest, t('sereus.inviteTitle'))}
+          <View style={[styles.emptySection, { borderColor: theme.border }]}>
+            <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>{t('sereus.noGuests')}</Text>
+          </View>
         </ScrollView>
       )}
 
-      {/* Add-node modal: connect to a Linux cadre node by bootstrap multiaddr */}
+      {/* Add-node modal: a node code (scan or paste), or a node's address */}
       {nodeModal ? (
         <View style={styles.overlay}>
           <View style={[styles.modal, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -710,9 +668,7 @@ export default function SereusConnections(props: { onBack: () => void }) {
               <Ionicons name="qr-code-outline" size={20} color="#fff" />
               <Text style={styles.modalBtnText}>{t('sereus.scanNodeCode')}</Text>
             </TouchableOpacity>
-            <Text style={{ color: theme.textSecondary, ...typography.small }}>
-              {t('sereus.connectBody')}
-            </Text>
+            <Text style={{ color: theme.textSecondary, ...typography.small }}>{t('sereus.connectBody')}</Text>
             <TextInput
               value={addr}
               onChangeText={setAddr}
@@ -721,26 +677,18 @@ export default function SereusConnections(props: { onBack: () => void }) {
               autoCapitalize="none"
               autoCorrect={false}
               multiline
-              style={[
-                styles.input,
-                { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.background },
-              ]}
+              style={[styles.input, { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.background }]}
             />
             <View style={styles.modalActions}>
               {/* The box takes a node code or an address; the button follows what's in it. */}
               <TouchableOpacity
-                onPress={() => (isNodeCode(addr) ? handleCode(addr) : handleConnect())}
+                onPress={() => (isNodeCode(addr) ? void reviewCode(addr.trim()) : handleConnect())}
                 disabled={!addr.trim()}
                 style={[styles.modalBtn, { backgroundColor: theme.accentPrimary, opacity: addr.trim() ? 1 : 0.4 }]}
               >
-                <Text style={styles.modalBtnText}>
-                  {isNodeCode(addr) ? t('sereus.useNodeCode') : t('sereus.connect')}
-                </Text>
+                <Text style={styles.modalBtnText}>{isNodeCode(addr) ? t('sereus.useNodeCode') : t('sereus.connect')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setNodeModal(false)}
-                style={[styles.modalBtn, { backgroundColor: theme.border }]}
-              >
+              <TouchableOpacity onPress={() => setNodeModal(false)} style={[styles.modalBtn, { backgroundColor: theme.border }]}>
                 <Text style={[styles.modalBtnText, { color: theme.textPrimary }]}>{t('sereus.close')}</Text>
               </TouchableOpacity>
             </View>
@@ -757,6 +705,38 @@ export default function SereusConnections(props: { onBack: () => void }) {
         </View>
       ) : null}
 
+      {/* Add-relay modal */}
+      {relayModal ? (
+        <View style={styles.overlay}>
+          <View style={[styles.modal, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('sereus.addRelay')}</Text>
+            <Text style={{ color: theme.textSecondary, ...typography.small }}>{t('sereus.addRelayBody')}</Text>
+            <TextInput
+              value={relayAddr}
+              onChangeText={setRelayAddr}
+              placeholder={t('sereus.relayPlaceholder')}
+              placeholderTextColor={theme.textSecondary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              multiline
+              style={[styles.input, { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.background }]}
+            />
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={() => setRelays([...relays, relayAddr.trim()])}
+                disabled={!relayAddr.trim()}
+                style={[styles.modalBtn, { backgroundColor: theme.accentPrimary, opacity: relayAddr.trim() ? 1 : 0.4 }]}
+              >
+                <Text style={styles.modalBtnText}>{t('sereus.addRelayApply')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setRelayModal(false)} style={[styles.modalBtn, { backgroundColor: theme.border }]}>
+                <Text style={[styles.modalBtnText, { color: theme.textPrimary }]}>{t('sereus.close')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
       {/* Claim approval: nothing is claimed until the user agrees, because this is
           where they see which cadre the node joins and whether it's reachable. */}
       {pendingClaim ? (
@@ -764,18 +744,17 @@ export default function SereusConnections(props: { onBack: () => void }) {
           <View style={[styles.modal, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('sereus.claimPromptTitle')}</Text>
             <Text style={{ color: theme.textSecondary, ...typography.small }}>{t('sereus.claimPromptBody')}</Text>
-            {renderFact(t('sereus.claimCadre'), formatPartyId(partyId))}
+            {renderFact(t('sereus.claimCadre'), abbreviate(pendingClaim.preview.partyId))}
+            {renderFact(t('sereus.claimOwner'), pendingClaim.preview.ownerFingerprint ?? '—', t('sereus.claimOwnerNote'))}
             {renderFact(
-              t('sereus.claimOwner'),
-              ownerFingerprintText(),
-              t('sereus.claimOwnerNote'),
+              t('sereus.claimNode'),
+              [suggestedName({ addresses: pendingClaim.preview.addresses }), shortPeerId(pendingClaim.preview.peerId)]
+                .filter(Boolean)
+                .join(' · '),
             )}
-            {renderFact(t('sereus.claimNode'), shortPeerId(pendingClaim.peerId))}
             {renderFact(
               t('sereus.claimReach'),
-              nodeReach(pendingClaim.multiaddrs) === 'anywhere'
-                ? t('sereus.reachAnywhere')
-                : t('sereus.reachHomeNetwork'),
+              pendingClaim.preview.reach === 'anywhere' ? t('sereus.reachAnywhere') : t('sereus.reachHomeNetwork'),
             )}
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -800,7 +779,7 @@ export default function SereusConnections(props: { onBack: () => void }) {
 
       <NodeCodeScanner
         visible={scannerOpen}
-        onScanned={handleCode}
+        onScanned={(code) => void reviewCode(code)}
         onClose={() => setScannerOpen(false)}
         text={{
           hint: t('sereus.scannerHint'),
@@ -844,10 +823,7 @@ export default function SereusConnections(props: { onBack: () => void }) {
               >
                 <Text style={styles.modalBtnText}>{t('sereus.copy')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setSecret(null)}
-                style={[styles.modalBtn, { backgroundColor: theme.border }]}
-              >
+              <TouchableOpacity onPress={() => setSecret(null)} style={[styles.modalBtn, { backgroundColor: theme.border }]}>
                 <Text style={[styles.modalBtnText, { color: theme.textPrimary }]}>{t('sereus.close')}</Text>
               </TouchableOpacity>
             </View>
@@ -855,7 +831,7 @@ export default function SereusConnections(props: { onBack: () => void }) {
         </View>
       ) : null}
 
-      {/* Busy overlay for cadre mutations */}
+      {/* Busy overlay for cadre actions */}
       {busy ? (
         <View style={styles.overlay}>
           <View style={[styles.busyBox, { backgroundColor: theme.surface }]}>

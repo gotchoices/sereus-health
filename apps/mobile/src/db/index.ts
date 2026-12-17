@@ -20,6 +20,8 @@ const logger = createLogger('DB');
 
 let dbInstance: Database | null = null;
 let dbInitPromise: Promise<Database> | null = null;
+/** Set once the cadre service tells this module when the strand's database is replaced. */
+let followingStrand = false;
 
 export async function getDatabase(): Promise<Database> {
   if (dbInstance) return dbInstance;
@@ -43,6 +45,14 @@ async function initOptimystic(): Promise<Database> {
 
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { cadreService } = require('../services/CadreService');
+  if (!followingStrand) {
+    followingStrand = true;
+    // A node rebuild (new relays) closes the strand's database: the next getDatabase() re-attaches.
+    cadreService.onStrandReplaced(() => {
+      dbInstance = null;
+      dbInitPromise = null;
+    });
+  }
   await cadreService.ensureStarted();
   const db: Database = instrumentDatabase(cadreService.getHealthDatabase());
   await db.exec("PRAGMA schema_path = 'app,main'");

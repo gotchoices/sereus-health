@@ -2,14 +2,21 @@
 
 ## Purpose
 
-View and manage the user's Sereus network: keys, nodes, and strand guests.
+View and manage the user's Sereus network: their cadre (this device and its nodes), its owner
+keys, whether anybody can reach this device, and strand guests.
 
-See `domain/cadre.md` for concepts, implementation references, and enrollment patterns.
+See `domain/cadre.md` for concepts. The screen's model is `@serfab/cadre-client`
+(`src/cadre/client.ts`, over the phone node); its ADOPTING.md is the reference for the rules
+below.
 
 ## Layout
 
-- Header: "Sereus Connections"
-- Sections: Network ID, Sync, My Keys, My Nodes, Strand Guests
+- Header: "Sereus Connections", with a small spinner while a list re-reads in the background
+- Sections: Network ID, Sync, Reachability, My Keys, My Nodes, Strand Guests
+
+### Network ID
+
+Party ID with tap-to-copy. Show as much as fits on a single line.
 
 ### Sync
 
@@ -18,120 +25,96 @@ how many changes are on this device only, the oldest one's time, and any changes
 saved. "All changes synced" when nothing is waiting; with no cadre nodes, a single line
 that data is only on this device, with the add-node action beside it.
 
-### Network ID
+### Reachability
 
-Party ID with tap-to-copy. Show as much as fits on a single line.
+One line on whether anybody can answer an invitation from this device (`reachabilityStore`):
+"Reachable through a relay", "Reachable through one of your nodes" (an always-on node with a public
+address), "Connecting to the relay…" while a chosen relay is still reserving, or "Not reachable from
+outside" with what to add. A relay that could not be applied says so.
+
+- **(+)** adds a relay (its multiaddr, ending in `/p2p/<peerId>`); each relay is listed with a
+  trash to remove it. Changing relays rebuilds the node behind the screen (`relays.set` returns at
+  once); the health strand re-attaches on the rebuilt node by itself.
 
 ### My Keys
 
-- **(+)** to add a key (see `domain/cadre.md` for types); dongle shown disabled (future)
-- Each key: type icon, protection label, public key (abbreviated; expandable)
+The cadre's owner keys (the phone node's `listOwnerKeys`): each with its label (the founding key is
+"phone"), whether it is on this device or another, "Not verified" when this device does not trust it,
+and its fingerprint (tap to copy the full key).
+
+- The key held on this device has a **backup** action: a warning first (whoever sees it controls the
+  cadre), then the private key in the secret modal (`exportOwnerKey`). Never logged.
 
 ### My Nodes
 
-- **(+)** to add a remote node — **Scan node code** (primary), paste a code or an address, or **Add Cloud/Drone** (seed)
-- Each node: device icon (phone for an app, server for an always-on node — from the machine's
-  signed `Profile`), name, status (Connected/Not connected), Peer ID (tap to copy), trash
-- This device always appears first
+This device first, then its cadrons (`cadreStore`):
+
+- Icon: a server for a machine that says it stays on (`alwaysOn`), else a phone.
+- Title: "This device"; else the person's name for it, else its host name (`suggestedName`), else
+  its short peer id. A claimed node is named after its host right away.
+- A presence dot and word (`cadronPresence`): **Connected** (green), **Seen recently** (amber; not
+  "running": it stays recent for a while after the machine stops), **Not seen lately**, **Not seen
+  yet**. A cadron this device does not trust shows **Not verified** in red instead.
+- "Always on" for such machines; short peer id (tap to copy the full id); trash (not on This device).
+- **(+)** opens Add Node (below); it is disabled until this device is an enrolled owner.
 
 ### Strand Guests
 
-- **(+)** to invite a guest (health professional). **Invitations are one-directional** —
-  health mints and shares them; it never redeems an inbound invitation.
-- Each guest: icon, name, status, Member ID, trash (revoke)
+- **(+)** invites a guest (health professional). **Invitations are one-directional** —
+  health mints and shares them; it never redeems an inbound invitation. Before minting, the
+  client says whether anybody could answer it (`invitable()`); if not, the screen says to add a
+  relay or a reachable node first.
+- Guests are not listed yet (sharing strands, `sereus-adoption.md` M5).
 
-## First Visit
-
-CadreNode starts at app startup (local strand is the storage backend).
-By the time the user reaches this screen:
-
-1. Party ID exists (auto-generated at first startup).
-2. This device appears as the first node.
-3. My Keys is empty — authority key not needed for local storage.
-4. Add-node / add-guest are **not gated on a visible key**: because a solo node can't
-   reliably *read* the control DB (no cohort → no quorum), these flows **arm the
-   authority key on demand** (`createAuthorityKey()`, idempotent, time-boxed) rather
-   than blocking on a key-exists check.
-
-## Add Node (implemented)
+## Add Node
 
 Three ways in, in order of preference:
 
 1. **Node code (claim)** — a node started with `CADRE_CLAIM_SECRET` shows a code
-   `sereus-join:1.…` (QR, link or text; cadre-host shows it as a QR).  It carries the
-   node's peer ID, addresses and one-time claim secret.  The code arrives by:
+   `sereus-join:1.…` (QR, link or text; cadre-host shows it as a QR). It carries the node's
+   peer ID, addresses and one-time claim secret. The code arrives by:
    - **Scan node code** — in-app camera (`src/cadre/NodeCodeScanner.tsx`);
-   - **Paste** — the Add Node box accepts a code or an address; its button reads
-     "Add node" for a code, "Connect" for an address;
+   - **Paste** — the Add Node box accepts a code or an address; its button reads "Add node" for a
+     code, "Connect" for an address;
    - **Link** — the system camera or a tapped `sereus-join:` link (Android; see
-     `global/deep-links.md`) opens the app on this screen with the code.
+     `global/deep-links.md`) opens the app on this screen. The code waits in the client's
+     node-code inbox (`src/cadre/nodeCodes.ts`) until the screen can prompt.
 
-   Every path shows an **approval prompt** first — your cadre (Network ID), owner
-   fingerprint (first 8 chars of the owner key; the node prints the same once it joins),
-   node (short peer ID), and reach ("from anywhere" vs "home Wi-Fi only").  A link can be
-   sent by anyone, so nothing is claimed without this approval.  On approve,
-   `claimNode` proves the secret, delivers the seed and only then authorizes the node; a
-   failure leaves nothing behind.  Failures are worded by kind (unreachable — with
-   home-network vs anywhere advice; refused — already claimed / wrong code / rate-limited /
-   couldn't save; other) and offer **Try again** when the same code can still work.  The
-   progress line notes slow addresses after 20 s (a claim to an unreachable node takes up
-   to ~2 min).  One claim at a time; a code that arrives during a prompt or claim is
-   dropped with a note.
-2. **Address (connect)** — a node started with `--listen-for-seeds --pin-owner-key <key>`
-   is added by its multiaddr: `addDrone` → `deliverSeed` → reconcile.  Needs the owner key
-   copied to the node (**Show this device's owner key**).
-3. **Add Cloud/Drone (seed)** — `createDroneSeed()` mints a seed shown in a copyable modal,
-   for a node whose address isn't known yet (`cadre start --seed`).
-
-The node-code pieces (`src/cadre/`: `nodeCode.ts`, `nodeCodeLink.ts`, `nodeCodeInbox.ts`,
-`NodeCodeScanner.tsx`) import no health code and return reason codes rather than text, so
-other Sereus RN apps can reuse them; they are candidates for `@serfab/cadre-rn`.
-
-## Invite Guest (implemented, one-directional)
-
-- `createGuestInvitation()` mints an open invitation to the health strand (24h expiry),
-  shown in a copyable modal. **Precondition**: the phone needs a dialable address, which
-  it only has once a drone/server is in its cadre — until then this fails fast with a clear
-  message ("add a node first"). This mirrors chat's solo-node limitation.
+   Every path shows an **approval prompt** first (`inspectNodeCode`): your cadre (Network ID), owner
+   fingerprint (the node prints the same once it joins), the node (host and short peer ID), and
+   reach ("from anywhere" vs "home Wi-Fi only"). A link can be sent by anyone, so nothing is claimed
+   without this approval. On approve, `claimNode`; a failure is worded by its kind and reason
+   (unreachable — with home-network vs anywhere advice; refused — already claimed / wrong code /
+   rate-limited / couldn't save; a claim already running; other) and offers **Try again** when the
+   client says the same code can still work. The progress line notes slow addresses after 20 s (a
+   claim to an unreachable node takes up to ~2 min, and the claim then waits for the node to take
+   the cadre's control database). **The newest code wins**: one arriving while a prompt is open
+   replaces it; one arriving during a claim waits until the claim has finished.
+2. **Address (connect)** — a node started with `--listen-for-seeds --pin-owner-key <key>` is added
+   by its multiaddr (`connectNode`): authorized, then its seed delivered, or shown to deliver another
+   way. **Show this device's owner key** gives the public key for `--pin-owner-key`.
+3. **Add Cloud/Drone (seed)** — `createSeed` mints a seed shown in a copyable modal, for a node whose
+   address isn't known yet (`cadre start --seed`). It authorizes nothing: add the node by address or
+   code once it exists.
 
 ## Generated secrets
 
-Node seeds and guest invitations are shown in a modal with **Copy** + **Close**; both are
-sensitive (membership secrets / strand access) — share only over a trusted channel.
+Node seeds, guest invitations and the owner key backup are shown in a modal with **Copy** +
+**Close**; all are sensitive — share a seed or invitation only over a trusted channel, and the owner
+key with no one.
 
 ## Remove
 
-- **Node** (trash; not shown on This device): confirm, then cadre-core's `removeMachine`
-  (1.15) — one owner-signed transaction removing the machine's `CadrePeer` row, its
-  `OwnerKey` if it was an owner, its push token and any invitation it could come back
-  through, each with a revocation tombstone.  Devices it had vouched are re-vouched under
-  this device's key first.  Its addresses leave the app's bootstrap list.  A refusal
-  (not an owner / itself / the last owner) is explained.  A node that is reachable learns
-  it was removed and stops itself (cadre-cli keeps a `removed.<party>.json` marker); one
-  that is offline keeps its copy of the data until reset on its machine.
-- **Guest** (unlink): revocation is not wired yet; the row is dropped from this view only,
-  and the UI says so.
+- **Node** (trash; not on This device): `planRemoval` first, and the confirmation says what the
+  removal also does: invitations it could come back with are closed, and the health data gets a new
+  key it cannot read. Then `removeMachine`, the complete removal. If the new key is finished later by
+  another node, the result says so. A refusal (not an owner / itself) is explained. A node that is
+  reachable learns it was removed and stops itself (cadre-cli keeps a `removed.<party>.json`
+  marker); one that is offline keeps its copy of the data until reset on its machine.
 
-## Loading (must never hang, never regress)
+## Loading
 
-Control-DB reads (`OwnerKey`, `CadrePeer`) go through a **consistent** read that needs the
-control cohort.  On a solo node, or while the cohort reconnects (a relaunch, returning from
-the background), such a read can block, so the data layer **time-boxes** each read (~5s, run
-concurrently).
-
-- **Last-known snapshot**: the last completed lists of owner keys and members are kept
-  (memory + AsyncStorage, per party).  The screen renders the snapshot **immediately** on
-  entry — before the node has started — and refreshes in the background (small spinner in
-  the header).  A read that completes replaces the snapshot; a read that gives up falls back
-  to it, so the list **never shrinks** because the network was slow.  Only node **status**
-  (Connected / Not connected) waits on the network.
-- Removing a node also drops it from the snapshot.  Clear local data clears it.
-- Connection events come in bursts while the cadre reconnects: they are collapsed into one
-  refresh, and refreshes never overlap.
-- First visit with no snapshot: the screen shows Loading until the first refresh (always
-  bounded by the time-box).
-
-## Connectivity
-
-On screen entry, probe Fret (DHT) for peer status: Online, Unknown, Unreachable. *(Status
-currently renders as Unknown for remotes until live probing is wired.)*
+The stores read when the screen opens and re-read on the client's change events (a node starting or
+stopping, a cadron connecting or dropping, preferences) and on a backstop poll. The client bounds each
+control read (6 s), so a solo or reconnecting cadre never hangs the screen. The first read shows
+Loading; later reads keep the last list on screen (header spinner) and keep it if a refresh fails.

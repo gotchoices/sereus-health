@@ -2,7 +2,7 @@ import React, { createContext, ReactNode, useCallback, useContext, useEffect, us
 import { Linking } from 'react-native';
 import { defaultVariant, isValidVariant, mockMode, type Variant } from './config';
 import { setCurrentVariant } from './useVariant';
-import { nodeCodeFromUrl } from '../cadre/nodeCodeLink';
+import { nodeCodeFromUrl } from '@serfab/cadre-client';
 
 interface VariantContextValue {
   mockMode: boolean;
@@ -68,7 +68,7 @@ export function VariantProvider({ children, initialVariant }: { children: ReactN
 
   const handleUrl = useCallback((url: string | null) => {
     // Node codes (sereus-join:…) are not screen links: the node-code inbox
-    // (src/cadre/nodeCodeInbox.ts) owns them.
+    // (src/cadre/nodeCodes.ts) owns them.
     if (nodeCodeFromUrl(url)) return;
     const { route: parsedRoute, params: parsedParams } = parseDeepLink(url);
 

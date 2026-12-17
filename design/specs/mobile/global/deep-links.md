@@ -20,8 +20,9 @@ itself a URI.  Android registers the `sereus-join` scheme (intent filter in
 `AndroidManifest.xml`), so the stock camera, Google Lens or a tapped link offers to open
 it in Health (Android shows a chooser when several Sereus apps register it).
 
-- Caught by `src/cadre/nodeCodeInbox.ts` (started in `App.tsx`), which also finds a code
-  inside another URL's query or fragment (room for a future web landing page).
+- Caught by `App.tsx`'s link listener and held in `@serfab/cadre-client`'s node-code inbox
+  (`src/cadre/nodeCodes.ts`), which also finds a code inside another URL's query or fragment
+  (room for a future web landing page).  A newer code replaces one still waiting.
   `App.tsx` routes to SereusConnections; the screen takes the code and shows the claim
   approval prompt (over first-run onboarding too; Back returns to it).  `VariantContext`
   ignores these links.

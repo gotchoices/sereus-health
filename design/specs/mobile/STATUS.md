@@ -397,8 +397,20 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
         cohort 3, stalls 0.7-0.9 s (old service this morning: 3.1-6 s, 1.1-1.5 s); offline save
         queued and drained 32 s after the nodes came back.  Pre-existing: `test/unit/App.test.tsx`
         fails to load (react-native-keyboard-controller not mocked under jest).
-  - [ ] M2, cadre-client for the cadre screen.  - [ ] M3, lifecycle.  - [ ] M4, cadre membership.
-        - [ ] M5, invitations and sharing.
+  - [x] **M2, cadre-client for the cadre screen.**  `createCadreClient(edgeNodeHost(phone))` in
+        `src/cadre/client.ts`; Sereus Connections on `cadreStore` / `reachabilityStore`: presence
+        dots, names after the host, claim after `inspectNodeCode`, `connectNode`, `createSeed`,
+        `planRemoval` → `removeMachine`, owner keys (`listOwnerKeys`) with the owner key backup,
+        relays and reachability, `invitable()` before a guest invitation.  The package's node-code
+        inbox replaces health's (newest code wins).  Removed: `src/data/sereusConnections.ts` (W2),
+        `src/cadre/nodeCode*.ts`, the service's claim / connect / remove / seed.  Found and fixed: a
+        node rebuild (new relays) closed the strand's database under the app (History "Database is
+        closed"); `CadreService` now re-attaches the strand on the rebuilt node and `db/index.ts`
+        drops its handle.  S7: claim by link 32 s (node joined at 7 s); removal 46 s, node 5 told
+        and stopped, closed strand re-keyed here; saves after it synced ~2 s, cohort 3; a cadre-cli
+        node served as a relay ("Reachable through a relay" in 10 s), guest invitation minted;
+        relay removed, strand re-attached 6.4 s after the rebuild and saves synced, cohort 3.
+  - [ ] M3, lifecycle.  - [ ] M4, cadre membership.  - [ ] M5, invitations and sharing.
 - [x] Sereus 2.5.0 / optimystic 1.34.0 / quereus 6.3.0 (2026-12-16).  No app code change.  Moved with
       it: libp2p pins (`libp2p` 3.5.4, `@libp2p/interface` 3.4.0, `@libp2p/peer-id` 6.0.19,
       `@libp2p/peer-collections` ^7.0.34, `@libp2p/webrtc` 6.0.33, as sereus 2.5's RN reference

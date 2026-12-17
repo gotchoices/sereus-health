@@ -10,8 +10,7 @@
  *
  * This file keeps the interface the data layer has always called (`ensureStarted`,
  * `getHealthDatabase`, the offline queue and durability), as ser/chat did when it adopted the kit.
- * The cadre screen's operations below are pass-throughs to the node until the screen moves onto
- * `@serfab/cadre-client` (design/specs/mobile/sereus-adoption.md, M2).
+ * The cadre screen works through `@serfab/cadre-client` over the same node (src/cadre/client.ts).
  *
  * References (gotchoices/sereus):
  *   packages/cadre-rn/README.md ("Phone node")
@@ -25,9 +24,6 @@ import {
   type CadreNode,
   type CadreNodeEvents,
   type ControlDatabase,
-  type MachineRemovalRefusal,
-  type MachineRemovalResult,
-  type NodeClaimPayload,
   type StrandCommitDurability,
   type StrandCommitHeld,
   type StrandInstance,
@@ -45,7 +41,6 @@ import { CONTROL_OP_TIMEOUT_MS, withTimeout } from './cadreAsync';
 import { webSockets } from '@libp2p/websockets';
 import { circuitRelayTransport } from '@libp2p/circuit-relay-v2';
 import { webRTC } from '@libp2p/webrtc';
-import { multiaddr } from '@multiformats/multiaddr';
 import { LevelDB, LevelDBWriteBatch } from 'rn-leveldb';
 import type { Database } from '@quereus/quereus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -151,37 +146,6 @@ const phone = createPhoneNode({
 
 type EventHandler<T> = (payload: T) => void;
 
-/** `removeNode` was refused by cadre-core's removal plan; `reason` says why. */
-export class NodeRemovalRefusedError extends Error {
-  constructor(readonly reason: MachineRemovalRefusal) {
-    super(`Node removal refused: ${reason}`);
-    this.name = 'NodeRemovalRefusedError';
-  }
-}
-
-/** Outcome of enrolling a remote cadre node (see `connectToNode`). */
-export type AddNodeResult = {
-  /** Peer ID parsed out of the bootstrap multiaddr. */
-  peerId: string;
-  /** True when the drone accepted the seed over `/sereus/seed/1.0.0`. */
-  delivered: boolean;
-  /** Always returned, so the seed can be delivered out of band if needed. */
-  encodedSeed: string;
-  /** Why delivery didn't happen, when `delivered` is false. */
-  reason?: string;
-};
-
-/**
- * Peer ID from a multiaddr's trailing `/p2p/<id>` segment.  The LAST such segment is the target:
- * a relayed address names the relay first and the node second.
- */
-function peerIdFromMultiaddr(addr: string): string | null {
-  const parts = addr.split('/p2p/');
-  if (parts.length < 2) return null;
-  const id = parts[parts.length - 1].split('/')[0].trim();
-  return id.length > 0 ? id : null;
-}
-
 /**
  * An install made before the phone node, whose cadre this build cannot open.  Its message is for the
  * person (screens show it in place of their generic load error).
@@ -202,9 +166,11 @@ export class LegacyInstallError extends Error {
 
 class CadreServiceImpl {
   private healthStrand: StrandInstance | null = null;
+  /** The node the health strand was attached on; a different running node means a rebuild. */
+  private strandNode: CadreNode | null = null;
+  /** The strand was closed by a rebuild: attach it again once the new node runs. */
+  private reattachPending = false;
   private _strandId: string | null = null;
-  /** One claim at a time (see claimNode). */
-  private claiming = false;
   private _startError: string | null = null;
   private _startPromise: Promise<void> | null = null;
   /** Listeners for "a health-strand commit is now held by the rest of its cohort" (see onCommitHeld). */
@@ -212,8 +178,33 @@ class CadreServiceImpl {
   /** Listeners for the health strand's offline queue (see onOfflineStatus / onQueueState). */
   private readonly offlineStatusHandlers = new Set<(e: StrandOfflineStatus) => void>();
   private readonly queueStateHandlers = new Set<(e: StrandQueueState) => void>();
+  /** Told when the health strand's database was replaced (see `onStrandReplaced`). */
+  private readonly strandReplacedHandlers = new Set<() => void>();
 
   constructor() {
+    // A rebuild (new relays, `phone.restart`) or a stop closes the node the health strand runs on,
+    // and with it the strand's database.  Re-attach on the new node, and tell whoever holds the
+    // old database handle (src/db/index.ts).
+    phone.onStatus((status) => {
+      const node = status.state === 'running' ? status.node : null;
+      if (this.strandNode && node !== this.strandNode) {
+        logger.info(`Node ${node ? 'rebuilt' : status.state}: health strand closed`);
+        this.healthStrand = null;
+        this.strandNode = null;
+        this._startPromise = null;
+        // A rebuild passes through `stopped` before the new node runs; `stop()` clears
+        // `strandNode` first, so a stop the app asked for never lands here.
+        this.reattachPending = true;
+        for (const h of this.strandReplacedHandlers) {
+          try { h(); } catch (err) { logger.warn('strand-replaced handler failed:', err); }
+        }
+      }
+      if (node && this.reattachPending) {
+        this.reattachPending = false;
+        logger.info('Re-attaching the health strand on the rebuilt node');
+        this.ensureStarted().catch((err) => logger.warn('re-attaching the health strand failed:', err));
+      }
+    });
     // Forwarded for the health strand only, to whoever tracks sync status (src/sync/pendingChanges.ts).
     // `phone.on` re-applies each handler to every node a start builds.
     phone.on('strand:offline-status', (e: StrandOfflineStatus) => {
@@ -307,6 +298,7 @@ class CadreServiceImpl {
         sAppConfig: HEALTH_SAPP_CONFIG,
       });
       this.healthStrand = instance;
+      this.strandNode = node;
       logger.info('Health strand ready:', strandId);
     } catch (err) {
       this._startError = err instanceof Error ? err.message : String(err);
@@ -366,110 +358,9 @@ class CadreServiceImpl {
   }
 
   // -----------------------------------------------------------------------
-  // Cadre screen operations (pass-throughs until cadre-client, M2)
+  // Guest invitation (until sharing strands, M5; the cadre screen's other operations are
+  // @serfab/cadre-client's, src/cadre/client.ts)
   // -----------------------------------------------------------------------
-
-  /** The owner public key, once the owner key is wired. */
-  async createAuthorityKey(): Promise<{ publicKey: string }> {
-    await this.ensureStarted();
-    this.requireOwner();
-    const publicKey = phone.ownerPublicKey();
-    if (!publicKey) throw new Error('No owner key on this device');
-    return { publicKey };
-  }
-
-  /**
-   * Add a Linux cadre node (drone) by its multiaddr, e.g. `/ip4/<host>/tcp/4002/ws/p2p/<peerId>`:
-   * `addDrone` authorizes it (an owner-signed `CadrePeer` row) and mints its seed, which is then
-   * handed over the wire when the node listens for seeds, or returned to deliver out of band.
-   */
-  async connectToNode(addr: string): Promise<AddNodeResult> {
-    const trimmed = addr.trim();
-    if (!trimmed) throw new Error('Enter a bootstrap multiaddr');
-    multiaddr(trimmed); // throws on a malformed address
-    const dronePeerId = peerIdFromMultiaddr(trimmed);
-    if (!dronePeerId) {
-      throw new Error('Address must end in /p2p/<peerId> so the node can be identified');
-    }
-    await this.ensureStarted();
-    this.requireOwner();
-    const node = this.running();
-
-    logger.info('Enrolling drone:', dronePeerId);
-    const { seed, encodedSeed } = await withTimeout(
-      node.addDrone({ dronePeerId, droneMultiaddrs: [trimmed] }),
-      CONTROL_OP_TIMEOUT_MS,
-      'addDrone',
-    );
-    let delivered = false;
-    let reason: string | undefined;
-    try {
-      const res = await withTimeout(node.deliverSeed(trimmed, seed), CONTROL_OP_TIMEOUT_MS, 'deliverSeed');
-      delivered = res.accepted;
-      reason = res.reason;
-    } catch (err) {
-      reason = err instanceof Error ? err.message : String(err);
-      logger.warn('seed delivery failed (deliver out of band):', reason);
-    }
-    logger.info(`[pairing] node=${dronePeerId} delivered=${delivered}${reason ? ` reason=${reason}` : ''}`);
-    return { peerId: dronePeerId, delivered, encodedSeed, reason };
-  }
-
-  /**
-   * Add a cadre node waiting to be claimed, from its decoded node code, after the user approved.
-   * Throws `claimNode`'s errors untouched (`classifyClaimFailure` sorts them).  The code carries
-   * the claim secret: log the peer id only.
-   */
-  async claimNode(payload: NodeClaimPayload): Promise<void> {
-    if (this.claiming) throw new Error('A node is already being added');
-    this.claiming = true;
-    try {
-      await this.ensureStarted();
-      this.requireOwner();
-      const node = this.running();
-      logger.info('Claiming node:', payload.peerId);
-      // claimNode bounds each dial itself; an unreachable node takes ~2 minutes to report.
-      await node.claimNode(payload);
-      logger.info(`[pairing] claim node=${payload.peerId} accepted=true addrs=${payload.multiaddrs.length}`);
-    } finally {
-      this.claiming = false;
-    }
-  }
-
-  /**
-   * Remove a node from the cadre with cadre-core's complete removal (`removeMachine`): its row, its
-   * push token and every invitation it could come back through, and a new party key in each closed
-   * strand.  A refusal throws `NodeRemovalRefusedError`.
-   */
-  async removeNode(peerId: string): Promise<MachineRemovalResult> {
-    if (peerId === this.peerId) throw new NodeRemovalRefusedError('self');
-    await this.ensureStarted();
-    this.requireOwner();
-    const node = this.running();
-    logger.info('Removing node:', peerId);
-    const result = await withTimeout(
-      (async () => {
-        const plan = await node.planMachineRemoval(peerId);
-        if (plan.refusal) throw new NodeRemovalRefusedError(plan.refusal);
-        return node.removeMachine(peerId);
-      })(),
-      CONTROL_OP_TIMEOUT_MS,
-      'removeMachine',
-    );
-    logger.info(`[pairing] removed node=${peerId} invitationsWithdrawn=${result.withdrawnInvitations.length}`);
-    return result;
-  }
-
-  /**
-   * A seed for a node not created yet (a provider-hosted drone).  It authorizes nothing: enroll an
-   * existing node with `connectToNode` or a claim instead.
-   */
-  async createDroneSeed(): Promise<string> {
-    await this.ensureStarted();
-    this.requireOwner();
-    const node = this.running();
-    return node.encodeSeed(await node.createSeed());
-  }
 
   /**
    * Mint a guest invitation to the health strand.  Needs a dialable address, which a phone gets only
@@ -508,6 +399,8 @@ class CadreServiceImpl {
    */
   async stop(): Promise<void> {
     this.healthStrand = null;
+    this.strandNode = null;
+    this.reattachPending = false;
     this._strandId = null;
     this._startPromise = null;
     await phone.stop();
@@ -526,6 +419,15 @@ class CadreServiceImpl {
       throw new Error('Health strand not initialized. Call ensureStarted() first.');
     }
     return this.healthStrand.database.getDatabase();
+  }
+
+  /**
+   * Subscribe to the health strand's database being replaced (the node was rebuilt or stopped): a
+   * held `getHealthDatabase()` handle is closed from then on.  Returns an unsubscribe.
+   */
+  onStrandReplaced(handler: () => void): () => void {
+    this.strandReplacedHandlers.add(handler);
+    return () => { this.strandReplacedHandlers.delete(handler); };
   }
 
   /** The health strand's id, or null before it opens. */

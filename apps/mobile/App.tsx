@@ -35,7 +35,7 @@ import {
 } from './src/services/reminders/notifications';
 import GlobalActivityIndicator from './src/components/GlobalActivityIndicator';
 import { ThemeProvider } from './src/theme/useTheme';
-import { nodeCodeInbox } from './src/cadre/nodeCodeInbox';
+import { listenForNodeCodes, nodeCodes } from './src/cadre/nodeCodes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOG_SET_UP_KEY } from './src/db/reset';
 import { perfMark } from './src/db/perf';
@@ -203,12 +203,13 @@ function AppContent() {
     perfMark(`screen ${screen} seq=${appliedLinkSeq}`);
   }, [screen, appliedLinkSeq]);
   useEffect(() => {
-    nodeCodeInbox.start(Linking);
-    return nodeCodeInbox.subscribe(() => {
-      if (screenRef.current === 'SereusConnections') return;
+    const stopLinks = listenForNodeCodes(Linking);
+    const stopWatching = nodeCodes.pending.subscribe((code) => {
+      if (!code || screenRef.current === 'SereusConnections') return;
       setTab('settings');
       setScreenStack(['Settings', 'SereusConnections']);
     });
+    return () => { stopLinks(); stopWatching(); };
   }, []);
 
   // A background save the cadre refused is reported from whichever screen is open

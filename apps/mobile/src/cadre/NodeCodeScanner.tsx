@@ -24,7 +24,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useCameraDevice, useCodeScanner, type Code } from 'react-native-vision-camera';
-import { isNodeCode } from './nodeCodeLink';
+import { isNodeCode } from '@serfab/cadre-client';
 
 export interface NodeCodeScannerText {
   /** Shown under the camera while scanning. */

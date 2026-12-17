@@ -39,7 +39,8 @@ export async function resetDatabaseForDev(): Promise<void> {
     const strandId = partyId ? await cadreService.phoneNode.nodeLocalRecords().get(healthStrandKey(partyId)) : undefined;
     await cadreService.stop();
     await AsyncStorage.multiRemove([
-      '@sereus/connectionsSnapshot', // CONNECTIONS_SNAPSHOT_KEY (data/sereusConnections.ts)
+      '@health/cadronPreferences', // src/cadre/client.ts
+      '@sereus/connectionsSnapshot', // the cadre screen's snapshot before cadre-client (2026-12)
       // Builds before the phone node (2026-12).
       '@sereus/partyId',
       '@sereus/healthStrandId',
