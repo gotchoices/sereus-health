@@ -421,7 +421,7 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
         stopped while in the background: no "degraded" (the runner never saw the control connection
         drop), the save queued ("1 waiting to sync") and drained 24 s after the nodes came back.  Not
         exercised: the runner's own cold start of a node the OS stopped in a live process.
-  - [ ] **M4, cadre membership** (implemented 2026-12-17; one open problem below).  Sereus
+  - [x] **M4, cadre membership** (2026-12-17).  Sereus
         Connections → My Keys (`src/cadre/CadreMembership.tsx`, words in `membershipWords.ts` after the
         reference app): owner keys listed, backup through the kit's `exportOwnerKey` (label, optional
         passphrase; cadre-client's export is a bare seed the kit cannot import: drafted
@@ -447,10 +447,14 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
         is now dropped on the runner's `background-connected` and a read or save waits for the
         hibernation, then wakes the strand.  That flap hibernated the strand for ~29 s, finishing
         after the app was back in front (drafted `tmp/issue-runner-hibernates-on-brief-background.md`).
-        **Open:** after the join, saves stay queued on the phone (`waitingFor: "cohort"`) and do not
-        reach node 7, which runs the strand; the strand also took 48-100 s to open in the joined cadre.
-        Next: a Node repro (edge node founds a closed strand, writes, joins an owner node's cadre with an
-        owner grant, writes again) to tell an upstream move/seat problem from a test-setup one.
+        After the join on that first run, saves stayed queued (`waitingFor: "cohort"`) and the strand
+        took 48-100 s to open, even after relaunches.  Not reproduced since: `test/stack/repros/
+        join-move-sync-repro.mjs` (an edge node founds a closed strand, writes, joins a cadre-cli owner
+        node's cadre with an owner grant, writes) gets the write held in 4.4 s, and a clean join on the
+        same phone with the fixes above (fresh cadre, import, join in 77 s) opened the moved strand in
+        2.5 s and a save synced in 2.8 s, cohort 2.  The stuck run had a write hit the closed database
+        while the old cadre was removed, and a hibernation mid-way; if a stuck queue shows up again,
+        that sequence is the lead.
         Not exercised on a phone yet: grants made / withdrawn / redeemed in the app, backup and import,
         owner key removal, and the removed state (needs a second owner device).
   - [ ] M5, invitations and sharing.
