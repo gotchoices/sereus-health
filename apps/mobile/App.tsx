@@ -36,6 +36,7 @@ import {
 import GlobalActivityIndicator from './src/components/GlobalActivityIndicator';
 import { ThemeProvider } from './src/theme/useTheme';
 import { listenForNodeCodes, nodeCodes } from './src/cadre/nodeCodes';
+import { cadreService } from './src/services/CadreService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOG_SET_UP_KEY } from './src/db/reset';
 import { perfMark } from './src/db/perf';
@@ -211,6 +212,22 @@ function AppContent() {
     });
     return () => { stopLinks(); stopWatching(); };
   }, []);
+
+  // An owner removed this device from its cadre (screens/sereus-connections.md → Removed): say so
+  // from whichever screen is open, and offer the screen that starts again.
+  useEffect(() => {
+    let wasRemoved = cadreService.status.get().state === 'removed';
+    return cadreService.status.subscribe((status) => {
+      const removed = status.state === 'removed';
+      if (removed && !wasRemoved) {
+        Alert.alert(t('removed.title'), t('removed.alertBody'), [
+          { text: t('sync.dismiss'), style: 'cancel' },
+          { text: t('sereus.title'), onPress: () => { setTab('settings'); setScreenStack(['Settings', 'SereusConnections']); } },
+        ]);
+      }
+      wasRemoved = removed;
+    });
+  }, [t]);
 
   // A background save the cadre refused is reported from whichever screen is open
   // (global/async-activity.md → Sync status → Not saved). It also stays listed under

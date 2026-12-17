@@ -421,7 +421,39 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
         stopped while in the background: no "degraded" (the runner never saw the control connection
         drop), the save queued ("1 waiting to sync") and drained 24 s after the nodes came back.  Not
         exercised: the runner's own cold start of a node the OS stopped in a live process.
-  - [ ] M4, cadre membership.  - [ ] M5, invitations and sharing.
+  - [ ] **M4, cadre membership** (implemented 2026-12-17; one open problem below).  Sereus
+        Connections → My Keys (`src/cadre/CadreMembership.tsx`, words in `membershipWords.ts` after the
+        reference app): owner keys listed, backup through the kit's `exportOwnerKey` (label, optional
+        passphrase; cadre-client's export is a bare seed the kit cannot import: drafted
+        `tmp/issue-cadre-client-owner-key-export-format.md`), import, removal with `planOwnerKeyRemoval`
+        (dependents re-vouched); owner grants made (one-time 24 h, or a backup with no expiry), listed,
+        withdrawn, redeemed; **Join another cadre** with an owner grant (`joinCadre`, progress, cancel,
+        then the strand move and `dissolveFormerParty`, asking before discarding); the removed state
+        (an alert app-wide, History's words, "Return to this app's own cadre" / "Start a new cadre",
+        never restarting on its own).  `CadreService` holds the strand's re-attach while a join or
+        dissolve switches cadres, carries the strand id record from the cadre it left, and refuses to
+        found a second copy while the strand is still moving.  App-to-app join links wait on upstream
+        (the link answer is a machine invitation; apps with strands need an owner grant, sereus ticket
+        `decide-app-link-join-carries-ownership`).
+        Checked on the second S7 (6a61c968) with node 7 as another app's cadre (`cadre start --owner`,
+        `cadre enroll owner-grant`): fresh health cadre with data → join with the grant in 49 s
+        (joining 9 s, moving 17 s, old cadre removed, done) → the same strand id open in the joined
+        cadre, History shows the moved entry, My Keys lists node 7's key and this phone's ("health
+        phone", the grant's label), relaunch stays in the joined cadre.
+        Found and fixed: modals inside the scroll view were off-screen (now `Modal`); a long pasted
+        code pushed the buttons off-screen (inputs capped); an open of the database racing a switch
+        kept a closed handle (`db/index.ts` retries); a write during a brief background flap hit
+        "Database is closed" (the strand's database closes before `strand:hibernating`), so the handle
+        is now dropped on the runner's `background-connected` and a read or save waits for the
+        hibernation, then wakes the strand.  That flap hibernated the strand for ~29 s, finishing
+        after the app was back in front (drafted `tmp/issue-runner-hibernates-on-brief-background.md`).
+        **Open:** after the join, saves stay queued on the phone (`waitingFor: "cohort"`) and do not
+        reach node 7, which runs the strand; the strand also took 48-100 s to open in the joined cadre.
+        Next: a Node repro (edge node founds a closed strand, writes, joins an owner node's cadre with an
+        owner grant, writes again) to tell an upstream move/seat problem from a test-setup one.
+        Not exercised on a phone yet: grants made / withdrawn / redeemed in the app, backup and import,
+        owner key removal, and the removed state (needs a second owner device).
+  - [ ] M5, invitations and sharing.
 - [x] Sereus 2.5.0 / optimystic 1.34.0 / quereus 6.3.0 (2026-12-16).  No app code change.  Moved with
       it: libp2p pins (`libp2p` 3.5.4, `@libp2p/interface` 3.4.0, `@libp2p/peer-id` 6.0.19,
       `@libp2p/peer-collections` ^7.0.34, `@libp2p/webrtc` 6.0.33, as sereus 2.5's RN reference

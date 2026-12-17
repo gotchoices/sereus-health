@@ -42,8 +42,33 @@ The cadre's owner keys (the phone node's `listOwnerKeys`): each with its label (
 "phone"), whether it is on this device or another, "Not verified" when this device does not trust it,
 and its fingerprint (tap to copy the full key).
 
-- The key held on this device has a **backup** action: a warning first (whoever sees it controls the
-  cadre), then the private key in the secret modal (`exportOwnerKey`). Never logged.
+- The key held on this device has a **backup** action: an optional name and passphrase, then the
+  export (the kit's `exportOwnerKey`, importable again) shown once with a warning. Never logged.
+- A key on another device has a **remove** action: `planOwnerKeyRemoval` first (refusals explained;
+  the devices and keys it added are kept, re-added under this device's key; grants it made stop),
+  then `removeOwner`.
+- **(+)** opens: make an owner grant (one use, 24 h: for another app or device to join this cadre as
+  an owner and bring its data), make a backup grant (no expiry), import an owner key (with its
+  passphrase if locked), redeem an owner grant (this device becomes an owner of its own cadre).
+- **Owner grants** still usable are listed under the keys: name, expiry, uses left, and withdraw.
+
+### Other cadres
+
+**Join another cadre** — all Sereus apps can share one cadre and its nodes. Paste an owner grant made
+in the app (or server) that holds the cadre: health joins it as an owner, its health strand moves in
+(same id), and its old cadre is removed from the phone. The steps show as they run (joining — with
+Cancel while it waits for the cadre —, moving, removing the old cadre, done). If the move is not
+finished it says so with Try again; if the old cadre holds something the joined one does not, it asks
+before deleting; if the old cadre has other machines it is kept. A machine invitation is refused with
+words saying an owner grant is needed (health always has its strand to bring). Two health devices that
+each founded a cadre keep two health strands after one joins the other; they are not merged.
+
+### Removed
+
+When an owner removes this device (`status: removed`), the kit stops the node and deletes the cadre's
+data here. An alert says so from any screen; Sereus Connections shows it in place of the cadre with
+**Return to this app's own cadre** (when it joined from one) or **Start a new cadre**. Nothing starts
+again until the person chooses.
 
 ### My Nodes
 

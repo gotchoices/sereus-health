@@ -22,6 +22,8 @@ let dbInstance: Database | null = null;
 let dbInitPromise: Promise<Database> | null = null;
 /** Set once the cadre service tells this module when the strand's database is replaced. */
 let followingStrand = false;
+/** Bumped each time the strand's database is replaced, so an open that raced a replacement retries. */
+let strandGeneration = 0;
 
 export async function getDatabase(): Promise<Database> {
   if (dbInstance) return dbInstance;
@@ -47,18 +49,26 @@ async function initOptimystic(): Promise<Database> {
   const { cadreService } = require('../services/CadreService');
   if (!followingStrand) {
     followingStrand = true;
-    // A node rebuild (new relays) closes the strand's database: the next getDatabase() re-attaches.
+    // A node rebuild (new relays, joining another cadre) or hibernation closes the strand's
+    // database: the next getDatabase() re-attaches.
     cadreService.onStrandReplaced(() => {
+      strandGeneration += 1;
       dbInstance = null;
       dbInitPromise = null;
     });
   }
-  await cadreService.ensureStarted();
-  const db: Database = instrumentDatabase(cadreService.getHealthDatabase());
-  await db.exec("PRAGMA schema_path = 'app,main'");
-  dbInstance = db;
-  logger.info('Database ready (optimystic strand)');
-  return db;
+  // The strand can be replaced while this open awaits (a join removing the old cadre right after):
+  // keep a handle only if no replacement happened meanwhile, else open again.
+  for (;;) {
+    const generation = strandGeneration;
+    await cadreService.ensureStarted();
+    const db: Database = instrumentDatabase(cadreService.getHealthDatabase());
+    await db.exec("PRAGMA schema_path = 'app,main'");
+    if (generation !== strandGeneration) continue;
+    dbInstance = db;
+    logger.info('Database ready (optimystic strand)');
+    return db;
+  }
 }
 
 // ---------------------------------------------------------------------------

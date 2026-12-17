@@ -19,7 +19,10 @@
  */
 
 import {
+  decodeCadreInvitation,
+  decodeOwnerGrant,
   generateStrandMemberKey,
+  OWNER_GRANT_PREFIX,
   resolveStunServers,
   type CadreNode,
   type CadreNodeEvents,
@@ -34,7 +37,12 @@ import {
 import {
   createPhoneNode,
   webrtcListenAddrs,
+  type JoinCadreResult,
+  type JoinCredential,
+  type PendingStrandMove,
+  type PhoneJoinProgress,
   type PhoneNodeOptions,
+  type PhoneNodeStatus,
 } from '@serfab/cadre-rn/phone-node';
 import { buildNoiseCrypto, DEFAULT_NOISE_CRYPTO_MODE } from '@serfab/cadre-rn/noise-crypto';
 import { phoneNodeLifecycle } from '@serfab/cadre-rn/lifecycle';
@@ -72,6 +80,9 @@ const SAPP_SCHEMA_VERSION = 1;
  * back as `SavedStart.writtenBy`.  Raise it when stored data stops being readable by older builds.
  */
 const DATA_VERSION = '1';
+
+/** How long a read or save waits for a started hibernation to reach the health strand before waking it. */
+const HIBERNATION_SETTLE_MS = 5000;
 
 /** Guest invitation validity window (24h) — long enough for a doctor visit. */
 const INVITE_EXPIRY_MS = 24 * 60 * 60 * 1000;
@@ -156,8 +167,12 @@ export type CadreLifecycle = { state: RunnerState; resuming: boolean; degraded: 
  */
 const runner = createBackgroundRunner({ ...phoneNodeLifecycle(phone), appState: AppState });
 const lifecycleStore = writable<CadreLifecycle>({ state: 'foreground', resuming: false, degraded: false });
+/** The phone node's status, for screens (`removed`, mostly). */
+const statusStore = writable<PhoneNodeStatus>(phone.status);
+phone.onStatus((status) => statusStore.set(status));
 runner.onStateChange((state) => {
   lifecycleStore.set({ state, resuming: runner.resuming, degraded: runner.degraded });
+  if (state === 'background-connected') cadreService.beginHibernation();
   logger.info(`lifecycle: ${state}${runner.resuming ? ' (resuming)' : ''}${runner.degraded ? ' (degraded)' : ''}`);
   // Back in front: wake the health strand now, so queued saves go out and screens read at once.
   if (state === 'foreground' && !runner.resuming) {
@@ -185,6 +200,31 @@ export class LegacyInstallError extends Error {
   }
 }
 
+/**
+ * An owner removed this device from its cadre: the kit stopped the node and deleted the cadre's data
+ * here.  Nothing starts again until the person chooses to (`restartAfterRemoval`).
+ */
+export class RemovedFromCadreError extends Error {
+  constructor() {
+    super('This device was removed from its cadre.');
+    this.name = 'RemovedFromCadreError';
+  }
+}
+
+/** The health strand is still moving into the cadre this device joined; it opens once the move finishes. */
+export class StrandStillMovingError extends Error {
+  constructor() {
+    super('Your health data is still moving into the cadre this device joined.');
+    this.name = 'StrandStillMovingError';
+  }
+}
+
+/** Pasted text as the credential it is: an owner grant by its prefix, else a machine invitation. */
+export function decodeJoinCredential(text: string): JoinCredential {
+  const trimmed = text.trim();
+  return trimmed.startsWith(OWNER_GRANT_PREFIX) ? decodeOwnerGrant(trimmed) : decodeCadreInvitation(trimmed);
+}
+
 // ---------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------
@@ -197,6 +237,16 @@ class CadreServiceImpl {
   private reattachPending = false;
   /** The health strand is hibernating on the running node (the lifecycle runner, in the background). */
   private hibernated = false;
+  /** Settles once a hibernation the runner started has reached the health strand (or after a bound). */
+  private hibernationSettled: Promise<void> | null = null;
+  private settleHibernation: (() => void) | null = null;
+  /**
+   * A join or a dissolve is switching the node between cadres: the status watcher must not re-attach
+   * the strand meanwhile (the strand may still be moving); the switch attaches it when it ends.
+   */
+  private switching = false;
+  /** The person chose to start again after a removal (see `restartAfterRemoval`). */
+  private restartAllowed = false;
   private _strandId: string | null = null;
   private _startError: string | null = null;
   private _startPromise: Promise<void> | null = null;
@@ -227,7 +277,7 @@ class CadreServiceImpl {
           try { h(); } catch (err) { logger.warn('strand-replaced handler failed:', err); }
         }
       }
-      if (node && this.reattachPending) {
+      if (node && this.reattachPending && !this.switching) {
         this.reattachPending = false;
         logger.info('Re-attaching the health strand on the rebuilt node');
         this.ensureStarted().catch((err) => logger.warn('re-attaching the health strand failed:', err));
@@ -237,14 +287,10 @@ class CadreServiceImpl {
     // the same node.  The next `ensureStarted` (a read, a save, or the return to the foreground)
     // wakes it; until then nobody may hold the old handle.
     phone.on('strand:hibernating', (e: { strandId: string }) => {
-      if (e.strandId !== this._strandId || !this.healthStrand) return;
+      if (e.strandId !== this._strandId) return;
       logger.info('Health strand hibernating');
-      this.healthStrand = null;
-      this.hibernated = true;
-      this._startPromise = null;
-      for (const h of this.strandReplacedHandlers) {
-        try { h(); } catch (err) { logger.warn('strand-replaced handler failed:', err); }
-      }
+      this.dropForHibernation();
+      this.settleHibernation?.();
     });
 
     // Forwarded for the health strand only, to whoever tracks sync status (src/sync/pendingChanges.ts).
@@ -257,6 +303,7 @@ class CadreServiceImpl {
     });
     phone.on('strand:queue-state', (e: StrandQueueState) => {
       if (e.strandId !== this._strandId) return;
+      logger.debug('queue state:', JSON.stringify(e.state));
       for (const h of this.queueStateHandlers) {
         try { h(e); } catch (err) { logger.warn('queue-state handler failed:', err); }
       }
@@ -272,6 +319,81 @@ class CadreServiceImpl {
   /** The lifecycle runner's state: background / resuming / degraded (a resume that timed out). */
   get lifecycle(): Readable<CadreLifecycle> {
     return lifecycleStore;
+  }
+
+  /** The phone node's status: `removed` after an owner removed this device from its cadre. */
+  get status(): Readable<PhoneNodeStatus> {
+    return statusStore;
+  }
+
+  /**
+   * After a removal: start again — the cadre this app founded and left, when the kit kept it
+   * (`formerPartyId`), else a new cadre of its own.
+   */
+  async restartAfterRemoval(): Promise<void> {
+    this.restartAllowed = true;
+    try {
+      await this.ensureStarted();
+    } finally {
+      this.restartAllowed = false;
+    }
+  }
+
+  /**
+   * Join another cadre (an app's, or the person's main one) with an owner grant or a machine
+   * invitation (`decodeJoinCredential`): the kit stops this node, joins, and moves health's strand
+   * along (an owner grant is needed for that).  On success the health strand is attached in the
+   * joined cadre, unless its move has not finished (`StrandStillMovingError` from `ensureStarted`
+   * until `finishStrandMove` completes it).  On failure the kit has put this app back where it was.
+   */
+  async joinCadre(
+    credential: JoinCredential,
+    options: { signal?: AbortSignal; onProgress?: (progress: PhoneJoinProgress) => void } = {},
+  ): Promise<JoinCadreResult> {
+    return this.switchCadre(() => phone.joinCadre(credential, options));
+  }
+
+  /** The strands a join left waiting to move, or undefined. */
+  pendingStrandMove(): Promise<PendingStrandMove | undefined> {
+    return phone.pendingStrandMove();
+  }
+
+  /** Move the strands a join left waiting (on the running node), then attach the health strand. */
+  async finishStrandMove(): Promise<void> {
+    await phone.finishStrandMove();
+    await this.ensureStarted();
+  }
+
+  /**
+   * Delete the cadre this app founded and left by joining another (`dissolveFormerParty`); `discard`
+   * gives up strands and joins only the old cadre holds.  The kit stops and restarts the node.
+   */
+  async dissolveFormerParty(discard?: string[]): Promise<void> {
+    await this.switchCadre(() => phone.dissolveFormerParty(discard ? { discard } : undefined));
+  }
+
+  /** Run a kit call that switches the node between cadres, then attach the health strand where it runs now. */
+  private async switchCadre<T>(fn: () => Promise<T>): Promise<T> {
+    this.switching = true;
+    let outcome: { ok: true; value: T } | { ok: false; error: unknown };
+    try {
+      outcome = { ok: true, value: await fn() };
+    } catch (error) {
+      outcome = { ok: false, error }; // the kit has put this app back in the cadre it ran before
+    } finally {
+      this.switching = false;
+      this.reattachPending = false;
+    }
+    if (phone.status.state === 'running') {
+      try {
+        await this.ensureStarted();
+      } catch (err) {
+        // A move still running is not a failed switch: the screen shows it as a step.
+        if (!(err instanceof StrandStillMovingError)) logger.warn('attaching the health strand after the switch failed:', err);
+      }
+    }
+    if (!outcome.ok) throw outcome.error;
+    return outcome.value;
   }
 
   /** The kit's phone node (for `@serfab/cadre-client`). */
@@ -314,6 +436,8 @@ class CadreServiceImpl {
    */
   async ensureStarted(): Promise<void> {
     if (this.healthStrand) return;
+    // Removed: never found a new cadre (or restart the old one) behind the person's back.
+    if (phone.status.state === 'removed' && !this.restartAllowed) throw new RemovedFromCadreError();
     if (this._startPromise) return this._startPromise;
     this._startPromise = this.hibernated && phone.node === this.strandNode ? this.wake() : this.doStart();
     try {
@@ -325,6 +449,32 @@ class CadreServiceImpl {
   }
 
   /**
+   * The lifecycle runner is taking the app to the background, where it hibernates the strands.  The
+   * strand's database closes during that quiesce, before `strand:hibernating` says so, so the handle
+   * is dropped now: a read or save meanwhile waits for the hibernation, then wakes the strand.
+   */
+  beginHibernation(): void {
+    if (!this.healthStrand) return;
+    let settle!: () => void;
+    this.hibernationSettled = new Promise<void>((resolve) => { settle = resolve; });
+    // Bounded: a strand the runner leaves running (realtime) never reports hibernating.
+    const timer = setTimeout(() => settle(), HIBERNATION_SETTLE_MS);
+    this.settleHibernation = () => { clearTimeout(timer); settle(); };
+    this.dropForHibernation();
+  }
+
+  /** Forget the strand's database (it is closing or closed) and tell whoever holds it. */
+  private dropForHibernation(): void {
+    if (!this.healthStrand && this.hibernated) return;
+    this.healthStrand = null;
+    this.hibernated = true;
+    this._startPromise = null;
+    for (const h of this.strandReplacedHandlers) {
+      try { h(); } catch (err) { logger.warn('strand-replaced handler failed:', err); }
+    }
+  }
+
+  /**
    * Wake the hibernating health strand on the running node.  A wake rebuilds the strand, so its
    * instance (and database) is read back from the node afterwards.
    */
@@ -332,6 +482,11 @@ class CadreServiceImpl {
     const node = this.running();
     const strandId = this._strandId;
     if (!strandId) throw new Error('Health strand not initialized');
+    if (this.hibernationSettled) {
+      await this.hibernationSettled;
+      this.hibernationSettled = null;
+      this.settleHibernation = null;
+    }
     const started = Date.now();
     await node.wakeStrand(strandId);
     const instance = node.getStrand(strandId);
@@ -353,8 +508,12 @@ class CadreServiceImpl {
       // Found the health strand on the first start; every later start adopts the published row,
       // whose member key wins over the one minted here (cadre-core `foundStrand`).  Founding is an
       // owner-signed write, which the kit's owner genesis made possible at start.
-      const strandId = await this.strandIdFor(options.partyId);
+      const strandId = await this.strandIdFor(options.partyId, options.formerPartyId);
       this._strandId = strandId;
+      // Joined another cadre and the strand has not moved in yet: founding it here would make a
+      // second strand under the same id.  It opens once the move finishes (`finishStrandMove`).
+      const moving = await phone.pendingStrandMove();
+      if (moving?.strandIds.includes(strandId)) throw new StrandStillMovingError();
       const { instance } = await node.foundStrand({
         strandId,
         type: 'c', // closed: the person's own machines only
@@ -396,13 +555,18 @@ class CadreServiceImpl {
     };
   }
 
-  /** The health strand's id for a party: an app record in the node-local store, minted on first use. */
-  private async strandIdFor(partyId: string): Promise<string> {
+  /**
+   * The health strand's id for a party: an app record in the node-local store, minted on first use.
+   * In a cadre this device joined, the strand it moved from the cadre it left (`formerPartyId`) keeps
+   * its id, so the record follows it.
+   */
+  private async strandIdFor(partyId: string, formerPartyId?: string): Promise<string> {
     const records = phone.nodeLocalRecords();
     const key = healthStrandKey(partyId);
     const existing = await records.get(key);
     if (existing) return existing;
-    const id = generateId();
+    const moved = formerPartyId ? await records.get(healthStrandKey(formerPartyId)) : undefined;
+    const id = moved ?? generateId();
     await records.set(key, id);
     await records.flush(); // on disk before the strand is founded under it
     return id;

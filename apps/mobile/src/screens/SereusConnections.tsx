@@ -25,7 +25,6 @@ import {
   cadreStore,
   cadronPresence,
   isNodeCode,
-  ownerFingerprint,
   reachabilityStore,
   shortPeerId,
   suggestedName,
@@ -36,10 +35,10 @@ import {
   type NodeCodePreview,
   type Readable,
 } from '@serfab/cadre-client';
-import type { CadreOwnerKey } from '@serfab/cadre-core';
 import { cadreClient } from '../cadre/client';
 import { nodeCodes } from '../cadre/nodeCodes';
 import { NodeCodeScanner } from '../cadre/NodeCodeScanner';
+import CadreMembership, { RemovedNotice } from '../cadre/CadreMembership';
 import { cadreService } from '../services/CadreService';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
@@ -90,7 +89,6 @@ export default function SereusConnections(props: { onBack: () => void }) {
   const prefs = usePreferences();
   const pendingCode = useStore(nodeCodes.pending);
 
-  const [ownerKeys, setOwnerKeys] = useState<CadreOwnerKey[]>([]);
   const [startError, setStartError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyText, setBusyText] = useState<string | null>(null);
@@ -114,17 +112,11 @@ export default function SereusConnections(props: { onBack: () => void }) {
     return () => { alive = false; };
   }, [cadre]);
 
-  // The owner keys (the kit's `listOwnerKeys`), read with the machine list.
   const status = load.state === 'ready' ? load.value : null;
-  useEffect(() => {
-    if (!status?.running) return;
-    let alive = true;
-    cadreService.phoneNode
-      .listOwnerKeys()
-      .then((keys) => { if (alive) setOwnerKeys(keys); })
-      .catch((err) => console.warn('[SereusConnections] owner keys:', err instanceof Error ? err.message : err));
-    return () => { alive = false; };
-  }, [status]);
+  const removed = useSyncExternalStore(
+    cadreService.status.subscribe as (onChange: () => void) => () => void,
+    () => cadreService.status.get().state === 'removed',
+  );
 
   // -----------------------------------------------------------------------
   // Wording
@@ -321,27 +313,6 @@ export default function SereusConnections(props: { onBack: () => void }) {
     });
   };
 
-  // The owner key's private half, for an offline backup: behind a confirmation, never logged.
-  const handleBackupOwnerKey = () => {
-    Alert.alert(t('sereus.backupOwnerKeyTitle'), t('sereus.backupOwnerKeyConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('sereus.backupOwnerKeyReveal'),
-        style: 'destructive',
-        onPress: () => {
-          void runAction(async () => {
-            const key = await cadreClient.cadre.exportOwnerKey();
-            if (!key.ok) {
-              Alert.alert(t('sereus.actionFailed'), errorText(key.error));
-              return;
-            }
-            setSecret({ title: t('sereus.backupOwnerKeyTitle'), body: t('sereus.backupOwnerKeyBody'), value: key.value });
-          });
-        },
-      },
-    ]);
-  };
-
   // A guest invitation to the health strand.  Somebody must be able to answer it: checked first.
   const handleAddGuest = () => {
     void runAction(async () => {
@@ -478,36 +449,6 @@ export default function SereusConnections(props: { onBack: () => void }) {
     );
   };
 
-  const renderOwnerKey = (key: CadreOwnerKey) => (
-    <View key={key.key} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Ionicons name="key-outline" size={20} color={theme.textPrimary} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.name, { color: theme.textPrimary }]}>{key.label ?? t('sereus.keyUnnamed')}</Text>
-        <View style={styles.copyRow}>
-          <Text style={{ color: theme.textSecondary, ...typography.small }}>
-            {[key.heldHere ? t('sereus.keyHeldHere') : t('sereus.keyElsewhere'), key.trusted ? null : t('sereus.notVerified')]
-              .filter(Boolean)
-              .join(' · ')}{' · '}
-          </Text>
-          <TouchableOpacity
-            onPress={() => copy(key.key)}
-            hitSlop={HIT_SLOP}
-            style={styles.copyRow}
-            accessibilityLabel={t('sereus.copyKey')}
-          >
-            <Text style={{ color: theme.textSecondary, ...typography.small }}>{ownerFingerprint(key.key)}</Text>
-            <Ionicons name="copy-outline" size={14} color={theme.accentPrimary} />
-          </TouchableOpacity>
-        </View>
-      </View>
-      {key.heldHere ? (
-        <TouchableOpacity onPress={handleBackupOwnerKey} hitSlop={HIT_SLOP} accessibilityLabel={t('sereus.backupOwnerKeyTitle')}>
-          <Ionicons name="download-outline" size={20} color={theme.accentPrimary} />
-        </TouchableOpacity>
-      ) : null}
-    </View>
-  );
-
   /** One line on whether anybody can answer an invitation from this device, and how. */
   const reachText = (): string => {
     if (reachLoad.state !== 'ready') return t('common.loading');
@@ -579,7 +520,11 @@ export default function SereusConnections(props: { onBack: () => void }) {
         </View>
       </View>
 
-      {loadError ? (
+      {removed ? (
+        <ScrollView contentContainerStyle={{ padding: spacing[3] }}>
+          <RemovedNotice onRestarted={() => { setStartError(null); cadre.reload(); reach.reload(); }} />
+        </ScrollView>
+      ) : loadError ? (
         <View style={styles.center}>
           <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>{loadError}</Text>
           {load.state === 'failed' ? (
@@ -633,15 +578,8 @@ export default function SereusConnections(props: { onBack: () => void }) {
             </View>
           ))}
 
-          {/* My Keys: the cadre's owner keys */}
-          {renderSectionHeader(t('sereus.myKeys'), ownerKeys.length)}
-          {ownerKeys.length === 0 ? (
-            <View style={[styles.emptySection, { borderColor: theme.border }]}>
-              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>{t('sereus.noKeys')}</Text>
-            </View>
-          ) : (
-            ownerKeys.map(renderOwnerKey)
-          )}
+          {/* My Keys, owner grants, and joining another cadre */}
+          <CadreMembership running={status.running} ownerEnrolled={status.ownerEnrolled} onCadreChanged={() => { cadre.reload(); reach.reload(); }} />
 
           {/* My Nodes: this device first, then its cadrons */}
           {renderSectionHeader(t('sereus.myNodes'), machines.length, () => { setAddr(''); setNodeModal(true); }, t('sereus.addNode'), !status.ownerEnrolled)}
@@ -919,6 +857,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: spacing[2],
     minHeight: 64,
+    maxHeight: 140, // a pasted code is long: keep the buttons below it on screen
     textAlignVertical: 'top',
     ...typography.small,
     fontFamily: 'monospace',
