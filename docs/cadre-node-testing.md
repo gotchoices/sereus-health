@@ -52,12 +52,11 @@ replicates the strand.
   `control-<party id base64url>` folder inside `storage.path` before starting 1.12 — the failing
   table is `CadreControl.Revocation`, which every machine of the party holds, so a node carrying a
   pre-1.12 store should fail the same way. That half is inferred, not yet observed.
-- **A phone wipe changes the phone's identity.** Health keeps its node key in LevelDB (not the
-  Keychain) and loads it through `loadOrCreateRNPeerKey`, so clearing app data mints a **new peer id
-  and a new owner key**. Any owner key a Linux node was told to trust before the wipe is stale: take
-  the key again from **My Nodes (+) → Show this device's owner key** and re-trust it, and re-form the
-  party. (Adopting the kit's secure-store key store would make the identity survive a wipe on iOS;
-  see STATUS.md.)
+- **A phone wipe changes the phone's identity on Android.** Health's phone node keeps its identity
+  and owner key in the platform secure store (`react-native-keychain`). Clearing app data on Android
+  removes them, so the phone comes back with a **new peer id and a new owner key** and founds a new
+  party: re-claim the test nodes from fresh folders (`rm -rf test/stack/.nodes/n<k>`). On iOS the
+  Keychain survives an uninstall, and the kit reuses the key it finds there.
 - 1.10 installs the **strand-formation responder on every node at `start()`**, validating
   invitation tokens against the party's own `FormationInvite`/`FormationUsage` rows. Health no
   longer wires a recorder itself (see `CadreService.initialize`), and an always-on Linux node can

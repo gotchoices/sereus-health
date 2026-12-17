@@ -202,7 +202,8 @@ export default function LogHistory(props: {
         if (!alive) return;
         // eslint-disable-next-line no-console
         console.error('[LogHistory] Failed to load history', err);
-        setError(t('logHistory.errorLoading'));
+        // A refused start says what to do; anything else gets the generic line.
+        setError(err?.name === 'LegacyInstallError' ? err.message : t('logHistory.errorLoading'));
       })
       .finally(() => {
         if (!alive) return;

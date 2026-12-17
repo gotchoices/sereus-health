@@ -101,11 +101,8 @@ app-side timeout to return.
 Places where health builds its own version of something the kit now provides; they are not waiting
 on the stack, just on us.
 
-- **Owner key derived from the node identity.** cadre-core 1.17 dropped `getIdentityOwnerKey`; the kits
-  now keep a separate owner key in a key-store slot (`cadre-core/edge-node`). Health derives the same
-  key itself with `ed25519KeyPairFromLibp2p`.
-- **Hand-built node config instead of `createPhoneNode`.** Health assembles transports, the permissive
-  dial gater, stores and bring-up itself (`CadreService.doStart`); the kit's phone node does all of
-  it, including the separate owner key above.
+- ~~**Owner key derived from the node identity**~~ and ~~**hand-built node config instead of
+  `createPhoneNode`**~~: resolved 2026-12-17. Health runs on the kit's phone node, with the identity
+  and a separate owner key in the secure store (design/specs/mobile/sereus-adoption.md, M1).
 - **Manual `usesCleartextTraffic="true"`.** cadre-rn's Expo config plugin sets it; a bare React Native
   app sets it by hand.

@@ -170,6 +170,8 @@ optimystic substrate. Existing installs must export → upgrade → Clear local 
 > it qualifies share one fate. Migrate both to `react-native-keychain` (already a dependency);
 > handle existing installs (no persisted keychain identity → cold-start once). See the header
 > comment in `src/services/CadreService.ts`.
+>
+> **Done 2026-12-17** by adopting the kit's phone node (see "Adopting the Sereus kits" below).
 
 ### Connect to a Linux cadre node (Step 3, partial — 2026-09-02)
 
@@ -381,6 +383,22 @@ the bootstrap-local transactor.  `CadreService.ts` currently hard-codes
       History's 8-9 s stall on the S7 is its item query: `log_entry_items … WHERE entry_id IN (31 ids)`
       plans as nested loops over a seq scan on the strand (Node: 60-125 ms vs 7 ms on memory tables;
       S7: 7.2 s), while the same joins without the IN stay ~16 ms — reported on optimystic#44; no app workaround.
+- [ ] **Adopting the Sereus kits** (plan: `sereus-adoption.md`; started 2026-12-17).
+  - [x] **M1, the phone node.** `CadreService` runs on `@serfab/cadre-rn`'s `createPhoneNode`:
+        identity and owner key in the keychain (`keychainSecureStore`), the kit's node-local
+        records and per-scope LevelDB (`health-` names, pinned in `test/unit/cadreNames.test.ts`),
+        the saved start (party id, offline mode), and the health strand founded with `foundStrand`
+        (closed; its member key lives in the published row, and each launch adopts it).  Removed:
+        the hand-built identity, owner-key derivation, stores, storage provider, `@sereus/*`
+        AsyncStorage keys and the bootstrap list.  An install from before shows
+        `LegacyInstallError` on History (export, clear data, restore).  S7, fresh cadre with 2
+        cadre-cli 2.5 nodes: first start 39 s (node 26 s, founding 12 s), relaunch 7.1 s (node
+        4.9 s, strand 2.1 s); claims by link OK; saves synced 1.0-2.1 s after the local commit,
+        cohort 3, stalls 0.7-0.9 s (old service this morning: 3.1-6 s, 1.1-1.5 s); offline save
+        queued and drained 32 s after the nodes came back.  Pre-existing: `test/unit/App.test.tsx`
+        fails to load (react-native-keyboard-controller not mocked under jest).
+  - [ ] M2, cadre-client for the cadre screen.  - [ ] M3, lifecycle.  - [ ] M4, cadre membership.
+        - [ ] M5, invitations and sharing.
 - [x] Sereus 2.5.0 / optimystic 1.34.0 / quereus 6.3.0 (2026-12-16).  No app code change.  Moved with
       it: libp2p pins (`libp2p` 3.5.4, `@libp2p/interface` 3.4.0, `@libp2p/peer-id` 6.0.19,
       `@libp2p/peer-collections` ^7.0.34, `@libp2p/webrtc` 6.0.33, as sereus 2.5's RN reference
