@@ -49,6 +49,63 @@ This checklist tracks spec review work for the **mobile** target. Treat it as th
 
 ## Sereus / Optimystic Integration
 
+### Documents attached to entries — schema version 2 (2026-12-23)
+
+Documents are live: `log_entry_documents` in `schema.qsql`, bytes in the strand's blob service,
+`SAPP_SCHEMA_VERSION` 1 → 2. Specs: `domain/documents.md`, `domain/import-export.md` (backup scopes
+and the whole-record archive), `screens/edit-entry.md`, `screens/log-history.md`,
+`global/general.md` · Documents and · Teaching Sereus's vocabulary. Stories: new `11-documents.md`,
+amendments to 05, 06, 09, 10.
+
+**Verified end to end on `emulator-5562` (H_Phone_API_37.1, debug build):**
+
+- Schema version 2 applies on a fresh store with no complaint; strand found, `DB ready`, no errors.
+  `SELECT … FROM log_entry_documents` runs (47–83 ms for a 30-row History page), which is what
+  actually proves the table reached the applied schema.
+- Attach: picker offers images + PDFs only (the YAML backups beside it are greyed out), blob put
+  reports the right size, document row inserted. The log says `attached lab-report.pdf (698 B)`
+  without "natively", confirming the JavaScript streaming path — `pathAccess()` is undefined on RN
+  as expected.
+- **Byte-identical round trip.** Original → chunked base64 read → blob put → strand storage → blob
+  read → cache file came back with the same SHA-256 (`21db63ab…`).
+- History shows the paperclip and count on line 2; the count query returns `rows=1` for the one
+  entry that has a document.
+- The entry shows `698 B · Only on this device` with the cloud-offline mark — the `unconfirmed`
+  state, rendered calmly rather than as an error, which is the behaviour `global/general.md`
+  · Documents requires.
+- Opening hands the file to the platform share sheet.
+- `npx tsc --noEmit` clean; `yarn lint` clean in every touched file (repo baseline of 10 pre-existing
+  errors unchanged, none in new files); Metro bundles.
+
+**One bug found and fixed in testing.** The cache file was named by the document's row id, so the
+share sheet offered `692b0e41-….pdf` — a UUID in front of the user at exactly the moment they print,
+save or send. Documents now live at `health-documents/<row id>/<display name>`: the directory carries
+the uniqueness, the file carries the name. Verified: the share sheet says `lab-report.pdf`.
+
+**NOT yet verified, and why:**
+
+- **The 1 → 2 migration path.** The emulator's existing install was far older and the kit refused it
+  outright with `LegacyInstallError` ("holds a cadre from an earlier build, which this version cannot
+  open"), so the data had to be cleared. That tested a *fresh* schema-2 store, not an upgrade from a
+  schema-1 one. Whether adding a table migrates in place on a live schema-1 install is still open —
+  test it on a device that is actually on schema 1 before relying on it.
+- **A second copy.** The keep mark's `elsewhere` branch cannot occur on a solo phone, so only the
+  `unconfirmed` branch has run. Needs a cadron.
+- **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
+  catalog + logs only, so a whole-record backup does not yet carry documents.
+
+**Emulator notes.** The Gradle `installDebug` failed with a broken pipe, then adb install failed with
+`Can't find service: package` and a `PackageManagerInternal.freeStorage` NPE: the system server had
+half-restarted under the build's load (`sys.boot_completed=1` but `init.svc.bootanim=running`). A
+cold boot (`-no-snapshot-load`) plus waiting for load average under 3 fixed it. Build first, wait for
+idle, then `adb install` the APK directly rather than through Gradle.
+
+**Do not hot-reload this app to test a change.** A Metro reload red-boxes with `Failed to install
+Nitro: ReactApplicationContext.javaScriptContextHolder is null!` — `react-native-nitro-modules`
+cannot be reinstalled into a live context. `adb shell am force-stop org.sereus.health` then start it
+again; the new bundle is picked up on the fresh process.
+
+
 ### Stack upgrade — sereus 1.12 / optimystic 1.10.1 (2026-10-05)
 
 `@serfab/cadre-core` + `@serfab/cadre-rn` **1.12.0**, `@optimystic/*` **1.10.1**, `@quereus/*`

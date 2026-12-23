@@ -99,6 +99,24 @@ function extensionFor(mediaType: string | null, name: string): string {
   }
 }
 
+/**
+ * The display name reduced to something safe in a path, with its extension assured.
+ *
+ * The name a document was given is not a path and may hold separators or characters a file system
+ * refuses, so it is never used as one unchanged.  It is still what the file on disk is CALLED,
+ * because that name is what the platform shows when the user prints, saves or sends the document —
+ * naming the file by its row id instead put a UUID in front of the user at exactly that moment.
+ */
+function safeFileName(doc: { name: string; mediaType: string | null }): string {
+  const ext = extensionFor(doc.mediaType, doc.name);
+  const base = doc.name
+    .replace(/\.[^.]*$/, '')            // its own extension; `ext` puts the right one back
+    .replace(/[^\w .()-]+/g, '_')       // separators and anything else unsafe in a path
+    .replace(/^[. ]+|[. ]+$/g, '')      // a leading dot would hide it; trailing dots break Windows
+    .slice(0, 80);
+  return `${base || 'document'}.${ext}`;
+}
+
 /** Pick a document already on the device. Null if the user cancels. */
 export async function pickDocumentFile(): Promise<PickedDocument | null> {
   try {
@@ -260,15 +278,21 @@ export async function listDocuments(entryId: string): Promise<AttachedDocument[]
 
 const CACHE_DIR = `${RNFS.CachesDirectoryPath}/health-documents`;
 
+/** This document's own cache directory — unique by row id, so two files may share a display name. */
+function cacheDirFor(doc: { id: string }): string {
+  return `${CACHE_DIR}/${doc.id}`;
+}
+
 /** Write the document out to a cache file (if it is not already there) and return its path. */
 async function materialize(doc: EntryDocument): Promise<string> {
-  const path = `${CACHE_DIR}/${doc.id}.${extensionFor(doc.mediaType, doc.name)}`;
+  const dir = cacheDirFor(doc);
+  const path = `${dir}/${safeFileName(doc)}`;
   if (await RNFS.exists(path)) return path;
   if (!doc.content || !isBlobRef(doc.content)) throw new DocumentUnavailableError();
 
   const blobs = requireBlobs();
   const ref = parseBlobRef(doc.content);
-  if (!(await RNFS.exists(CACHE_DIR))) await RNFS.mkdir(CACHE_DIR);
+  if (!(await RNFS.exists(dir))) await RNFS.mkdir(dir);
 
   const partial = `${path}.part`;
   try {
@@ -314,6 +338,5 @@ export async function openDocument(doc: EntryDocument): Promise<void> {
 export async function removeDocument(doc: EntryDocument): Promise<void> {
   await deleteEntryDocument(doc.id);
   // This device's readable copy is ours to drop; copies shared elsewhere are not reached.
-  const path = `${CACHE_DIR}/${doc.id}.${extensionFor(doc.mediaType, doc.name)}`;
-  await RNFS.unlink(path).catch(() => {});
+  await RNFS.unlink(cacheDirFor(doc)).catch(() => {});
 }
