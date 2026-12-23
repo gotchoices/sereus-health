@@ -41,3 +41,19 @@ cd packages/health-core && npm test
 no Optimystic, no cohort, no blobs, so it tests what the SQL does and not what replication does.
 
 These are the tests that could not exist while this code lived inside the React Native app.
+
+## Wiring a new local package: three resolvers, not one
+
+Metro, TypeScript and Jest each resolve modules their own way and none of them reads the others'
+configuration. A package added here has to be named in all three or it fails in whichever one was
+missed — and the failure looks different each time:
+
+| | file | symptom when missed |
+|---|---|---|
+| Metro | `apps/mobile/metro.config.js` (`extraNodeModules`) | red box on the device: `Unable to resolve module` |
+| TypeScript | `apps/mobile/tsconfig.json` (`paths`) | `TS2307: Cannot find module` |
+| Jest | `apps/mobile/jest.config.js` (`moduleNameMapper`) | `Cannot find module … from` in a test |
+
+**Metro caches its configuration at start-up.** A running packager will not pick up a new
+`extraNodeModules` entry; restart it (`--reset-cache`) or the device keeps failing to resolve a
+package the offline `react-native bundle` resolves perfectly well.

@@ -57,7 +57,8 @@ and the whole-record archive), `screens/edit-entry.md`, `screens/log-history.md`
 `global/general.md` · Documents and · Teaching Sereus's vocabulary. Stories: new `11-documents.md`,
 amendments to 05, 06, 09, 10.
 
-**Verified end to end on `emulator-5562` (H_Phone_API_37.1, debug build):**
+**Verified end to end on `emulator-5562` (H_Phone_API_37.1, debug build) — on a store created
+fresh at schema 2, which turns out to matter; see the S7 finding below:**
 
 - Schema version 2 applies on a fresh store with no complaint; strand found, `DB ready`, no errors.
   `SELECT … FROM log_entry_documents` runs (47–83 ms for a 30-row History page), which is what
@@ -84,15 +85,45 @@ the uniqueness, the file carries the name. Verified: the share sheet says `lab-r
 
 **NOT yet verified, and why:**
 
-- **The 1 → 2 migration path.** The emulator's existing install was far older and the kit refused it
-  outright with `LegacyInstallError` ("holds a cadre from an earlier build, which this version cannot
-  open"), so the data had to be cleared. That tested a *fresh* schema-2 store, not an upgrade from a
-  schema-1 one. Whether adding a table migrates in place on a live schema-1 install is still open —
-  test it on a device that is actually on schema 1 before relying on it.
+- **The 1 → 2 migration path: answered on the S7, and the answer is a constraint.** See
+  "A schema change cannot land on a solo phone" below.
 - **A second copy.** The keep mark's `elsewhere` branch cannot occur on a solo phone, so only the
   `unconfirmed` branch has run. Needs a cadron.
 - **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
   catalog + logs only, so a whole-record backup does not yet carry documents.
+
+### A schema change cannot land on a solo phone (2026-12-23, S7 `478db6f0`)
+
+Running the refactored app on an S7 that still held **schema v1** data answered the migration
+question left open above, and not the way I expected.
+
+What the device did, in order:
+
+1. `Strand.AppSchemaVersion` was updated to 2 — twice, on two separate boots, each taking ~3.8 s.
+2. `declare schema App { … }` ran and succeeded.
+3. **No `apply schema App` ever ran.** `log_entry_documents` does not exist, and History's count
+   query fails every boot with `RelationNotFoundError: Table 'log_entry_documents' not found in
+   schema path: app`.
+
+This is documented sereus behaviour, not a defect. `docs/strands/app-schema.md`: the version is
+recorded **before** the apply, deliberately; an apply "needs the cohort because an apply that
+changes anything writes the strand's catalog, which is a strand collection like any table", and
+"the cohort case happens with offline mode on or off, because the catalog write is not an app
+transaction, so the offline queue does not take it". The connect does not fail — it comes up on the
+old schema and retries, which is the loop visible in the log.
+
+**So: an existing strand with no reachable cadron can never gain a new table.** The emulator looked
+fine only because its data had been cleared, so schema 2 was applied when the strand was founded.
+A fresh install is not a migration.
+
+**Health has a real gap here, and the doc names it.** `StrandDatabase.appSchemaState()` returns
+`'applied' | 'waiting-for-queue' | 'waiting-for-cohort' | 'failed'`, and the guidance is to "check
+it before relying on new tables or columns". Health checks nothing and queries the table directly,
+so the failure surfaces as a logged error per boot rather than as "your documents are waiting for
+another machine". Worth fixing when migration comes back up; deliberately not fixed now.
+
+Nothing was lost: the stack's own note is that this failure "locks members out; it never loses
+data", and that matches — every pre-existing entry still renders.
 
 **Emulator notes.** The Gradle `installDebug` failed with a broken pipe, then adb install failed with
 `Can't find service: package` and a `PackageManagerInternal.freeStorage` NPE: the system server had
