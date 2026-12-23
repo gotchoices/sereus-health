@@ -5,7 +5,9 @@
 > adds items/categories on demand well enough that bulk foreign-format import
 > hasn't proven necessary. Revisit if/when it's clearly worth it. The story is
 > kept as the spec for that future work; it is not a gap to "fix" before then.
-> (Direct canonical YAML/JSON backup + restore already exist in Backup & Restore.)
+> (Direct canonical YAML backup + restore already exist in Backup & Restore.)
+> Documents attached to entries are out of scope for everything in this story: CSV carries log entries
+> only, and documents travel with a whole-record backup instead (story [09](09-backup.md)).
 
 ## Story Overview
 I want to share my log data with healthcare professionals, analyze it externally, and import existing data I've tracked elsewhere.
@@ -35,7 +37,7 @@ Context: Bob has already been [using the app daily](02-daily.md) for some time. 
 14. He approves the import.
 
 ## Acceptance Criteria
-- [ ] User can export log entries (filtered or all) to CSV
+- [ ] User can export log entries (filtered or all) to CSV; CSV carries entries only, never documents
 - [ ] User can import log entries from canonical YAML
 - [ ] Import shows preview before committing
 - [ ] Import is idempotent (duplicate entries are not created)

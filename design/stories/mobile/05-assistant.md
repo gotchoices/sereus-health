@@ -33,8 +33,20 @@ Alternative Path B: Bundle Creation
 7.3. The preview shows proposed actions for the new bundle, a new item (cinnamon), and a log entry for 12pm.
 7.5. He approves it and his bundle, catalog item, and log entry are all created.
 
+Alternative Path C: Keeping what he showed it
+7.1. Bob attaches the lab report his doctor's office emailed him and asks the assistant to record the
+     results.
+7.2. The proposed actions include the entry and its values, and also keeping the report itself with that
+     entry (see [documents](11-documents.md)).
+7.3. He approves them.
+7.4. Weeks later he clears the conversation to start fresh. The report is still in his record: showing a
+     document to the assistant and putting it in his record are two different things, and the proposal
+     made the second one explicit rather than leaving him to assume it.
+
 ## Acceptance Criteria
 - [ ] The user can give complex tasks to an AI assistant
 - [ ] The agent can create catalog items, bundles, log entries, etc
 - [ ] No final actions are taken without human preview and approval
 - [ ] Context is maintained so proposed actions can be modified iteratively before being approved
+- [ ] A document attached in the assistant can be kept in the record as part of an approved plan, and
+      clearing the conversation does not remove what was kept
