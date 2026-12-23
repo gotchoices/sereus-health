@@ -543,6 +543,26 @@ const en: Dict = {
   'assistant.clearConversation': 'Clear',
   'assistant.performActions': 'Perform selected actions',
   'assistant.cancelActions': 'Cancel',
+
+  // Documents attached to entries (design/specs/domain/documents.md)
+  'documents.section': 'Documents',
+  'documents.add': 'Add document',
+  'documents.addFile': 'Choose a file',
+  'documents.addPhoto': 'Take a photo',
+  'documents.addTitle': 'Add a document',
+  'documents.emptyHint': 'Attach a lab report, a scan or a photo of paperwork.',
+  'documents.pending': 'Attaches when you save',
+  'documents.keptElsewhere': 'Kept on another cadron too',
+  'documents.onlyHere': 'Only on this device',
+  'documents.removeTitle': 'Remove this document?',
+  'documents.removeBody': 'It will be removed from your record everywhere. Anyone you already gave a copy to keeps theirs.',
+  'documents.remove': 'Remove',
+  'documents.tooLargeTitle': 'Document is too large',
+  'documents.unavailableTitle': 'Document not available',
+  'documents.unavailableBody': 'It is not on this device yet, and no cadron holding it could be reached. Try again when one is online.',
+  'documents.opening': 'Opening…',
+  'documents.filterToggle': 'With documents',
+  'logHistory.documentCount': '{count} document(s)',
 };
 
 export function useT() {

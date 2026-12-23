@@ -17,6 +17,7 @@ import { useT } from '../i18n/useT';
 import { createLogger } from '../util/logger';
 import { track } from '../util/activity';
 import ComboField from '../components/ComboField';
+import DocumentList from '../components/DocumentList';
 import {
   createInlineItem,
   EditEntryMode,
@@ -30,6 +31,7 @@ import {
   TypeItem,
 } from '../data/editEntry';
 import { submitLogChange } from '../sync/pendingChanges';
+import { attachOnCommit, listDocuments, type AttachedDocument, type PickedDocument } from '../data/entryDocuments';
 import { newUuid } from '../util/id';
 
 const logger = createLogger('EditEntry');
@@ -61,6 +63,12 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
   const [addedItems, setAddedItems] = useState<AddedItem[]>([]);
   const [timestamp, setTimestamp] = useState(new Date().toISOString());
   const [comment, setComment] = useState('');
+  // Documents already in the record, and ones picked here but not yet saved. Clone mode loads
+  // NONE: a clone is a new occurrence of the same kind of event, not the same paperwork
+  // (`screens/edit-entry.md` · Documents section).
+  const [documents, setDocuments] = useState<AttachedDocument[]>([]);
+  const [pendingDocs, setPendingDocs] = useState<PickedDocument[]>([]);
+  const [documentsReload, setDocumentsReload] = useState(0);
 
   const [typeItems, setTypeItems] = useState<TypeItem[]>([]);
   const [typeCategories, setTypeCategories] = useState<Array<{ id: string; name: string }>>([]);
@@ -104,6 +112,17 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [props.entryId, props.mode, t]);
+
+  // Documents of the entry being edited. Not in new or clone mode: there is no entry yet, and a
+  // clone deliberately starts without the original's paperwork.
+  useEffect(() => {
+    if (props.mode !== 'edit' || !props.entryId) { setDocuments([]); return; }
+    let alive = true;
+    listDocuments(props.entryId)
+      .then((docs) => { if (alive) setDocuments(docs); })
+      .catch((err) => logger.warn('loading documents failed', err));
+    return () => { alive = false; };
+  }, [props.mode, props.entryId, documentsReload]);
 
   // Load items + categories for the picker/draft when the Type changes.
   useEffect(() => {
@@ -177,7 +196,12 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
     if (selected) setTimestamp(selected.toISOString());
   };
 
-  const canSave = !!typeId && !!timestamp && addedItems.length > 0;
+  // An entry may have no items at all when it carries a document or a comment — that is how the
+  // record keeps something that did not happen on a date, like an advance directive
+  // (`domain/logging.md`: items are optional; `domain/documents.md`).
+  const canSave =
+    !!typeId && !!timestamp
+    && (addedItems.length > 0 || pendingDocs.length > 0 || documents.length > 0 || !!comment.trim());
 
   // Save and Delete hand the change to the background (src/sync/pendingChanges.ts) and close
   // at once; History shows the change immediately and marks it until it is written and synced
@@ -205,6 +229,9 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
         props.mode === 'edit' && props.entryId ? { kind: 'update', entryId, draft } : { kind: 'create', entryId, draft },
         preview,
       );
+      // The save runs in the background and this screen closes now, so the entry's row does not
+      // exist yet and a document row references it. attachOnCommit waits for the commit.
+      attachOnCommit(entryId, pendingDocs);
       props.onBack();
     } catch (e) {
       logger.error('save failed', e);
@@ -377,6 +404,16 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
               placeholderTextColor={theme.textSecondary}
               multiline
               style={[styles.textArea, { borderColor: theme.border, color: theme.textPrimary }]}
+            />
+          </View>
+
+          {/* Documents — last, because logging is the fast path and attaching is not part of it. */}
+          <View>
+            <DocumentList
+              attached={documents}
+              pending={pendingDocs}
+              onPending={setPendingDocs}
+              onAttachedChanged={() => setDocumentsReload((n) => n + 1)}
             />
           </View>
         </KeyboardAwareScrollView>

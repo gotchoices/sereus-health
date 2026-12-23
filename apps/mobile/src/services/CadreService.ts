@@ -27,6 +27,7 @@ import {
   type CadreNode,
   type CadreNodeEvents,
   type ControlDatabase,
+  type StrandBlobs,
   type StrandCommitDurability,
   type StrandCommitHeld,
   type StrandInstance,
@@ -702,6 +703,19 @@ class CadreServiceImpl {
         try { node.setStrandOfflineMode(strandId, 'offline'); } catch (err) { logger.warn('restoring offline mode failed:', err); }
       }
     }
+  }
+
+  /**
+   * The health strand's large values — what a `blobref` column references.  Undefined before the
+   * strand opens and while it hibernates, exactly as `getHealthDatabase()` is unusable then, so a
+   * caller checks rather than holding one: hibernating and waking rebuilds the blob store beneath it.
+   *
+   * Put OUTSIDE any transaction.  A put is pinned under whatever transaction was open when it
+   * started, and a blob put inside a transaction that the transaction never references loses its
+   * bytes when that transaction ends.
+   */
+  blobs(): StrandBlobs | undefined {
+    return this.healthStrand?.database?.blobs;
   }
 
   /** The health strand's offline queue (entries, status, outcomes), or undefined before it opens. */

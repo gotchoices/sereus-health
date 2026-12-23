@@ -16,6 +16,7 @@ import { getPendingChanges, onChangeCommitted } from '../sync/pendingChanges';
 import { newestFirst, overlayHistory } from '../sync/historyOverlay';
 import { usePendingChanges } from '../sync/usePendingChanges';
 import { getTypeCount } from '../data/catalogImport';
+import { getDocumentCounts } from '../db/documents';
 import { track } from '../util/activity';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
@@ -54,6 +55,8 @@ type EntryMark = 'saving' | 'local' | undefined;
 const EntryRow = memo(function EntryRow(props: {
   item: LogEntry;
   mark: EntryMark;
+  /** How many documents this entry carries; 0 shows nothing. */
+  documents: number;
   onEdit: (entryId: string) => void;
   onClone: (entryId: string) => void;
 }) {
@@ -105,10 +108,23 @@ const EntryRow = memo(function EntryRow(props: {
         </TouchableOpacity>
       </View>
 
-      {/* Line 2 */}
-      <Text style={[styles.items, { color: theme.textPrimary }]} numberOfLines={1}>
-        {itemsLine}
-      </Text>
+      {/* Line 2 — the paperclip goes here, not on line 1: that row already carries the type badge,
+          the timestamp, the sync mark and the clone button. */}
+      <View style={styles.row2}>
+        {props.documents > 0 ? (
+          <View
+            style={styles.clip}
+            accessible
+            accessibilityLabel={t('logHistory.documentCount', { count: props.documents })}
+          >
+            <Ionicons name="attach-outline" size={14} color={theme.textSecondary} />
+            <Text style={[typography.small, { color: theme.textSecondary }]}>{props.documents}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.items, { color: theme.textPrimary }]} numberOfLines={1}>
+          {itemsLine}
+        </Text>
+      </View>
 
       {/* Line 3 (optional) */}
       {item.comment ? (
@@ -150,6 +166,9 @@ export default function LogHistory(props: {
   const [error, setError] = useState<string | null>(null);
   const [filterVisible, setFilterVisible] = useState(false);
   const [filterText, setFilterText] = useState('');
+  const [docsOnly, setDocsOnly] = useState(false);
+  /** entryId -> document count, for the paperclip. Entries with none are absent. */
+  const [docCounts, setDocCounts] = useState<Map<string, number>>(new Map());
   const pending = usePendingChanges();
 
   // A background save landed: patch that one row instead of reloading the list.  The change's
@@ -241,10 +260,24 @@ export default function LogHistory(props: {
   // Pending changes overlay the stored rows: a saved entry shows at once, a deleted one hides.
   const overlay = useMemo(() => overlayHistory(entries, pending), [entries, pending]);
 
+  // Document counts for the rows on screen, in ONE query for the page rather than one per row.
+  // Keyed on the id list, so paging in more entries refetches and a re-render does not.
+  const rowIdKey = overlay.rows.map((e) => e.id).join(',');
+  useEffect(() => {
+    const ids = rowIdKey ? rowIdKey.split(',') : [];
+    if (!ids.length) { setDocCounts(new Map()); return; }
+    let alive = true;
+    getDocumentCounts(ids)
+      .then((counts) => { if (alive) setDocCounts(counts); })
+      .catch((err) => console.warn('[LogHistory] document counts failed', err));
+    return () => { alive = false; };
+  }, [rowIdKey]);
+
   const filtered = useMemo(() => {
     // Global filter rule: when filter UI is hidden, retain the text but do not filter the list.
     const q = (filterVisible ? filterText : '').trim().toLowerCase();
-    const rows = overlay.rows;
+    const onlyDocs = filterVisible && docsOnly;
+    const rows = onlyDocs ? overlay.rows.filter((e) => (docCounts.get(e.id) ?? 0) > 0) : overlay.rows;
     if (!q) return rows;
     return rows.filter((e) => {
       if (e.type.toLowerCase().includes(q)) return true;
@@ -254,7 +287,7 @@ export default function LogHistory(props: {
       if (e.bundles?.some((b) => b.toLowerCase().includes(q))) return true;
       return false;
     });
-  }, [overlay, filterText, filterVisible]);
+  }, [overlay, filterText, filterVisible, docsOnly, docCounts]);
 
   // Stable callbacks for the memoized rows: the latest props without re-rendering every row.
   const propsRef = useRef(props);
@@ -264,9 +297,15 @@ export default function LogHistory(props: {
   const marks = overlay.marks;
   const renderEntry = useCallback(
     ({ item }: { item: LogEntry }) => (
-      <EntryRow item={item} mark={marks.get(item.id) as EntryMark} onEdit={onEdit} onClone={onClone} />
+      <EntryRow
+        item={item}
+        mark={marks.get(item.id) as EntryMark}
+        documents={docCounts.get(item.id) ?? 0}
+        onEdit={onEdit}
+        onClone={onClone}
+      />
     ),
-    [marks, onEdit, onClone],
+    [marks, docCounts, onEdit, onClone],
   );
 
   // Empty state depends on WHY the list is empty:
@@ -350,6 +389,19 @@ export default function LogHistory(props: {
             placeholderTextColor={theme.textSecondary}
             style={[styles.filterInput, { color: theme.textPrimary }]}
           />
+          <TouchableOpacity
+            onPress={() => setDocsOnly((v) => !v)}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: docsOnly }}
+            accessibilityLabel={t('documents.filterToggle')}
+          >
+            <Ionicons
+              name="attach-outline"
+              size={18}
+              color={docsOnly ? theme.accentPrimary : theme.textSecondary}
+            />
+          </TouchableOpacity>
           {filterText ? (
             <TouchableOpacity onPress={() => setFilterText('')}>
               <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
@@ -456,6 +508,8 @@ const styles = StyleSheet.create({
   headerTitle: { ...typography.title },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   headerIcon: { paddingHorizontal: spacing[1] },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  clip: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   filterBar: {
     flexDirection: 'row',
     alignItems: 'center',
