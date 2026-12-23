@@ -92,6 +92,27 @@ the uniqueness, the file carries the name. Verified: the share sheet says `lab-r
 - **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
   catalog + logs only, so a whole-record backup does not yet carry documents.
 
+### Core refactor verified on the S7, fresh store (2026-12-23)
+
+After clearing the S7's data (permission given), the refactored core was exercised end to end on
+`478db6f0` against a strand founded at schema 2:
+
+- Catalog import ran the core's writes: `INSERT INTO types / categories / items`.
+- Creating an entry ran the core's `createLogEntryTx`: `INSERT INTO log_entries` and
+  `INSERT INTO log_entry_items`.
+- History read back through the core's `logEntries`, and the core's `catalog` reads (items for
+  type, item and bundle usage counts) all ran.
+- `SELECT … FROM log_entry_documents` returned `rows=0` **with no error** — the table exists on a
+  store founded at v2, which is the direct contrast with the v1-store case below.
+- `getItemDetail`'s debug line fired, confirming the `__DEV__` → `logger.debug` conversion works on
+  Hermes.
+
+So the moved query layer runs on a real phone, through Metro, over Optimystic — not only in Node.
+
+Unrelated to the refactor, found while driving the UI: **Catalog's `+` is still a stub** ("Not
+implemented — This will be generated in a later slice"), so a catalog cannot be created by hand on
+a device. Import is the only route.
+
 ### A schema change cannot land on a solo phone (2026-12-23, S7 `478db6f0`)
 
 Running the refactored app on an S7 that still held **schema v1** data answered the migration
