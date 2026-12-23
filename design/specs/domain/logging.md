@@ -112,7 +112,8 @@ Optional numeric values recorded for a specific Item’s QuantifierDefinition in
 
 ## Deletion / integrity (high-level)
 
-- Deleting a LogEntry deletes its LoggedItems and QuantifierValues.
+- Deleting a LogEntry deletes its LoggedItems, QuantifierValues and Documents. Removing a document
+  does not reach copies already shared outside the record (see `documents.md` → Removal).
 - Taxonomy lifecycle is managed to preserve history (rename scope, retire/hide vs hard delete): see `rules.md`.
 
 

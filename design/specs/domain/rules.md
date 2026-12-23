@@ -15,6 +15,11 @@ description: Cross-cutting invariants and constraints for Sereus Health data mod
 - **Bundle expansion**: Bundles are expanded to items at log-time; entries store items, with optional "source bundle" for display/grouping.
 - **Retire vs delete**: Catalog elements (Type, Category, Item, QuantifierDefinition, Bundle) carry an optional `retiredAt` timestamp. Retiring sets it, hiding the element from future selection while preserving all historical references. Hard delete is reserved for elements not referenced by history.
 - **Quantifiers**: Defined per item; recorded values are optional (only stored when provided).
+- **Documents**: An entry may carry 0–N attached documents (`documents.md`). Their bytes live
+  outside the database, so a document is not necessarily held by every machine that holds its
+  entry; the app must always be able to say whether a copy exists beyond this device, and must
+  never present "only here" as "kept elsewhere too". Document names are not unique within an
+  entry and nothing is ever overwritten.
 - **Name uniqueness is case-insensitive**
   - Type names are unique globally.
   - Category names are unique within a Type.

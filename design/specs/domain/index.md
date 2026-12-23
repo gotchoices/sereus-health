@@ -13,6 +13,7 @@ This folder contains the shared domain contract: data model, operations, rules, 
 | **Schema** | `schema.qsql` | **Canonical Quereus schema (executable, hash-enforced for cohort consistency)** |
 | Taxonomy | `taxonomy.md` | Types → Categories → Items + item quantifiers (human-readable documentation) |
 | Bundles | `bundles.md` | Bundles and membership rules (human-readable documentation) |
+| Documents | `documents.md` | Files attached to entries; where the bytes live and what the app owes the user about them |
 | Logging | `logging.md` | Log entries, logged items, quantifier values; bundle expansion semantics (human-readable documentation) |
 | Rules | `rules.md` | Cross-cutting invariants, constraints, and seed expectations |
 | Indexes | `schema-indexes.md` | Recommended database indexes for performance |

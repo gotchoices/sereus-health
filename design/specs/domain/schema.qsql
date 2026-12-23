@@ -2,8 +2,8 @@
 -- This file is the authoritative schema definition for all cohort nodes.
 -- Hash of this file enforces schema consistency across the network.
 --
--- Version: 1.1
--- Schema version: 1 — raise it (SAPP_SCHEMA_VERSION in apps/mobile/src/services/CadreService.ts)
+-- Version: 1.2
+-- Schema version: 2 — raise it (SAPP_SCHEMA_VERSION in apps/mobile/src/services/CadreService.ts)
 --   with every change to this file; a strand refuses an app older than its newest applied schema.
 -- Format: Quereus Declarative Schema
 --
@@ -103,6 +103,23 @@ declare schema main {
     constraint fk_log_entry_items_bundle foreign key (source_bundle_id) references bundles(id)
   );
 
+  -- Documents attached to an entry: lab reports, imaging readings, letters (documents.md).
+  -- `content` is a blob reference -- the bytes live outside the row and the row names them.  It is
+  -- nullable only for the window between attaching and the bytes being stored; the app writes the
+  -- row AFTER the put, so no reader sees a reference to bytes that were never stored.
+  -- Deliberately NOT tagged "optimystic.network_watch": health watches no table that way (the
+  -- per-table registration work is hashed in pure JS under Hermes and starves the JS thread).
+  table log_entry_documents (
+    id text primary key with tags ("optimystic.fresh" = true),
+    entry_id text,
+    name text,
+    media_type text null,
+    size integer,
+    content blobref null,
+    added_at text,
+    constraint fk_log_entry_documents_entry foreign key (entry_id) references log_entries(id)
+  );
+
   table log_entry_quantifier_values (
     entry_id text,
     item_id text,
@@ -127,4 +144,5 @@ declare schema main {
   index idx_log_entry_items_item on log_entry_items(item_id);
   index idx_log_entry_items_source_bundle on log_entry_items(source_bundle_id);
   index idx_log_entry_quantifier_values_entry on log_entry_quantifier_values(entry_id);
+  index idx_log_entry_documents_entry on log_entry_documents(entry_id);
 }

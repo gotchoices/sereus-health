@@ -74,7 +74,7 @@ const SAPP_VERSION = '1.1';
  * change to design/specs/domain/schema.qsql.  A strand refuses an app whose number is lower than
  * the newest any member has applied, so an older app cannot undo a newer one's columns.
  */
-const SAPP_SCHEMA_VERSION = 1;
+const SAPP_SCHEMA_VERSION = 2;
 /**
  * The format of what this build keeps on the device, saved with each start (`dataVersion`) and read
  * back as `SavedStart.writtenBy`.  Raise it when stored data stops being readable by older builds.
