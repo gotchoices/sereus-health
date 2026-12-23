@@ -10,9 +10,8 @@
  * Actions reference catalog entities by NAME; we resolve names → ids against the
  * live DB, which reflects earlier actions in the same transaction.
  */
-import { withWrite } from '../sync/writeLane';
+import { captureUtcOffsetMinutes, newUuid, toDbDatetime, withWrite } from '@serfab/health-core';
 import { getDatabase } from '../db';
-import { captureUtcOffsetMinutes, newUuid, toDbDatetime } from '@serfab/health-core';
 import type { ActionPlan, PlanAction } from './actionPlan';
 import {
   addScheduled,

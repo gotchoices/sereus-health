@@ -1,9 +1,9 @@
 import { getVariant } from '../mock';
 import { USE_QUEREUS } from '../db/config';
 import { ensureDatabaseInitialized } from '../db/init';
-import * as dbStats from '../db/stats';
-import * as dbLogEntries from '../db/logEntries';
-import * as dbCatalog from '../db/catalog';
+import * as dbStats from '@serfab/health-core';
+import * as dbLogEntries from '@serfab/health-core';
+import * as dbCatalog from '@serfab/health-core';
 
 export type EditEntryMode = 'new' | 'edit' | 'clone';
 

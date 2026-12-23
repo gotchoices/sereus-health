@@ -1,4 +1,4 @@
-import { withWrite } from '../../src/sync/writeLane';
+import { withWrite } from '@serfab/health-core';
 import { toSaveItems } from '../../src/sync/entryDraft';
 import { overlayHistory } from '../../src/sync/historyOverlay';
 import type { PendingChange } from '../../src/sync/pendingChanges';

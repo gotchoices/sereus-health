@@ -9,8 +9,8 @@
  * Write order is therefore: put the bytes, then insert the row naming them.  No reader ever sees a
  * reference to bytes that were never stored.
  */
-import { getDatabase } from './index';
-import { newUuid } from '@serfab/health-core';
+import { getDatabase } from './provider';
+import { newUuid } from '../util/index';
 import { withWrite } from '../sync/writeLane';
 
 export interface EntryDocument {

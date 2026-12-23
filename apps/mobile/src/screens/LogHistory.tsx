@@ -16,8 +16,7 @@ import { getPendingChanges, onChangeCommitted } from '../sync/pendingChanges';
 import { newestFirst, overlayHistory } from '../sync/historyOverlay';
 import { usePendingChanges } from '../sync/usePendingChanges';
 import { getTypeCount } from '../data/catalogImport';
-import { getDocumentCounts } from '../db/documents';
-import { track } from '@serfab/health-core';
+import { getDocumentCounts, track } from '@serfab/health-core';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 

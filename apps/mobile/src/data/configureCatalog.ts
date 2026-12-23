@@ -11,7 +11,7 @@ import {
   setCategoryRetired as dbSetCategoryRetired,
   deleteCategory as dbDeleteCategory,
   type CategoryRow,
-} from '../db/catalog';
+} from '@serfab/health-core';
 
 export type CatalogType = 'Activity' | 'Condition' | 'Outcome' | string;
 
@@ -31,7 +31,7 @@ export interface CatalogBundle {
   itemIds: string[];
 }
 
-export type { CategoryRow } from '../db/catalog';
+export type { CategoryRow } from '@serfab/health-core';
 
 type MockItem = { id: string; name: string; type: string; category: string };
 type MockBundle = { id: string; name: string; type: string; itemIds: string[] };

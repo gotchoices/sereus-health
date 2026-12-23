@@ -16,7 +16,7 @@ describe('newUuid', () => {
   it('sets the version and variant bits when falling back to getRandomValues', () => {
     // Hermes has no crypto.randomUUID, so the phone always takes the fallback path — the one the
     // app actually runs is the one Node would otherwise never exercise.
-    const real = globalThis.crypto;
+    const real = (globalThis as { crypto?: unknown }).crypto;
     try {
       Object.defineProperty(globalThis, 'crypto', {
         value: { getRandomValues: (a: Uint8Array) => { a.fill(0xff); return a; } },

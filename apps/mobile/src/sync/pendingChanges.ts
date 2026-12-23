@@ -31,12 +31,10 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { USE_OPTIMYSTIC, USE_QUEREUS } from '../db/config';
-import { createLogger, newUuid } from '@serfab/health-core';
+import { createLogEntryTx, createLogger, deleteLogEntryTx, getBundleItemIds, getLogEntryById, newUuid, updateLogEntryTx } from '@serfab/health-core';
 import type { LogEntry as HistoryRow } from '../data/logHistory';
 import { toSaveItems, type EntryDraft } from './entryDraft';
-import { withWrite } from './writeLane';
-import { createLogEntryTx, deleteLogEntryTx, getLogEntryById, updateLogEntryTx } from '../db/logEntries';
-import { getBundleItemIds } from '../db/catalog';
+import { withWrite } from '@serfab/health-core';
 
 const logger = createLogger('Sync');
 /** Changes saved but not yet committed locally (waiting in the write lane). */

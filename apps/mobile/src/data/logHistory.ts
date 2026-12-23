@@ -1,6 +1,6 @@
 import { USE_QUEREUS } from '../db/config';
 import { ensureDatabaseInitialized } from '../db/init';
-import { getAllLogEntries, getLogEntriesPage, getLogEntryById, type LogEntry as DbLogEntry, type LogCursor } from '../db/logEntries';
+import { getAllLogEntries, getLogEntriesPage, getLogEntryById, type LogEntry as DbLogEntry, type LogCursor } from '@serfab/health-core';
 import { getVariant } from '../mock';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@ import { getVariant } from '../mock';
 export const HISTORY_PAGE_SIZE = 30;
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type { LogCursor } from '../db/logEntries';
+export type { LogCursor } from '@serfab/health-core';
 
 export interface LogEntry {
   id: string;

@@ -24,7 +24,7 @@
 import { Linking } from 'react-native';
 import { PERF_ENABLED } from './perf';
 import { getDatabase } from './index';
-import { createLogEntry } from './logEntries';
+import { createLogEntry } from '@serfab/health-core';
 import { getPendingChanges, onChangeCommitted, onChangeFailed, subscribePendingChanges, submitLogChange } from '../sync/pendingChanges';
 import { newUuid } from '@serfab/health-core';
 

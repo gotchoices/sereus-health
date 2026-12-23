@@ -1,7 +1,7 @@
 import { getVariant } from '../mock';
 import { USE_QUEREUS } from '../db/config';
 import { ensureDatabaseInitialized } from '../db/init';
-import { upsertBundle } from '../db/catalog';
+import { upsertBundle } from '@serfab/health-core';
 import { getConfigureCatalog, type CatalogType } from './configureCatalog';
 
 export type BundleMemberEdit = {

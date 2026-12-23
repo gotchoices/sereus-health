@@ -1,5 +1,5 @@
 import { getDatabase } from './index';
-import { getAllLogEntries } from './logEntries';
+import { getAllLogEntries } from '@serfab/health-core';
 
 // Dev-only micro-benchmark comparing ways to fetch the full log history
 // (entries → items → quantifiers). Run from Settings → Debug. Times three shapes

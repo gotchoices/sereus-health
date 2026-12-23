@@ -1,4 +1,4 @@
-import { getDatabase } from './index';
+import { getDatabase } from './provider';
 
 export interface TypeStat {
   id: string;

@@ -15,7 +15,7 @@ import {
   getTypeCount,
   type CanonicalCatalog,
   type CatalogImportResult,
-} from '../db/catalog';
+} from '@serfab/health-core';
 import { createLogger } from '@serfab/health-core';
 
 const logger = createLogger('CatalogImport');

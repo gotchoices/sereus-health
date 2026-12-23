@@ -1,6 +1,6 @@
-import { getDatabase } from './index';
-import { captureUtcOffsetMinutes, fromDbDatetime, newUuid, toDbDatetime } from '@serfab/health-core';
-import { noteLogActivity } from '../services/reminders/notifications';
+import { getDatabase } from './provider';
+import { captureUtcOffsetMinutes, fromDbDatetime, newUuid, toDbDatetime } from '../util/index';
+import { noteLogActivity } from './provider';
 import { withWrite } from '../sync/writeLane';
 
 export interface LogEntry {
@@ -112,7 +112,7 @@ export async function createLogEntryTx(input: CreateLogEntryInput, onTxId?: (txI
     if (txId) onTxId?.(txId);
     await db.exec('COMMIT');
     // Logging resets the inactivity nudge (fire-and-forget; never block the write).
-    noteLogActivity().catch(() => {});
+    noteLogActivity();
     return { entryId, txId };
   } catch (e) {
     await db.exec('ROLLBACK');
@@ -191,7 +191,7 @@ async function createLogEntriesBulkTx(
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
-  if (added > 0) noteLogActivity().catch(() => {});
+  if (added > 0) noteLogActivity();
   return { added, errors };
 }
 

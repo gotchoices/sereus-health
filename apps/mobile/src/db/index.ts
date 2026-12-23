@@ -13,10 +13,22 @@
  */
 import type { Database } from '@quereus/quereus';
 import { USE_OPTIMYSTIC } from './config';
-import { createLogger } from '@serfab/health-core';
+import { createLogger, setDatabaseProvider, setLogActivityNotifier } from '@serfab/health-core';
 import { instrumentDatabase } from './perf';
+import { noteLogActivity } from '../services/reminders/notifications';
 
 const logger = createLogger('DB');
+
+/**
+ * Tell the core how this app opens its database, and what to do when a log entry lands.
+ *
+ * The core runs every query but knows nothing about where the database came from — on the phone
+ * that is the strand through `CadreService`, or a standalone Quereus on the legacy path. Registered
+ * at module load, which is before any screen can call a query, because every data module imports
+ * through here.
+ */
+setDatabaseProvider(() => getDatabase());
+setLogActivityNotifier(() => { noteLogActivity().catch(() => {}); });
 
 let dbInstance: Database | null = null;
 let dbInitPromise: Promise<Database> | null = null;

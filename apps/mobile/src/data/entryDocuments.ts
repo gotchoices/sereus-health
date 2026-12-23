@@ -27,7 +27,7 @@ import {
   deleteEntryDocument,
   getEntryDocuments,
   type EntryDocument,
-} from '../db/documents';
+} from '@serfab/health-core';
 
 const logger = createLogger('entryDocuments');
 

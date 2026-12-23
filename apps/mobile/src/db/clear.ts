@@ -1,4 +1,4 @@
-import { withWrite } from '../sync/writeLane';
+import { withWrite } from '@serfab/health-core';
 import { discardAll } from '../sync/pendingChanges';
 import { getDatabase } from './index';
 

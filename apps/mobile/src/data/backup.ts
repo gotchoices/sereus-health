@@ -5,8 +5,8 @@ import {
   getAllCatalogBundles,
   importCanonicalCatalog,
   type CanonicalCatalog,
-} from '../db/catalog';
-import { getAllLogEntries, createLogEntriesBulk, type CreateLogEntryInput } from '../db/logEntries';
+} from '@serfab/health-core';
+import { getAllLogEntries, createLogEntriesBulk, type CreateLogEntryInput } from '@serfab/health-core';
 import { clearAllData } from '../db/clear';
 import { getDatabase } from '../db';
 

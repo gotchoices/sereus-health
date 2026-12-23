@@ -1,7 +1,7 @@
 import { withWrite } from '../sync/writeLane';
 import type { Database } from '@quereus/quereus';
-import { getDatabase } from './index';
-import { createLogger, newUuid } from '@serfab/health-core';
+import { getDatabase } from './provider';
+import { createLogger, newUuid } from '../util/index';
 
 const logger = createLogger('DB Catalog');
 
@@ -197,9 +197,7 @@ export async function getItemDetail(itemId: string): Promise<{
   const row = await stmt.get([itemId]);
   await stmt.finalize();
   if (!row) return null;
-  if (__DEV__) {
-    logger.info('getItemDetail', { itemId, description: (row.description as string) ?? null });
-  }
+  logger.debug('getItemDetail', { itemId, description: (row.description as string) ?? null });
 
   const qStmt = await db.prepare(`
     SELECT id, name, min_value as minValue, max_value as maxValue, units

@@ -4,16 +4,41 @@
     "baseUrl": ".",
     "resolveJsonModule": true,
     "paths": {
-      "@serfab/health-core": ["../../packages/health-core/src/index.ts"],
-      "@serfab/health-core/*": ["../../packages/health-core/src/*"],
-      "@serfab/ai-models": ["../../packages/ai-models/index.ts"],
-      "@serfab/ai-models/chat": ["../../packages/ai-models/chat.ts"],
-      "ai": ["node_modules/ai"],
-      "@ai-sdk/openai": ["node_modules/@ai-sdk/openai"],
-      "@ai-sdk/anthropic": ["node_modules/@ai-sdk/anthropic"],
-      "@ai-sdk/google": ["node_modules/@ai-sdk/google"]
+      "@serfab/health-core": [
+        "../../packages/health-core/src/index.ts"
+      ],
+      "@serfab/health-core/*": [
+        "../../packages/health-core/src/*"
+      ],
+      "@serfab/ai-models": [
+        "../../packages/ai-models/index.ts"
+      ],
+      "@serfab/ai-models/chat": [
+        "../../packages/ai-models/chat.ts"
+      ],
+      "ai": [
+        "node_modules/ai"
+      ],
+      "@ai-sdk/openai": [
+        "node_modules/@ai-sdk/openai"
+      ],
+      "@ai-sdk/anthropic": [
+        "node_modules/@ai-sdk/anthropic"
+      ],
+      "@ai-sdk/google": [
+        "node_modules/@ai-sdk/google"
+      ],
+      "@quereus/quereus": [
+        "node_modules/@quereus/quereus"
+      ]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/Pods"
+  ]
 }
