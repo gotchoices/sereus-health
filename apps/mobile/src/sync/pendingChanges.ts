@@ -31,7 +31,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { USE_OPTIMYSTIC, USE_QUEREUS } from '../db/config';
-import { createLogEntryTx, createLogger, deleteLogEntryTx, getBundleItemIds, getLogEntryById, newUuid, updateLogEntryTx } from '@serfab/health-core';
+import { createLogEntryTx, createLogger, deleteLogEntryTx, getBundleItemIds, getLogEntryById, newUuid, strandHost, type StrandHost, updateLogEntryTx } from '@serfab/health-core';
 import type { LogEntry as HistoryRow } from '../data/logHistory';
 import { toSaveItems, type EntryDraft } from './entryDraft';
 import { withWrite } from '@serfab/health-core';
@@ -126,7 +126,7 @@ export function dismissChange(key: string): void {
   const c = changes.find((x) => x.key === key && x.state === 'failed');
   if (!c) return;
   if (c.txId) {
-    try { cadreService()?.offlineQueue()?.acknowledge(c.txId); } catch (e) { logger.warn('acknowledge failed:', e); }
+    try { cadreService()?.offlineQueue?.()?.acknowledge(c.txId); } catch (e) { logger.warn('acknowledge failed:', e); }
   }
   replace(key, null);
 }
@@ -253,39 +253,37 @@ function otherChange(txId: string, tables: readonly string[], queuedAt?: number)
  *  reports for one of ours before then is not mistaken for someone else's change. */
 let restored = false;
 
-/** The slice of CadreService this module uses (kept loose: no native imports in tests). */
-type CadreLike = {
-  commitDurability(txId: string): { heldElsewhere: boolean; followed: boolean; report?: any } | undefined;
-  onCommitHeld(handler: (txId: string) => void): () => void;
-  offlineQueue(): {
-    status(txId: string): unknown;
-    acknowledge(txId: string): void;
-    entries(): ReadonlyArray<{ transactionId: string; tables: readonly string[]; queuedAt: number; status: unknown }>;
-    outcomes(): ReadonlyArray<unknown>;
-  } | undefined;
-  onOfflineStatus(handler: (e: { status: unknown }) => void): () => void;
-};
-let cadre: CadreLike | null = null;
+/**
+ * This module reads the strand through the core's host (`@serfab/health-core`), not through
+ * `CadreService` directly.
+ *
+ * It used to declare its own structural `CadreLike` slice with a lazy `require` behind it, for the
+ * reason the comment gave: "no native imports in tests". That is what the host port is for, and
+ * one registration now serves this module, the query layer and the document layer alike.
+ */
+let cadre: StrandHost | null = null;
 /** Statuses that arrived before their transaction was matched to a change. Bounded; consumed by
  *  afterLocalCommit / restore. */
 const earlyStatus = new Map<string, QueueStatus>();
 
-function cadreService(): CadreLike | null {
+function cadreService(): StrandHost | null {
   if (!USE_OPTIMYSTIC) return null;
   if (!cadre) {
-    cadre = (require('../services/CadreService').cadreService as CadreLike);
-    cadre.onCommitHeld((txId) => {
+    const host = strandHost();
+    if (!host) return null;
+    cadre = host;
+    cadre.onCommitHeld?.((txId) => {
       const held = changes.find((c) => c.txId === txId && c.state === 'local');
       if (held) settleDone(held.key);
     });
-    cadre.onOfflineStatus(({ status }) => onQueueStatus(status as QueueStatus));
+    cadre.onOfflineStatus?.(({ status }) => onQueueStatus(status as QueueStatus));
   }
   return cadre;
 }
 
 function queueStatus(txId: string): QueueStatus | undefined {
   try {
-    return cadreService()?.offlineQueue()?.status(txId) as QueueStatus | undefined;
+    return cadreService()?.offlineQueue?.()?.status(txId) as QueueStatus | undefined;
   } catch (e) {
     logger.warn('queue status failed:', e);
     return undefined;
@@ -361,7 +359,7 @@ function settleDone(key: string): void {
 /** After a commit reached the cadre (or an online commit): done if held elsewhere or solo, else local. */
 function followDurability(key: string, txId: string | null): void {
   const svc = txId ? cadreService() : null;
-  const d = svc && txId ? svc.commitDurability(txId) : undefined;
+  const d = svc && txId ? svc.commitDurability?.(txId) : undefined;
   const cohort: number = d?.report?.durability?.overall?.cohort ?? 1;
   logger.debug(`durability ${txId?.slice(0, 12)}: ${d ? `heldElsewhere=${d.heldElsewhere} followed=${d.followed} cohort=${cohort}` : 'none'}`);
   if (!d || d.heldElsewhere || cohort <= 1) {
@@ -428,7 +426,7 @@ export async function restorePendingChanges(): Promise<void> {
   // Every other change of ours still queued, and any the cadre refused while the app was closed.
   const known = new Set(changes.map((c) => c.txId).filter(Boolean));
   try {
-    const queue = cadreService()?.offlineQueue();
+    const queue = cadreService()?.offlineQueue?.();
     for (const e of queue?.entries() ?? []) {
       if (known.has(e.transactionId) || !isAppChange(e.tables)) continue;
       changes = [...changes, otherChange(e.transactionId, e.tables, e.queuedAt)];

@@ -1,4 +1,4 @@
-import { getDatabase } from './provider';
+import { getDatabase } from '../sereus/host';
 
 export interface TypeStat {
   id: string;

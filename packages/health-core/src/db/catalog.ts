@@ -1,6 +1,6 @@
 import { withWrite } from '../sync/writeLane';
 import type { Database } from '@quereus/quereus';
-import { getDatabase } from './provider';
+import { getDatabase } from '../sereus/host';
 import { createLogger, newUuid } from '../util/index';
 
 const logger = createLogger('DB Catalog');

@@ -16,6 +16,9 @@
     "paths": {
       "@quereus/quereus": [
         "../../apps/mobile/node_modules/@quereus/quereus"
+      ],
+      "@serfab/cadre-core": [
+        "../../apps/mobile/node_modules/@serfab/cadre-core"
       ]
     }
   },

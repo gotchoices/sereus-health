@@ -13,22 +13,49 @@
  */
 import type { Database } from '@quereus/quereus';
 import { USE_OPTIMYSTIC } from './config';
-import { createLogger, setDatabaseProvider, setLogActivityNotifier } from '@serfab/health-core';
+import { createLogger, setStrandHost } from '@serfab/health-core';
 import { instrumentDatabase } from './perf';
 import { noteLogActivity } from '../services/reminders/notifications';
 
 const logger = createLogger('DB');
 
 /**
- * Tell the core how this app opens its database, and what to do when a log entry lands.
+ * This app, as the core's strand host.
  *
- * The core runs every query but knows nothing about where the database came from — on the phone
- * that is the strand through `CadreService`, or a standalone Quereus on the legacy path. Registered
- * at module load, which is before any screen can call a query, because every data module imports
- * through here.
+ * The core owns the queries, the documents and the change tracking; it does not own the node.
+ * Everything a strand offers comes from `CadreService`, which already had every one of these
+ * methods — this is one registration in place of the three informal seams that had grown up
+ * separately (a database provider here, a direct `cadreService.blobs()` import in the document
+ * layer, a structural `CadreLike` type in `pendingChanges`).
+ *
+ * The strand members are read through `cadreService` each time rather than bound once: the node is
+ * rebuilt on a join and on a hibernation wake, and a bound handle would then be stale.
+ *
+ * Registered at module load, which is before any screen can call a query, because every data
+ * module imports through here.
  */
-setDatabaseProvider(() => getDatabase());
-setLogActivityNotifier(() => { noteLogActivity().catch(() => {}); });
+setStrandHost({
+  database: () => getDatabase(),
+  blobs: () => cadreServiceLazy().blobs(),
+  offlineQueue: () => cadreServiceLazy().offlineQueue(),
+  commitDurability: (txId) => cadreServiceLazy().commitDurability(txId),
+  onStrandReplaced: (handler) => cadreServiceLazy().onStrandReplaced(handler),
+  onCommitHeld: (handler) => cadreServiceLazy().onCommitHeld(handler),
+  onOfflineStatus: (handler) => cadreServiceLazy().onOfflineStatus(handler),
+  noteLogActivity: () => { noteLogActivity().catch(() => {}); },
+});
+
+/**
+ * `CadreService`, required late.
+ *
+ * It boots a libp2p node at module scope, so importing it eagerly from here would start the node
+ * for the legacy LevelDB path too — and for a unit test that wants neither. The host is registered
+ * at load; nothing behind this function runs until something actually asks for a strand facility.
+ */
+function cadreServiceLazy(): typeof import('../services/CadreService').cadreService {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require('../services/CadreService').cadreService;
+}
 
 let dbInstance: Database | null = null;
 let dbInitPromise: Promise<Database> | null = null;

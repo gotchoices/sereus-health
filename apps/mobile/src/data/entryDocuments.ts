@@ -19,7 +19,7 @@ import { pick, types, errorCodes, isErrorWithCode } from '@react-native-document
 import { launchCamera } from 'react-native-image-picker';
 import { toByteArray, fromByteArray } from 'react-native-quick-base64';
 import { parseBlobRef, isBlobRef } from '@serfab/cadre-core';
-import { cadreService } from '../services/CadreService';
+import { strandBlobs } from '@serfab/health-core';
 import { onChangeCommitted } from '../sync/pendingChanges';
 import { createLogger } from '@serfab/health-core';
 import {
@@ -173,7 +173,7 @@ async function* streamFile(uri: string, size: number): AsyncIterable<Uint8Array>
 }
 
 function requireBlobs() {
-  const blobs = cadreService.blobs();
+  const blobs = strandBlobs();
   if (!blobs) throw new Error('The record is not open yet. Try again in a moment.');
   return blobs;
 }
@@ -253,7 +253,7 @@ export interface AttachedDocument extends EntryDocument {
 
 async function keepStateOf(content: string | null): Promise<KeepState> {
   if (!content || !isBlobRef(content)) return 'unconfirmed';
-  const blobs = cadreService.blobs();
+  const blobs = strandBlobs();
   if (!blobs) return 'unconfirmed';
   try {
     // No `probe`: what this machine already knows. Asking the cohort on every list would put a

@@ -1,6 +1,6 @@
-import { getDatabase } from './provider';
+import { getDatabase } from '../sereus/host';
 import { captureUtcOffsetMinutes, fromDbDatetime, newUuid, toDbDatetime } from '../util/index';
-import { noteLogActivity } from './provider';
+import { noteLogActivity } from '../sereus/host';
 import { withWrite } from '../sync/writeLane';
 
 export interface LogEntry {

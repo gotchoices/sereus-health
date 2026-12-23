@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '@quereus/quereus';
 import { openMemoryDatabase } from '../testing/memoryDatabase';
-import { clearDatabaseProvider } from './provider';
+import { clearStrandHost } from '../sereus/host';
 import {
   createEntryDocument,
   deleteEntryDocument,
@@ -39,7 +39,7 @@ async function anEntry(typeId: string, when = '2026-08-11T16:12:00.000Z'): Promi
 }
 
 beforeEach(async () => {
-  clearDatabaseProvider();
+  clearStrandHost();
   db = await openMemoryDatabase();
 });
 

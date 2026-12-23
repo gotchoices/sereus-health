@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Database } from '@quereus/quereus';
-import { setDatabaseProvider } from '../db/provider';
+import { setStrandHost } from '../sereus/host';
 
 /** The canonical schema every target shares (`design/specs/domain/schema.qsql`). */
 export function canonicalSchemaSql(): string {
@@ -29,14 +29,18 @@ export function canonicalSchemaSql(): string {
 }
 
 /**
- * Open a fresh database with the schema applied, and register it as the core's provider so the
+ * Open a fresh database with the schema applied, and register it as the core's strand host so the
  * query modules run against it. Returns the handle for direct setup and assertions.
+ *
+ * The host supplies ONLY `database`: there is no strand here, so no blobs, no offline queue and no
+ * durability. That is the point of those members being optional — a target without a strand is a
+ * real target, not a broken one.
  */
 export async function openMemoryDatabase(): Promise<Database> {
   const db = new Database();
   await db.exec("pragma default_vtab_module = 'memory'");
   await db.exec(canonicalSchemaSql().replace(/\bblobref\b/g, 'contentref'));
   await db.exec('apply schema main;');
-  setDatabaseProvider(async () => db);
+  setStrandHost({ database: async () => db });
   return db;
 }

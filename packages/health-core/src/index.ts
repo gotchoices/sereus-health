@@ -7,14 +7,14 @@
 export * from './util/index';
 export * from './sync/writeLane';
 export {
-  setDatabaseProvider,
-  clearDatabaseProvider,
+  setStrandHost,
+  clearStrandHost,
+  strandHost,
   getDatabase,
-  setLogActivityNotifier,
+  strandBlobs,
   noteLogActivity,
-  type DatabaseProvider,
-  type LogActivityNotifier,
-} from './db/provider';
+  type StrandHost,
+} from './sereus/host';
 export * from './db/catalog';
 export * from './db/logEntries';
 export * from './db/documents';

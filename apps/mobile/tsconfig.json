@@ -30,6 +30,9 @@
       ],
       "@quereus/quereus": [
         "node_modules/@quereus/quereus"
+      ],
+      "@serfab/cadre-core": [
+        "node_modules/@serfab/cadre-core"
       ]
     }
   },

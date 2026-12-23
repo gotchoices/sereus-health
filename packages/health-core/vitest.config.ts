@@ -13,6 +13,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@quereus/quereus': resolve(APP_MODULES, '@quereus/quereus'),
+      '@serfab/cadre-core': resolve(APP_MODULES, '@serfab/cadre-core'),
     },
   },
   test: {
