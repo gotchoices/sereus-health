@@ -31,8 +31,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { USE_OPTIMYSTIC, USE_QUEREUS } from '../db/config';
-import { createLogger } from '../util/logger';
-import { newUuid } from '../util/id';
+import { createLogger, newUuid } from '@serfab/health-core';
 import type { LogEntry as HistoryRow } from '../data/logHistory';
 import { toSaveItems, type EntryDraft } from './entryDraft';
 import { withWrite } from './writeLane';

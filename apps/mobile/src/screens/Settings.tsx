@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { spacing, typography, useTheme, useThemeContext } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
-import { track } from '../util/activity';
+import { track } from '@serfab/health-core';
 import { runQueryBenchmarks, formatBenchResults, runInsertBenchmarks, runFkBenchmarks, runRealTableBench, formatInsertBenchResults } from '../db/bench';
 
 type Tab = 'home' | 'assistant' | 'catalog' | 'settings';

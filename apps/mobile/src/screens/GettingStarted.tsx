@@ -12,8 +12,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
-import { createLogger } from '../util/logger';
-import { track } from '../util/activity';
+import { createLogger, track } from '@serfab/health-core';
 import {
   fetchCatalog,
   fetchCatalogIndex,

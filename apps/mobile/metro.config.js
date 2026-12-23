@@ -70,6 +70,7 @@ const healthConfig = {
           }
         : {}),
       // Health-local shared packages (source), in both stack modes.
+      '@serfab/health-core': path.resolve(__dirname, '../../packages/health-core'),
       '@serfab/ai-models': path.resolve(__dirname, '../../packages/ai-models'),
     },
   },

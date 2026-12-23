@@ -7,8 +7,7 @@ import Share from 'react-native-share';
 import { scaleLinear } from 'd3-scale';
 import { formatDateRange, type Graph } from '../data/graphs';
 import { getGraphSeries, type GraphSeriesData, type Series } from '../data/graphSeries';
-import { track } from '../util/activity';
-import { createLogger } from '../util/logger';
+import { createLogger, track } from '@serfab/health-core';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 

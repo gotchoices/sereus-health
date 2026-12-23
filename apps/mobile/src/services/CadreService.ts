@@ -60,7 +60,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import SCHEMA_SQL from '../../../../design/specs/domain/schema.qsql';
 import { keychainSecureStore } from './keychainSecureStore';
 import { healthStrandKey, LEGACY_PARTY_ID_KEY, PHONE_NODE_NAMES } from './cadreNames';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 
 const logger = createLogger('CadreService');
 

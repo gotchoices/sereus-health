@@ -21,7 +21,7 @@ import { toByteArray, fromByteArray } from 'react-native-quick-base64';
 import { parseBlobRef, isBlobRef } from '@serfab/cadre-core';
 import { cadreService } from '../services/CadreService';
 import { onChangeCommitted } from '../sync/pendingChanges';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 import {
   createEntryDocument,
   deleteEntryDocument,

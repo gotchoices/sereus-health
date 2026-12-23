@@ -10,7 +10,7 @@
  * reference to bytes that were never stored.
  */
 import { getDatabase } from './index';
-import { newUuid } from '../util/id';
+import { newUuid } from '@serfab/health-core';
 import { withWrite } from '../sync/writeLane';
 
 export interface EntryDocument {

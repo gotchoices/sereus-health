@@ -1,8 +1,7 @@
 import { withWrite } from '../sync/writeLane';
 import type { Database } from '@quereus/quereus';
 import { getDatabase } from './index';
-import { newUuid } from '../util/id';
-import { createLogger } from '../util/logger';
+import { createLogger, newUuid } from '@serfab/health-core';
 
 const logger = createLogger('DB Catalog');
 

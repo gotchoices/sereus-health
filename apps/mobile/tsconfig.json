@@ -4,6 +4,8 @@
     "baseUrl": ".",
     "resolveJsonModule": true,
     "paths": {
+      "@serfab/health-core": ["../../packages/health-core/src/index.ts"],
+      "@serfab/health-core/*": ["../../packages/health-core/src/*"],
       "@serfab/ai-models": ["../../packages/ai-models/index.ts"],
       "@serfab/ai-models/chat": ["../../packages/ai-models/chat.ts"],
       "ai": ["node_modules/ai"],

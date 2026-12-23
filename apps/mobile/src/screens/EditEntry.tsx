@@ -14,8 +14,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
-import { createLogger } from '../util/logger';
-import { track } from '../util/activity';
+import { createLogger, newUuid, track } from '@serfab/health-core';
 import ComboField from '../components/ComboField';
 import DocumentList from '../components/DocumentList';
 import {
@@ -32,7 +31,6 @@ import {
 } from '../data/editEntry';
 import { submitLogChange } from '../sync/pendingChanges';
 import { attachOnCommit, listDocuments, type AttachedDocument, type PickedDocument } from '../data/entryDocuments';
-import { newUuid } from '../util/id';
 
 const logger = createLogger('EditEntry');
 

@@ -9,7 +9,7 @@
  * and then call `syncReminders()` (services/reminders/notifications) to (re)schedule.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { newUuid } from '../util/id';
+import { newUuid } from '@serfab/health-core';
 
 const KEY = '@sereus/reminders:v1';
 

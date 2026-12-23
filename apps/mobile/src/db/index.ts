@@ -13,7 +13,7 @@
  */
 import type { Database } from '@quereus/quereus';
 import { USE_OPTIMYSTIC } from './config';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 import { instrumentDatabase } from './perf';
 
 const logger = createLogger('DB');

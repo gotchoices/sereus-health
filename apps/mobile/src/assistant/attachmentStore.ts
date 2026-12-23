@@ -9,7 +9,7 @@
  * conversation.
  */
 import RNFS from 'react-native-fs';
-import { newUuid } from '../util/id';
+import { newUuid } from '@serfab/health-core';
 import type { Attachment } from './attachment';
 
 export interface AttachmentRef {

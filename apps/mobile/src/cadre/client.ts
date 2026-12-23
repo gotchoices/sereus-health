@@ -10,7 +10,7 @@ import { createCadreClient, edgeNodeHost } from '@serfab/cadre-client/sereus';
 import { SecureStoreKeyStore } from '@serfab/cadre-rn/key-store';
 import { cadreService } from '../services/CadreService';
 import { keychainSecureStore } from '../services/keychainSecureStore';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 
 const logger = createLogger('CadreClient');
 

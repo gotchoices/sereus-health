@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type DependencyList } from 'react';
-import { track } from './activity';
+import { track } from '@serfab/health-core';
 
 export interface LiveResult<T> {
   data: T | undefined;

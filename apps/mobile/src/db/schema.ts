@@ -7,8 +7,7 @@
  */
 import type { Database } from '@quereus/quereus';
 import SCHEMA_SQL from '../../../../design/specs/domain/schema.qsql';
-import { createLogger } from '../util/logger';
-import { toDbDatetime } from '../util/datetime';
+import { createLogger, toDbDatetime } from '@serfab/health-core';
 
 const logger = createLogger('DB Schema');
 

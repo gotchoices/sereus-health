@@ -3,7 +3,7 @@ import { USE_QUEREUS } from '../db/config';
 import { ensureDatabaseInitialized } from '../db/init';
 import { getCategoriesForType, getItemDetail, upsertItem } from '../db/catalog';
 import { getConfigureCatalog, type CatalogType } from './configureCatalog';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 
 const logger = createLogger('EditItem:data');
 

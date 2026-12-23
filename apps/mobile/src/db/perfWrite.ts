@@ -26,7 +26,7 @@ import { PERF_ENABLED } from './perf';
 import { getDatabase } from './index';
 import { createLogEntry } from './logEntries';
 import { getPendingChanges, onChangeCommitted, onChangeFailed, subscribePendingChanges, submitLogChange } from '../sync/pendingChanges';
-import { newUuid } from '../util/id';
+import { newUuid } from '@serfab/health-core';
 
 const WRITE_LINK = 'health://perf/write';
 const SUBMIT_LINK = 'health://perf/submit';

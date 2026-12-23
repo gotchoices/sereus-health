@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { getPendingCount, subscribeActivity } from '../util/activity';
+import { getPendingCount, subscribeActivity } from '@serfab/health-core';
 import { useTheme } from '../theme/useTheme';
 
 /**

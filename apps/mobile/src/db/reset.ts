@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 import { USE_OPTIMYSTIC } from './config';
 import { closeDatabase } from './index';
 import { resetInitializationState } from './init';

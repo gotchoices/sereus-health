@@ -8,7 +8,7 @@
 import { restorePendingChanges } from '../sync/pendingChanges';
 import { getDatabase } from './index';
 import { applyProductionSeeds } from './schema';
-import { createLogger } from '../util/logger';
+import { createLogger } from '@serfab/health-core';
 
 const logger = createLogger('DB Init');
 

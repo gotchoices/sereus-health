@@ -4,8 +4,7 @@
  * This is intentionally small but makes Phase 1 testing easier by populating items.
  */
 import type { Database } from '@quereus/quereus';
-import { createLogger } from '../util/logger';
-import { newUuid } from '../util/id';
+import { createLogger, newUuid } from '@serfab/health-core';
 
 const logger = createLogger('DB Samples');
 
