@@ -322,3 +322,14 @@ These items are “engineering baseline” and may merit brief spec notes if you
 - [ ] **Saved/named graph templates**: Allow Bob to save a configured graph (selected items, date range, options) under a name and reopen or tweak it later, instead of recreating it from scratch each time.
 - [ ] **AI-assisted insights portal**: Provide an in-app "analysis" or "insights" view where an AI agent can help Bob explore his data (e.g., "what seems correlated with my headaches?") using his stored logs as context.
 - [ ] **Built-in statistical/correlation analysis**: Add native statistical tools (e.g., basic correlation, trend detection, comparisons) so Bob can go beyond raw graphs, without exporting to external tools.
+- [ ] **Whole-record backup run from a cadron**: `design/specs/domain/import-export.md` lets a
+  whole-record backup (catalog + logs + attached documents) run anywhere, and the phone advises
+  — but does not refuse — when it would have to collect documents it does not hold first. The
+  always-on cadron is the machine that already holds them, so it is the one that should produce
+  large archives. Needs code outside `apps/mobile`, which is why it is deferred; the phone-side
+  advisory and the log-history-only scope cover the gap meanwhile. See story
+  `design/stories/mobile/09-backup.md` (Alternative Path: A record too heavy to back up from the
+  phone).
+- [ ] **Backup carrying documents at all**: specified in `import-export.md` (a zip holding the
+  canonical YAML plus a content-addressed `documents/` folder) but not implemented. Backup today
+  writes catalog + logs only, so attached documents do not survive a device move.
