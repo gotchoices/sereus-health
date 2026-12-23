@@ -8,6 +8,8 @@ Show the user’s log entries over time and provide fast entry creation, editing
 
 - Header: title “History”
   - Optional search/filter toggle (see `design/specs/mobile/global/general.md` filter rules)
+  - When the filter bar is open it also offers a **with documents** toggle, so a user can find the
+    entries that carry paperwork without knowing what it is called
 - Content: scrollable list of log entries (newest first)
 - Bottom tab bar: see `design/specs/mobile/navigation.md`
 
@@ -32,8 +34,13 @@ Each entry card uses a compact 3-line layout:
 - **Line 3 (comment, optional)**:
   - single-line snippet, truncated
 
+Entries carrying documents show a small paperclip with a count at the **start of line 2**, before the
+item list. Not line 1: it already holds the type badge, the timestamp, the sync mark and the clone
+button, and a fifth element there does not fit a narrow phone.
+
 Interaction rules:
 - Clone icon has a comfortable touch target (don’t require pixel-perfect taps).
+- The paperclip is an indicator, not a button: opening a document happens on the entry, not here.
 
 ## Empty state (required)
 
