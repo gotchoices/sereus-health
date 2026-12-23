@@ -108,7 +108,7 @@ Optional numeric values recorded for a specific Item’s QuantifierDefinition in
 ## Import/export implications (high-level)
 
 - Logs are exportable as **CSV** for external analysis/sharing (see `import-export.md`).
-- Canonical import/export of logs uses the app’s canonical YAML/JSON structures (see `import-export.md`).
+- Canonical import/export of logs uses the app’s canonical YAML structures (see `import-export.md`).
 
 ## Deletion / integrity (high-level)
 

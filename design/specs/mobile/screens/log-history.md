@@ -49,7 +49,7 @@ When there are no log entries:
 - Expose **Export logs** from LogHistory.
   - Export supports **filtered subset** (if a filter is active) and **all entries**.
   - Export format: **CSV** per `design/specs/domain/import-export.md`.
-- If we expose **Import logs** from LogHistory, it must accept only **canonical YAML/JSON** (no direct CSV import), with preview-before-commit per `design/specs/domain/import-export.md`.
+- If we expose **Import logs** from LogHistory, it must accept only the **canonical format** (YAML; no direct CSV import), with preview-before-commit per `design/specs/domain/import-export.md`.
 
 ## Navigation (summary)
 

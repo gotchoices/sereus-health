@@ -67,7 +67,7 @@ storage and re-schedules the notifications.
 
 ## Planned (NOT yet available — do not attempt or promise these)
 
-- `import.canonical` — import canonical YAML/JSON from an attachment/paste → plan.
+- `import.canonical` — import the canonical YAML format from an attachment/paste → plan.
 - `export.logs.csv` / `export.catalog` / `export.backup` — export data as files.
 
 Until these exist: for an import, read the attached content yourself

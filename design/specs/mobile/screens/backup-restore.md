@@ -2,29 +2,53 @@
 
 ## Purpose
 
-Allow the user to export a full backup of their data, clear local data, and import a backup later (e.g., when switching phones).
+Allow the user to export a backup of their data — their whole record, or just their log history —
+clear local data, and import a backup later (e.g., when switching phones).
 
 ## Layout
 
 - Header: title “Backup & Import”
 - Primary actions:
-  - **Export backup**
+  - **Export backup** — asks for a **scope** first (see below)
   - **Import backup**
 - Danger zone:
   - **Clear local data** (destructive)
 
 ## Export backup
 
-- Exports a full backup file as defined in `design/specs/domain/import-export.md`.
-- Export format: canonical **YAML or JSON**.
-- After export:
-  - Save to user-accessible storage (Downloads on Android, Documents on iOS).
-  - Then offer the system share sheet.
-  - Show confirmation with file location.
+The user chooses a **scope**, never a file format (`design/specs/domain/import-export.md`):
+
+- **Whole record** — catalog, log history, settings and the documents attached to entries.
+- **Log history only** — catalog and entries, no documents. Always quick; nothing to collect.
+
+Present these as a plain choice with one line each on what they hold and what they cost, not as a
+default plus an advanced option.
+
+### Whole record: advise, never refuse
+
+If documents would have to be collected before the archive can be written, say so **before starting**:
+how many, how much data, and that a cadron that already holds them does the same job faster. Then offer
+three ways forward — **proceed**, **log history only**, **cancel**. A whole-record backup is never
+refused on this device.
+
+While it runs, show progress through the documents and allow cancelling. **A cancelled or failed
+backup leaves no file**, not a partial one.
+
+### After export
+
+- Save to user-accessible storage (Downloads on Android, Documents on iOS).
+- Then offer the system share sheet — **skipped**, not offered-and-failed, when the file is too large
+  for it to carry. Saving is never skipped.
+- Show confirmation with file location **and the file's size**.
+- The file is YAML, or a `.zip` when a whole-record backup carries documents. The extension follows
+  from what is in it; the user is not asked.
 
 ## Import backup
 
-- User selects a canonical backup file (YAML/JSON) and imports what is present, per `design/specs/domain/import-export.md`.
+- One **Import backup** action and one file picker. It accepts `.yaml`, `.yml`, `.json` and `.zip`, and
+  **works out what it was given from the file's contents, not its extension** — never ask the user
+  which kind of backup they have (`design/specs/domain/import-export.md`).
+- Imports what is present, per the same spec.
 - Import must be **idempotent** (re-import does not duplicate).
 - Preview-before-commit is required:
   - Show a scrollable list of records to be imported
@@ -35,6 +59,14 @@ Allow the user to export a full backup of their data, clear local data, and impo
 
 - **Merge (default)**: idempotent import into existing local data.
 - **Replace (optional)**: clear local data first, then import.
+
+Merge never removes a document: one in the backup that this device lacks is added, one this device has
+that the backup does not name is kept. Restoring a **log-history** backup does not strip documents from
+the entries it updates — a backup that omits documents is not a claim that there are none.
+
+The preview states the backup's scope, so the user can see before committing whether documents are
+coming back. If an archive is missing bytes its own manifest names, say which documents are affected;
+everything else still restores.
 
 ## Clear local data (destructive)
 
@@ -51,7 +83,11 @@ Allow the user to export a full backup of their data, clear local data, and impo
 ## Status & guardrails (recommended)
 
 - Display basic status:
-  - **Last backup**: timestamp (or “Never”)
+  - **Last backup**: timestamp, and its **scope** (or “Never”)
   - **Modified since last backup**: yes/no
+
+A log-history backup does not count as a whole-record one for the purpose of the “export first”
+encouragement before **Clear local data**: clearing removes documents that a log-history backup never
+held.
 
 

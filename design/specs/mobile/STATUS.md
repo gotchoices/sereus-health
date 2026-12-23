@@ -45,7 +45,7 @@ This checklist tracks spec review work for the **mobile** target. Treat it as th
 - [x] **Security/privacy**: define where AI API keys are stored (device keychain/secure store), redaction rules, and user consent when uploading files/images.
   - [x] API key storage location: stored in device secure storage (Keychain/Keystore) — see `design/specs/mobile/screens/api-keys.md` and `design/specs/mobile/global/assistant/vercel-ai-sdk.md`.
 - [ ] **Offline behavior**: assistant unavailable offline; ensure canonical import still works offline.
-- [ ] **Test matrix**: empty DB flows, import idempotency, clear+import replace, assistant preview/approval, export CSV readability, export YAML/JSON re-import.
+- [ ] **Test matrix**: empty DB flows, import idempotency, clear+import replace, assistant preview/approval, export CSV readability, export YAML re-import, whole-record archive round-trip (including onto a device with nothing else reachable), log-history restore leaving documents intact, and an interrupted backup leaving no file.
 
 ## Sereus / Optimystic Integration
 
