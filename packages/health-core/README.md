@@ -22,10 +22,22 @@ Anything that needs a platform: screens and components, file pickers, share shee
 the phone node's wiring. Where the core genuinely needs one of those, it takes a **port** — a small
 interface the app implements — rather than importing the platform itself.
 
+## Two tsconfigs, on purpose
+
+`tsconfig.json` is the shipped core: `lib: ES2021`, `types: []`, and `src/testing` plus every
+`*.test.ts` excluded. `tsconfig.test.json` extends it and turns Node back on for those files alone.
+So `node:fs` is available to the test harness and a type error anywhere else — which is the
+distinction that matters, since the harness must never reach a phone bundle. `npm run typecheck`
+runs both.
+
 ## Tests
 
 ```
-cd packages/health-core && npx vitest run
+cd packages/health-core && npm test
 ```
+
+`src/testing/memoryDatabase.ts` opens an in-memory Quereus carrying the canonical schema from
+`design/specs/domain/schema.qsql`, so query modules can be exercised for real. It is NOT the strand:
+no Optimystic, no cohort, no blobs, so it tests what the SQL does and not what replication does.
 
 These are the tests that could not exist while this code lived inside the React Native app.
