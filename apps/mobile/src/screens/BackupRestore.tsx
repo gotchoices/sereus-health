@@ -12,6 +12,8 @@ import { requestBackupStoragePermission } from '../util/storagePermission';
 import { createLogger, track } from '@serfab/health-core';
 import { exportBackup, importBackup, type BackupData, type ImportPreview, type ImportProgress } from '../data/backup';
 import { needsArchive, writeArchiveFile } from '../data/backupArchive';
+import { looksLikeArchive, openArchiveFile } from '../data/backupArchiveRead';
+import { restoreArchiveDocuments, type OpenedArchive, type ReadAt } from '@serfab/health-core';
 import { planDocumentCollection, type BackupScope } from '@serfab/health-core';
 
 const logger = createLogger('BackupRestore');
@@ -26,6 +28,8 @@ export default function BackupRestore(props: BackupRestoreProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
+  /** The opened archive a whole-record import is restoring from, if the picked file was one. */
+  const [pendingArchive, setPendingArchive] = useState<{ archive: OpenedArchive; read: ReadAt } | null>(null);
 
   /**
    * Ask what the backup should cover, and — for the whole record — what collecting it will cost.
@@ -166,7 +170,7 @@ export default function BackupRestore(props: BackupRestoreProps) {
       // @react-native-documents/picker v12 API: pick() returns NonEmptyArray<DocumentPickerResponse>
       // Filter for text files (YAML) to make it easier to find backups
       const result = await pick({
-        type: [types.plainText, 'text/yaml', 'application/x-yaml', types.allFiles],
+        type: [types.plainText, 'text/yaml', 'application/x-yaml', types.zip, types.allFiles],
         mode: 'import', // Import mode (default) - file is copied to app cache
       });
 
@@ -176,9 +180,20 @@ export default function BackupRestore(props: BackupRestoreProps) {
         throw new Error('File path not available');
       }
 
-      // Read file content
-      // In 'import' mode, the file is already copied to app cache, uri points to it
-      const fileContent = await RNFS.readFile(file.uri, 'utf8');
+      // A whole-record backup is a zip holding the canonical file plus the documents; everything
+      // else is the canonical file on its own. The container is detected from the file, not
+      // declared by the user (`domain/import-export.md`), so this branches on the name only as a
+      // first guess and lets the core refuse anything that is not what it looks like.
+      let fileContent: string;
+      let archive: { archive: OpenedArchive; read: ReadAt } | null = null;
+      if (looksLikeArchive(file.name ?? file.uri)) {
+        archive = await openArchiveFile(file.uri);
+        fileContent = archive.archive.manifest;
+      } else {
+        // In 'import' mode the file is already copied to app cache, so uri points at it.
+        fileContent = await RNFS.readFile(file.uri, 'utf8');
+      }
+      setPendingArchive(archive);
 
       // Parse YAML
       let backupData: BackupData;
@@ -271,9 +286,22 @@ export default function BackupRestore(props: BackupRestoreProps) {
       const totalAdd = result.catalogItemsAdd + result.bundlesAdd + result.logsAdd;
       const totalUpdate = result.catalogItemsUpdate + result.bundlesUpdate + result.logsUpdate;
 
+      // Documents last, and only from an archive: their rows reference the entries the import has
+      // just made or matched, so they cannot be written before those exist.
+      let documents = '';
+      if (pendingArchive) {
+        const restored = await track(
+          restoreArchiveDocuments(pendingArchive.archive, backupData, pendingArchive.read),
+        );
+        documents = `\nDocuments: ${restored.added} added`
+          + (restored.skipped ? `, ${restored.skipped} already here` : '');
+        // A document the backup names but the archive does not hold is reported, never swallowed.
+        if (restored.errors.length) documents += `\n\n${restored.errors.join('\n')}`;
+      }
+
       Alert.alert(
         'Import Complete',
-        `Added: ${totalAdd}\nUpdated: ${totalUpdate}\n\n${result.warnings.join('\n')}`
+        `Added: ${totalAdd}\nUpdated: ${totalUpdate}${documents}\n\n${result.warnings.join('\n')}`
       );
     } catch (err) {
       logger.error('Import failed:', err);
@@ -281,6 +309,7 @@ export default function BackupRestore(props: BackupRestoreProps) {
     } finally {
       setIsImporting(false);
       setImportProgress(null);
+      setPendingArchive(null);
     }
   };
 

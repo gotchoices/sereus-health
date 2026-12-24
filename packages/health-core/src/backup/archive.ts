@@ -6,7 +6,10 @@
  * "somewhere" means. Serialising the backup to YAML is also the target's — health's app already
  * has `js-yaml`, a CLI may want JSON, and the core has no opinion worth a dependency.
  */
-import { strandBlobs } from '../sereus/host';
+import { getDatabase, strandBlobs } from '../sereus/host';
+import { fromDbDatetime } from '../util/datetime';
+import { createEntryDocumentTx } from '../db/documents';
+import { readZipEntry, readZipEntryText, readZipIndex, type ReadAt, type ZipIndexEntry } from './unzip';
 import { utf8, writeZip, type ZipEntry } from './zip';
 import type { BackupData } from './index';
 
@@ -77,4 +80,132 @@ export async function* writeWholeRecordArchive(
  */
 export function needsArchive(backup: BackupData): boolean {
   return (backup.documents?.length ?? 0) > 0;
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reading one back
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** An archive opened for reading: its manifest, and a way to reach each document's bytes. */
+export interface OpenedArchive {
+  /** The canonical file's text, for the target to parse with its own YAML. */
+  manifest: string;
+  /** Archive entry name -> its index entry. Documents only; the manifest is not in here. */
+  documents: Map<string, ZipIndexEntry>;
+}
+
+export class ArchiveMissingManifestError extends Error {
+  constructor() {
+    super(`This archive has no ${MANIFEST_ENTRY}, so it is not a Sereus Health backup.`);
+    this.name = 'ArchiveMissingManifestError';
+  }
+}
+
+/**
+ * Open an archive: read its index and its manifest.
+ *
+ * The documents are NOT read here — only located. A backup carrying hundreds of megabytes is
+ * restored one document at a time, and the preview the user confirms is built from the manifest
+ * alone, before any bytes move.
+ */
+export async function openArchive(read: ReadAt, fileSize: number): Promise<OpenedArchive> {
+  const index = await readZipIndex(read, fileSize);
+  const manifestEntry = index.find((e) => e.name === MANIFEST_ENTRY);
+  if (!manifestEntry) throw new ArchiveMissingManifestError();
+  const documents = new Map<string, ZipIndexEntry>();
+  for (const entry of index) if (entry.name !== MANIFEST_ENTRY) documents.set(entry.name, entry);
+  return { manifest: await readZipEntryText(read, manifestEntry), documents };
+}
+
+export interface DocumentRestoreResult {
+  added: number;
+  skipped: number;
+  errors: string[];
+}
+
+/**
+ * Put each document's bytes back and write the rows that reference them.
+ *
+ * Order matters and is the same as a fresh attach: the bytes go in first, then the row naming
+ * them, so no reader ever sees a reference to bytes that were never stored.
+ *
+ * **Idempotent for free.** The archive entry is a content address, so a document already present
+ * produces the same reference when put again, and a row already pointing at it is left alone. That
+ * is the whole reason for naming entries by their contents rather than by display name.
+ *
+ * A document the archive names but does not contain is an ERROR, not a silent skip: a backup with
+ * a hole in it must announce itself.
+ */
+export async function restoreArchiveDocuments(
+  archive: OpenedArchive,
+  backup: BackupData,
+  read: ReadAt,
+): Promise<DocumentRestoreResult> {
+  const result: DocumentRestoreResult = { added: 0, skipped: 0, errors: [] };
+  const metadata = new Map((backup.documents ?? []).map((d) => [d.entry, d]));
+  if (!metadata.size) return result;
+
+  const blobs = strandBlobs();
+  if (!blobs) {
+    result.errors.push('The record is not open, so documents could not be restored.');
+    return result;
+  }
+  const db = await getDatabase();
+
+  /**
+   * Entry ids by the backup's own identity for a log: its instant and its type.
+   *
+   * Built once rather than queried per log, and keyed the way `import-export.md` keys an entry so
+   * documents land on the rows the import just made or matched. Where two entries share an instant
+   * and a type, both get the documents the backup gave that key — which is the same answer the
+   * import itself gives when it cannot tell them apart.
+   */
+  const entryIdsByKey = new Map<string, string[]>();
+  for await (const r of db.eval(
+    `SELECT e.id AS id, e.timestamp AS ts, t.name AS typeName
+     FROM log_entries e JOIN types t ON t.id = e.type_id`,
+  )) {
+    const key = `${fromDbDatetime(r.ts as string)}\u0000${r.typeName as string}`;
+    const list = entryIdsByKey.get(key) ?? [];
+    list.push(r.id as string);
+    entryIdsByKey.set(key, list);
+  }
+
+  // Put each distinct document once, whatever number of entries name it.
+  const refByArchiveEntry = new Map<string, string>();
+  for (const [name, doc] of metadata) {
+    const located = archive.documents.get(name);
+    if (!located) {
+      result.errors.push(`"${doc.name}" is named by this backup but missing from the archive.`);
+      continue;
+    }
+    try {
+      const put = await blobs.put(readZipEntry(read, located));
+      refByArchiveEntry.set(name, put.ref);
+    } catch (err) {
+      result.errors.push(`"${doc.name}" could not be stored: ${String(err)}`);
+    }
+  }
+
+  for (const log of backup.logs) {
+    const entryIds = entryIdsByKey.get(`${log.timestampUtc}\u0000${log.typeName}`) ?? [];
+    for (const entryId of entryIds) {
+    for (const name of log.documents ?? []) {
+      const ref = refByArchiveEntry.get(name);
+      const doc = metadata.get(name);
+      if (!ref || !doc) continue;
+      const existing = await db.get(
+        'SELECT id FROM log_entry_documents WHERE entry_id = ? AND content = ?',
+        [entryId, ref],
+      );
+      if (existing) { result.skipped += 1; continue; }
+      await createEntryDocumentTx({
+        entryId, name: doc.name, mediaType: doc.mediaType, size: doc.size, content: ref,
+      });
+      result.added += 1;
+    }
+    }
+  }
+  return result;
 }
