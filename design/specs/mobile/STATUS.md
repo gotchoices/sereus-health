@@ -92,6 +92,57 @@ the uniqueness, the file carries the name. Verified: the share sheet says `lab-r
 - **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
   catalog + logs only, so a whole-record backup does not yet carry documents.
 
+### Platform-agnostic core: the data layer restructured (2026-12-23)
+
+`packages/health-core` now holds the query layer, the strand seam, the app model and the backup
+domain module. The app keeps screens, components, pickers, the phone node and the platform I/O.
+
+**One interface, two implementations, chosen once.** Every `if (!USE_QUEREUS) { …mock… }` is gone
+from `data/` — 51 of them. `LogHistoryModel`, `CatalogModel`, `EntryEditorModel` and `GraphsModel`
+each have a live implementation over the queries and a mock one over the design fixtures, with
+`setHealthModel(…)` called once in `db/index.ts`. The shape is taleus's
+(`packages/taleus-model`): "choosing an implementation is configuration, made once, outside every
+screen".
+
+**Contract tests are the point.** One suite per area runs against both implementations, with the
+live side seeded from the very fixtures the mock answers from. They immediately pinned a divergence
+that had been invisible for as long as it existed: the old mock's `getLogHistoryEntry` returned
+null unconditionally while `getLogHistory` listed the same entry. Nothing could have caught it,
+because there was no second implementation to compare against.
+
+**One port, not N.** `StrandHost` replaced three informal seams (`setDatabaseProvider`, a direct
+`cadreService.blobs()` import, and a hand-written `CadreLike` type in `pendingChanges`). Only
+`database` is required; `ready`, `withBulkWrite`, `blobs`, `offlineQueue`, `commitDurability` and
+the listeners are optional, because a target without a strand is a real target and not a broken
+one — which matters more for health than for chat or taleus, health being designed to run alone.
+
+**What moving the code turned up:**
+
+- **Three `__DEV__` references** in `catalog`, `editItem` and `backup` — a React Native global that
+  would have thrown the moment any of them ran under Node or in a browser. The core's `types: []`
+  refused all three.
+- **`CLEAR_ORDER` never gained `log_entry_documents`** when that table landed, so Replace-mode
+  restore would have failed on the entries delete (the foreign keys are RESTRICT). My own omission
+  from the documents work.
+- **Four dead exports** in `data/editEntry.ts` — `createLogEntry`, `updateLogEntry`,
+  `deleteLogEntry`, `getEditEntryStats` — with no callers anywhere. Deleted rather than carried.
+- **Catalog's `+` is a stub** ("This will be generated in a later slice"), so a catalog cannot be
+  created by hand on a device; import is the only route.
+
+**67 core tests** run in Node in a couple of seconds, against the 150 lines of app tests that
+existed before any of this. `test/stack/bench.mjs`'s 24 copy-pasted queries can now be replaced by
+importing the real ones — not yet done.
+
+**Verified end to end on the S7 (`478db6f0`), fresh store:** boot clean, History reading through
+`LogHistoryModel`, catalog import and entry creation writing through the core, the document-counts
+query returning cleanly, and a backup exported through the moved domain module with its catalog,
+its log entry and `eventUtcOffsetMinutes: -420` all intact.
+
+Unrelated to the refactor: backup export needs `WRITE_EXTERNAL_STORAGE`, which Android 8 does not
+grant automatically and the app does not request. It fails with `EACCES` and a dialog naming the
+path. `adb shell pm grant org.sereus.health android.permission.WRITE_EXTERNAL_STORAGE` for testing;
+the app should request it.
+
 ### Core refactor verified on the S7, fresh store (2026-12-23)
 
 After clearing the S7's data (permission given), the refactored core was exercised end to end on
