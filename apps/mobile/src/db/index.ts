@@ -12,8 +12,10 @@
  * its own dependencies.
  */
 import type { Database } from '@quereus/quereus';
-import { USE_OPTIMYSTIC } from './config';
+import { USE_OPTIMYSTIC, USE_QUEREUS } from './config';
 import { createLogger, setStrandHost } from '@serfab/health-core';
+import { createLiveModel, createMockModel, setHealthModel } from '@serfab/health-core/model';
+import { getVariant } from '../mock/useVariant';
 import { instrumentDatabase } from './perf';
 import { noteLogActivity } from '../services/reminders/notifications';
 
@@ -44,6 +46,15 @@ setStrandHost({
   onOfflineStatus: (handler) => cadreServiceLazy().onOfflineStatus(handler),
   noteLogActivity: () => { noteLogActivity().catch(() => {}); },
 });
+
+/**
+ * Which model this target reads: the database, or the design fixtures.
+ *
+ * Made ONCE, here, rather than branched on inside every data function — which is what
+ * `if (!USE_QUEREUS)` used to be, 51 times over. The variant is passed as a function because a
+ * deep link can change it while the app runs (`?variant=empty`).
+ */
+setHealthModel(USE_QUEREUS ? createLiveModel() : createMockModel(getVariant));
 
 /**
  * `CadreService`, required late.

@@ -31,6 +31,16 @@ export interface StrandHost {
   database(): Promise<Database>;
 
   /**
+   * Make the database usable before the first query: open it, apply the schema, seed it.
+   *
+   * The target owns this because only it knows what opening means — founding a strand on a phone,
+   * opening a file store under Node, nothing at all for an in-memory test whose database was ready
+   * before it was handed over. Awaited by every model read, and expected to be cheap after the
+   * first call.
+   */
+  ready?(): Promise<void>;
+
+  /**
    * This strand's large values — what a `blobref` column references. Undefined before the strand
    * opens and while it hibernates, so a caller checks rather than holding one.
    */
@@ -102,6 +112,11 @@ export async function getDatabase(): Promise<Database> {
     );
   }
   return host.database();
+}
+
+/** Make the database usable, if the target has anything to do. Safe to call on every read. */
+export async function ready(): Promise<void> {
+  await host?.ready?.();
 }
 
 /** This strand's large values, or undefined when there is no strand or it is not open. */

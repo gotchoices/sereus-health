@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./util": "./src/util/index.ts",
-    "./testing": "./src/testing/memoryDatabase.ts"
+    "./testing": "./src/testing/memoryDatabase.ts",
+    "./model": "./src/model/index.ts"
   },
   "sideEffects": false,
   "scripts": {
