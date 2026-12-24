@@ -92,6 +92,31 @@ the uniqueness, the file carries the name. Verified: the share sheet says `lab-r
 - **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
   catalog + logs only, so a whole-record backup does not yet carry documents.
 
+### Storage permission, and what is left of the refactor (2026-12-23)
+
+**Backup export now asks.** It wrote to Downloads without ever requesting
+`WRITE_EXTERNAL_STORAGE`, so on Android 8 it failed with a raw `EACCES` naming a path.
+`src/util/storagePermission.ts` asks first, and only where the question applies (API 28 and
+below; from Android 10 scoped storage ignores the permission and the app must not ask about
+something that is no longer the user's decision). The permission is declared explicitly in the
+manifest with `maxSdkVersion="28"` rather than inherited from a dependency's merged manifest.
+
+Verified on the S7: with both storage permissions revoked, export shows the system prompt
+("Allow Sereus Health to access photos, media, and files?"), and Allow completes the export.
+Note for testing: `READ_` and `WRITE_EXTERNAL_STORAGE` are one permission GROUP on Android 8, so
+revoking only WRITE leaves the check passing. Revoke both to see the prompt.
+
+**`test/stack` still duplicates the app's queries** — 24 shapes copy-pasted from `src/db` and
+labelled by screen, with nothing checking they still match. The core now makes it fixable and it
+is not yet fixed. One finding that changes the cost: **Node 24 strips TypeScript natively**, so a
+plain `.mjs` harness can import the core's source — except that the core uses extensionless
+relative imports, which Node's ESM resolver refuses. `tsx` resolves those. So this needs a runner
+flag, not a build step, which is cheaper than the earlier note in this file implied.
+
+**Still in the app and still wanting a key-value port** (eight AsyncStorage calls between them):
+`sync/pendingChanges` (451 lines), `data/reminders`, `catalogImport`, `graphs`,
+`assistantSettings`, `db/reset`. Chat's `DurableSlot` is the shape.
+
 ### Platform-agnostic core: the data layer restructured (2026-12-23)
 
 `packages/health-core` now holds the query layer, the strand seam, the app model and the backup
