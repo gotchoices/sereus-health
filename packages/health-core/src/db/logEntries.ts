@@ -2,6 +2,7 @@ import { getDatabase } from '../sereus/host';
 import { captureUtcOffsetMinutes, fromDbDatetime, newUuid, toDbDatetime } from '../util/index';
 import { noteLogActivity } from '../sereus/host';
 import { withWrite } from '../sync/writeLane';
+import { HISTORY_ENTRIES, historyItems } from './queries';
 
 export interface LogEntry {
   id: string;
@@ -314,15 +315,7 @@ async function hydrateEntries(
 
   const itemByKey = new Map<string, LogEntryItem>(); // `${entryId}\0${itemId}` -> item
   for await (const ir of db.eval(
-    `SELECT lei.entry_id AS entryId, i.id AS itemId, i.name AS name,
-            c.id AS categoryId, c.name AS categoryName,
-            lei.source_bundle_id AS sourceBundleId, b.name AS sourceBundleName
-     FROM log_entry_items lei
-     JOIN items i ON i.id = lei.item_id
-     JOIN categories c ON c.id = i.category_id
-     LEFT JOIN bundles b ON b.id = lei.source_bundle_id
-     ${scoped ? `WHERE lei.entry_id IN (${ph})` : ''}
-     ORDER BY i.name ASC`,
+    historyItems(scoped ? `WHERE lei.entry_id IN (${ph})` : ''),
     params,
   )) {
     const entry = byId.get(ir.entryId as string);
@@ -367,12 +360,7 @@ export async function getAllLogEntries(): Promise<LogEntry[]> {
   const db = await getDatabase();
   const out: LogEntry[] = [];
   const byId = new Map<string, LogEntry>();
-  for await (const er of db.eval(`
-    SELECT e.id, e.timestamp, e.type_id AS typeId, t.name AS typeName, e.comment,
-           e.event_utc_offset_minutes AS eventUtcOffsetMinutes
-    FROM log_entries e JOIN types t ON t.id = e.type_id
-    ORDER BY e.timestamp DESC
-  `)) {
+  for await (const er of db.eval(HISTORY_ENTRIES)) {
     const entry = mkEntry(er);
     out.push(entry);
     byId.set(entry.id, entry);

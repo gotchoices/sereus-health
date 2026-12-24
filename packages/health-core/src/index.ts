@@ -27,5 +27,6 @@ export * from './db/logEntries';
 export * from './db/documents';
 export * from './db/stats';
 export * from './db/clear';
+export * from './db/queries';
 export * from './db/graphSeries';
 export * from './backup/index';

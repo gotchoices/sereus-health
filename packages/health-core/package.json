@@ -2,6 +2,7 @@
   "name": "@serfab/health-core",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Sereus Health's platform-agnostic core: the data model, the database layer and the logic every target shares. No React, no React Native, no DOM \u2014 so it runs under Node and can be tested there.",
   "main": "src/index.ts",
   "react-native": "src/index.ts",

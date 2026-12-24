@@ -1,4 +1,11 @@
 import { getDatabase } from '../sereus/host';
+import {
+  BUNDLES_FOR_TYPE,
+  BUNDLE_USAGE_FOR_TYPE,
+  ITEMS_FOR_TYPE,
+  ITEM_USAGE_FOR_TYPE,
+  TYPES_WITH_USAGE,
+} from './queries';
 
 export interface TypeStat {
   id: string;
@@ -9,16 +16,7 @@ export interface TypeStat {
 export async function getTypeStats(): Promise<TypeStat[]> {
   const db = await getDatabase();
   const rows: any[] = [];
-  for await (const r of db.eval(`
-    SELECT
-      t.id,
-      t.name,
-      count(e.id) as usageCount
-    FROM types t
-    LEFT JOIN log_entries e ON e.type_id = t.id
-    GROUP BY t.id, t.name
-    ORDER BY usageCount DESC, t.name ASC
-  `)) {
+  for await (const r of db.eval(TYPES_WITH_USAGE)) {
     rows.push(r);
   }
   return rows.map((r) => ({ id: r.id as string, name: r.name as string, usageCount: (r.usageCount as number) || 0 }));
@@ -49,33 +47,17 @@ export async function getItemsForType(typeId: string): Promise<TypeItemRow[]> {
   const db = await getDatabase();
 
   const itemRows: any[] = [];
-  for await (const r of db.eval(`
-    SELECT i.id AS itemId, i.name AS itemName, c.id AS categoryId, c.name AS categoryName
-    FROM items i JOIN categories c ON c.id = i.category_id
-    WHERE c.type_id = ?
-  `, [typeId])) {
+  for await (const r of db.eval(ITEMS_FOR_TYPE, [typeId])) {
     itemRows.push(r);
   }
-  const itemUsage = await countMap(db, `
-    SELECT lei.item_id AS id, count(*) AS n
-    FROM log_entry_items lei JOIN items i ON i.id = lei.item_id JOIN categories c ON c.id = i.category_id
-    WHERE c.type_id = ?
-    GROUP BY lei.item_id
-  `, [typeId]);
+  const itemUsage = await countMap(db, ITEM_USAGE_FOR_TYPE, [typeId]);
 
   // Bundles (flat) + usage per bundle across all entries.
   const bundleRows: any[] = [];
-  for await (const r of db.eval(`
-    SELECT b.id AS bundleId, b.name AS bundleName FROM bundles b WHERE b.type_id = ?
-  `, [typeId])) {
+  for await (const r of db.eval(BUNDLES_FOR_TYPE, [typeId])) {
     bundleRows.push(r);
   }
-  const bundleUsage = await countMap(db, `
-    SELECT lei.source_bundle_id AS id, count(*) AS n
-    FROM log_entry_items lei JOIN bundles b ON b.id = lei.source_bundle_id
-    WHERE b.type_id = ?
-    GROUP BY lei.source_bundle_id
-  `, [typeId]);
+  const bundleUsage = await countMap(db, BUNDLE_USAGE_FOR_TYPE, [typeId]);
 
   const combined: TypeItemRow[] = [
     ...itemRows.map((r) => ({

@@ -6,6 +6,12 @@ health's app code (which is React Native); it runs a phone-like `CadreNode` with
 schema (`design/specs/domain/schema.qsql`), health's save transaction and health's slowest queries,
 against real `cadre-cli` nodes on this machine.
 
+Since 2026-12-23 the queries it times are **imported from the app's own code**
+(`packages/health-core/src/db/queries.ts`), not transcribed. They used to be copied by hand and
+labelled "verbatim from src/db", with nothing checking they still were -- a benchmark timing a
+query the app had stopped running reports a number for something nobody does. The `REWRITE`
+entries are not app code: they are alternative shapes being compared, which is the point.
+
 Use it to find causes and compare stack versions. Absolute numbers differ from a phone (Node on a Mac
 is roughly 30× faster than Hermes on a Galaxy S7 for this work); confirm phone behavior on a device.
 

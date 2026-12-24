@@ -18,6 +18,8 @@ import { join } from 'node:path';
 import net from 'node:net';
 import { memoryNodeStorage } from '@optimystic/db-p2p';
 import { FileKVStore } from '@optimystic/db-p2p-storage-fs';
+// Health's own query text, from the app's code (see QUERIES below).
+import * as CORE from '../../packages/health-core/src/db/queries.ts';
 import { generateKeyPair } from '@libp2p/crypto/keys';
 import { webSockets } from '@libp2p/websockets';
 
@@ -62,16 +64,23 @@ function synthetic() {
 }
 const backup = process.env.SYNTH ? synthetic() : yaml.load(readFileSync(BACKUP, 'utf8'));
 
-// ---- the queries health runs on its slow screens (verbatim from src/db) ----------------
+// ---- the queries health runs on its slow screens ----------------------------------------
+// Imported from the app's own code, not copied.  These used to be transcribed by hand and
+// labelled "verbatim from src/db", with nothing checking they still were -- a benchmark timing a
+// query the app had stopped running reports a number for something nobody does.  They now live in
+// `packages/health-core/src/db/queries.ts`, which both the app and this file import.
+//
+// The REWRITE entries are NOT app code: they are alternative shapes being compared against the
+// real ones, which is the point of the benchmark, so they stay written out here.
 const QUERIES = {
-  'types usage (EditEntry)': [`SELECT t.id, t.name, count(e.id) as usageCount FROM types t LEFT JOIN log_entries e ON e.type_id = t.id GROUP BY t.id, t.name ORDER BY usageCount DESC, t.name ASC`, () => []],
-  'items for type (EditEntry)': [`SELECT i.id AS itemId, i.name AS itemName, c.id AS categoryId, c.name AS categoryName FROM items i JOIN categories c ON c.id = i.category_id WHERE c.type_id = ?`, (ids) => [ids.activity]],
-  'item usage counts (EditEntry)': [`SELECT lei.item_id AS id, count(*) AS n FROM log_entry_items lei JOIN items i ON i.id = lei.item_id JOIN categories c ON c.id = i.category_id WHERE c.type_id = ? GROUP BY lei.item_id`, (ids) => [ids.activity]],
-  'bundle usage counts (EditEntry)': [`SELECT lei.source_bundle_id AS id, count(*) AS n FROM log_entry_items lei JOIN bundles b ON b.id = lei.source_bundle_id WHERE b.type_id = ? GROUP BY lei.source_bundle_id`, (ids) => [ids.activity]],
+  'types usage (EditEntry)': [CORE.TYPES_WITH_USAGE, () => []],
+  'items for type (EditEntry)': [CORE.ITEMS_FOR_TYPE, (ids) => [ids.activity]],
+  'item usage counts (EditEntry)': [CORE.ITEM_USAGE_FOR_TYPE, (ids) => [ids.activity]],
+  'bundle usage counts (EditEntry)': [CORE.BUNDLE_USAGE_FOR_TYPE, (ids) => [ids.activity]],
   'category item counts (Catalog)': [`SELECT i.category_id AS id, count(*) AS n FROM items i JOIN categories c ON c.id = i.category_id WHERE c.type_id = ? GROUP BY i.category_id`, (ids) => [ids.activity]],
-  'history entries (History)': [`SELECT e.id, e.timestamp, e.type_id AS typeId, t.name AS typeName, e.comment, e.event_utc_offset_minutes AS eventUtcOffsetMinutes FROM log_entries e JOIN types t ON t.id = e.type_id ORDER BY e.timestamp DESC`, () => []],
-  'history items (History)': [`SELECT lei.entry_id AS entryId, i.id AS itemId, i.name AS name, c.id AS categoryId, c.name AS categoryName, lei.source_bundle_id AS sourceBundleId, b.name AS sourceBundleName FROM log_entry_items lei JOIN items i ON i.id = lei.item_id JOIN categories c ON c.id = i.category_id LEFT JOIN bundles b ON b.id = lei.source_bundle_id ORDER BY i.name ASC`, () => []],
-  'history page items (History)': [`SELECT lei.entry_id AS entryId, i.id AS itemId, i.name AS name, c.id AS categoryId, c.name AS categoryName, lei.source_bundle_id AS sourceBundleId, b.name AS sourceBundleName FROM log_entry_items lei JOIN items i ON i.id = lei.item_id JOIN categories c ON c.id = i.category_id LEFT JOIN bundles b ON b.id = lei.source_bundle_id WHERE lei.entry_id IN (${Array(31).fill('?').join(',')}) ORDER BY i.name ASC`, (ids) => ids.page],
+  'history entries (History)': [CORE.HISTORY_ENTRIES, () => []],
+  'history items (History)': [CORE.historyItems(''), () => []],
+  'history page items (History)': [CORE.historyItems(`WHERE lei.entry_id IN (${Array(31).fill('?').join(',')})`), (ids) => ids.page],
   'count log_entry_items': [`SELECT count(*) AS n FROM log_entry_items`, () => []],
   // Rewrites: one table each, no join, so no per-row lookups (filter by type in JS).
   'REWRITE item usage counts': [`SELECT item_id AS id, count(*) AS n FROM log_entry_items GROUP BY item_id`, () => []],
@@ -91,7 +100,12 @@ let memoryDb = null; // the plain Quereus database (MODES=memory), which has no 
 async function openMemory() {
   const db = new Database();
   memoryDb = db;
-  await db.exec(`declare schema main { ${innerDDL} }\napply schema main;`);
+  // `blobref` is Optimystic's type, registered by the Sereus plugin, so it does not exist on a
+  // plain Quereus.  Quereus's built-in `contentref` is the substitute sereus's schema guide names
+  // for exactly this ("when one schema must also run on a module that is not Optimystic's"), and
+  // both hand the reference back as a string.  Memory mode has been broken since schema 2 added
+  // the documents table; nothing ran it to find out.
+  await db.exec(`declare schema main { ${innerDDL.replace(/\bblobref\b/g, 'contentref')} }\napply schema main;`);
   return { db, close: async () => db.close?.() };
 }
 
