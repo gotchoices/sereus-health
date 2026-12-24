@@ -131,6 +131,11 @@ export function createLiveCatalog(): CatalogModel {
       return { id };
     },
 
+    async types(): Promise<CatalogType[]> {
+      await ready();
+      return getTypes();
+    },
+
     async createType(name: string): Promise<void> {
       await ready();
       await createType(name);

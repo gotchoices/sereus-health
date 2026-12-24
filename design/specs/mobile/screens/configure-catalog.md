@@ -38,14 +38,16 @@ Manage the catalog of items, categories, and bundles used for logging. The catal
 
 - Located in the header (upper-right).
 - Behavior depends on the active view:
-  - No Type selected → create a new Type. There is nothing to add an item *to* yet, and this is the
-    only route into an empty catalog that does not involve importing one.
   - Items → create a new Item (with Type pre-selected)
   - Bundles → create a new Bundle (with Type pre-selected)
   - Categories → create a new Category
 
 ### Creating a Type
 
+- **The affordance is a `+` chip at the end of the Type selector**, not the header's (+). The
+  header's (+) means "add to the view you are in", and the view is always inside a Type: the first
+  Type is selected on load and tapping a chip only ever selects, so there is no state in which it
+  could mean "add a Type" once a catalog exists. A chip is reachable in every state.
 - Name only. A Type has no parent, and retiring or deleting one is not offered here: the entries
   that reference it make that a different question from renaming a category.
 - **Names are unique, ignoring case.** Someone typing "activity" beside an existing "Activity" means

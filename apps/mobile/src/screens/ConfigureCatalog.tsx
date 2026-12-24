@@ -385,6 +385,20 @@ export default function ConfigureCatalog(props: {
                 </TouchableOpacity>
               );
             })}
+
+            {/* Adding a Type lives here rather than behind the header's (+).
+                A chip is always reachable; the (+) is not. It means "add to the view you are in",
+                and the view is always inside a Type -- the first one is selected on load and
+                tapping a chip only ever selects, so there is no state in which (+) could mean
+                "add a Type" once a catalog exists. */}
+            <TouchableOpacity
+              onPress={() => setTypeModal(true)}
+              style={[styles.typeChip, { borderColor: theme.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('configureCatalog.addType')}
+            >
+              <Ionicons name="add" size={18} color={theme.textSecondary} />
+            </TouchableOpacity>
           </View>
 
           {/* View toggle */}

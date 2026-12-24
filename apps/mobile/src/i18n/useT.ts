@@ -560,6 +560,7 @@ const en: Dict = {
   'documents.tooLargeTitle': 'Document is too large',
   'documents.unavailableTitle': 'Document not available',
   'documents.unavailableBody': 'It is not on this device yet, and no cadron holding it could be reached. Try again when one is online.',
+  'configureCatalog.addType': 'Add a type',
   'configureCatalog.emptyCreateType': 'Create a type by hand',
   'newType.title': 'New type',
   'newType.subtitle': 'A type is the broadest grouping in your catalog — Activity, Condition, Outcome, or anything you choose.',

@@ -108,6 +108,11 @@ export function createMockCatalog(variant: () => Variant): CatalogModel {
       return { id: bundle.id ?? `mock-bundle-${bundle.name.toLowerCase().replace(/\W+/g, '-')}` };
     },
 
+    async types(): Promise<CatalogType[]> {
+      const { types } = await this.overview();
+      return types;
+    },
+
     // The fixtures are fixed, so a mock create is accepted and forgotten -- the same answer the
     // other mock writes give.
     async createType(): Promise<void> {},

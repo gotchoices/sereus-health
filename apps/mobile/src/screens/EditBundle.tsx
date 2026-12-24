@@ -16,9 +16,9 @@ import { useT } from '../i18n/useT';
 import { getEditBundle, saveBundle, type AvailableItem, type BundleEdit } from '../data/editBundle';
 import { createInlineItem, getCategoriesForTypeName } from '../data/editEntry';
 import ComboField from '../components/ComboField';
-import type { CatalogType } from '../data/configureCatalog';
+import { getTypeNames, type CatalogType } from '../data/configureCatalog';
 
-const TYPES: CatalogType[] = ['Activity', 'Condition', 'Outcome'];
+
 
 export default function EditBundle(props: { bundleId?: string; type?: CatalogType; onBack: () => void }) {
   const theme = useTheme();
@@ -26,6 +26,22 @@ export default function EditBundle(props: { bundleId?: string; type?: CatalogTyp
 
   const editing = Boolean(props.bundleId);
   const [loading, setLoading] = useState(true);
+
+  /**
+   * The Types to choose from, read from the catalog.
+   *
+   * This was the literal `['Activity', 'Condition', 'Outcome']` until a user could create a Type:
+   * after that a created Type could not be chosen here, so it could never be filled. Falls back to
+   * the Type passed in, so the field is never empty while the read is in flight.
+   */
+  const [typeNames, setTypeNames] = useState<CatalogType[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getTypeNames()
+      .then((names) => { if (alive) setTypeNames(names); })
+      .catch(() => { /* the field falls back to the Type passed in */ });
+    return () => { alive = false; };
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const [bundle, setBundle] = useState<BundleEdit>({ name: '', type: props.type ?? 'Activity', items: [] });
@@ -232,7 +248,7 @@ export default function EditBundle(props: { bundleId?: string; type?: CatalogTyp
           <View>
             <Text style={[styles.label, { color: theme.textSecondary }]}>{t('editBundle.typeLabel')}</Text>
             <View style={styles.typeRow}>
-              {TYPES.map((ty) => {
+              {(typeNames.length ? typeNames : [bundle.type].filter(Boolean) as CatalogType[]).map((ty) => {
                 const selected = ty === bundle.type;
                 return (
                   <TouchableOpacity

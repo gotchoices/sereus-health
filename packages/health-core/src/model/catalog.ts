@@ -84,6 +84,15 @@ export interface CatalogModel {
   /** Everything the Catalog screen lists: the types in use, every item, every bundle. */
   overview(): Promise<CatalogOverview>;
 
+  /**
+   * Every Type, including ones with nothing in them yet.
+   *
+   * Separate from `overview()` because the editors need only this and `overview` reads the whole
+   * catalog. A Type with no items still belongs here: it is exactly what a user who has just
+   * created one is about to fill.
+   */
+  types(): Promise<CatalogType[]>;
+
   /** Every category of a Type, including empty and retired ones, with item counts. */
   categories(typeName: string): Promise<CategoryRow[]>;
 

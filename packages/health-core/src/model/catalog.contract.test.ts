@@ -46,6 +46,13 @@ describe.each([
     }
   });
 
+  it('lists the same types `overview` reports', async () => {
+    // `types()` exists so the item and bundle editors need not read the whole catalog. If it ever
+    // answered differently from `overview`, a Type would be pickable in one place and not another.
+    const model = await build();
+    expect([...await model.types()].sort()).toEqual([...(await model.overview()).types].sort());
+  });
+
   it('reports the types actually in use', async () => {
     const model = await build();
     const expected = new Set(((happy.items ?? []) as FixtureItem[]).map((i) => i.type));

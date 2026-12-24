@@ -15,9 +15,9 @@ import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 import { getEditItem, saveItem, type CategoryOption, type ItemEdit, type QuantifierEdit } from '../data/editItem';
 import ComboField from '../components/ComboField';
-import type { CatalogType } from '../data/configureCatalog';
+import { getTypeNames, type CatalogType } from '../data/configureCatalog';
 
-const TYPES: CatalogType[] = ['Activity', 'Condition', 'Outcome'];
+
 
 export default function EditItem(props: { itemId?: string; type?: CatalogType; onBack: () => void }) {
   const theme = useTheme();
@@ -36,6 +36,23 @@ export default function EditItem(props: { itemId?: string; type?: CatalogType; o
     quantifiers: [],
   });
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+
+  /**
+   * The Types to choose from, read from the catalog.
+   *
+   * This was the literal `['Activity', 'Condition', 'Outcome']` until a user could create a Type:
+   * after that a created Type could not be chosen here, so it could never be filled. Falls back to
+   * the Type passed in, so the field is never empty while the read is in flight.
+   */
+  const [typeNames, setTypeNames] = useState<CatalogType[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getTypeNames()
+      .then((names) => { if (alive) setTypeNames(names); })
+      .catch(() => { /* the field falls back to the Type passed in */ });
+    return () => { alive = false; };
+  }, []);
+
 
   // Modals
   const [quantModal, setQuantModal] = useState(false);
@@ -69,28 +86,30 @@ export default function EditItem(props: { itemId?: string; type?: CatalogType; o
     };
   }, [props.itemId, props.type, t]);
 
-  // When type changes in create mode, refresh category options.
+  /**
+   * When the Type changes in create mode, refresh the category options.
+   *
+   * This used to also "reset category if it no longer exists", comparing `item.category` against
+   * each option's `id`. But `item.category` is a category *name* -- it is saved as `categoryName`
+   * -- so the comparison never matched, and with `item.category` in the deps the effect re-ran on
+   * every keystroke and cleared the field. The category could not be typed OR picked, and since a
+   * category is required to save, no item could be created by hand at all: import was the only
+   * way anything entered the catalog.
+   *
+   * There is nothing to reset here anyway. Choosing a Type clears the category where it is chosen,
+   * and a name that does not exist yet is the whole point of inline creation (`general.md` ·
+   * Inline creation), not a stale value to discard.
+   */
   useEffect(() => {
     if (editing) return;
-    // Recompute categories based on current catalog (cheap) by reusing getEditItem.
     let alive = true;
     getEditItem({ type: item.type })
-      .then((res) => {
-        if (!alive) return;
-        setCategories(res.categories);
-        // Reset category if it no longer exists
-        if (item.category && !res.categories.some((c) => c.id === item.category)) {
-          setItem((prev) => ({ ...prev, category: '' }));
-        }
-      })
-      .catch(() => {
-        if (!alive) return;
-        // leave categories as-is
-      });
+      .then((res) => { if (alive) setCategories(res.categories); })
+      .catch(() => { /* leave categories as-is */ });
     return () => {
       alive = false;
     };
-  }, [editing, item.category, item.type]);
+  }, [editing, item.type]);
 
   const title = editing ? t('editItem.editTitle') : t('editItem.addTitle');
 
@@ -207,7 +226,7 @@ export default function EditItem(props: { itemId?: string; type?: CatalogType; o
           <View>
             <Text style={[styles.label, { color: theme.textSecondary }]}>{t('editItem.typeLabel')}</Text>
             <View style={styles.typeRow}>
-              {TYPES.map((ty) => {
+              {(typeNames.length ? typeNames : [item?.type].filter(Boolean) as CatalogType[]).map((ty) => {
                 const selected = ty === item.type;
                 return (
                   <TouchableOpacity

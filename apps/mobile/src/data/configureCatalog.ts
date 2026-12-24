@@ -24,6 +24,9 @@ export const getConfigureCatalog = (): Promise<CatalogOverview> => healthModel()
 export const getCategories = (typeName: string): Promise<CategoryRow[]> =>
   healthModel().catalog.categories(typeName);
 
+/** Every Type in the catalog, including ones with nothing in them yet. */
+export const getTypeNames = (): Promise<CatalogType[]> => healthModel().catalog.types();
+
 export const createType = (name: string): Promise<void> =>
   healthModel().catalog.createType(name);
 

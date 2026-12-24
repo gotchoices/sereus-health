@@ -211,8 +211,22 @@ one — which matters more for health than for chat or taleus, health being desi
   from the documents work.
 - **Four dead exports** in `data/editEntry.ts` — `createLogEntry`, `updateLogEntry`,
   `deleteLogEntry`, `getEditEntryStats` — with no callers anywhere. Deleted rather than carried.
-- **Catalog's `+` is a stub** ("This will be generated in a later slice"), so a catalog cannot be
-  created by hand on a device; import is the only route.
+- **A catalog could not be built by hand at all**, and the stub in Catalog's `+` was only the
+  first of three reasons. Found by walking the path on an S7 rather than by reading it:
+  1. There was no way to create a Type. Items, categories and bundles were all wired; Types were
+     not, so a catalog could only ever arrive by import and "Start from scratch" was a dead end.
+  2. With a Type created, the item and bundle editors offered `['Activity', 'Condition', 'Outcome']`
+     — a literal — so a created Type could not be chosen and therefore could never be filled.
+  3. With that fixed, the Category field could not be typed in *or* picked from. `EditItem`'s
+     refresh effect compared `item.category`, a category **name**, against each option's `id`;
+     nothing ever matched, and with `item.category` in the deps the effect re-ran on every
+     keystroke and cleared the field. A category is required to save, so no item could be created
+     by hand. The reset was redundant anyway — choosing a Type clears the category where it is
+     chosen, and a name that does not exist yet is the point of inline creation.
+
+  All three fixed and verified on the S7: create Type "Medication" → add item "Ibuprofen" →
+  inline-create category "Painkillers" → save → it appears under Medication. The duplicate-name
+  rule rejects "activity" against an existing "Activity".
 
 **67 core tests** run in Node in a couple of seconds, against the 150 lines of app tests that
 existed before any of this. `test/stack/bench.mjs`'s 24 copy-pasted queries can now be replaced by
