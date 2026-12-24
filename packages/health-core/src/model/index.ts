@@ -16,24 +16,33 @@
  * product's screens never leak into the core.
  */
 import { createLiveCatalog } from './live/catalog';
+import { createLiveEntryEditor } from './live/entryEditor';
 import { createLiveLogHistory } from './live/logHistory';
 import { createMockCatalog } from './mock/catalog';
+import { createMockEntryEditor } from './mock/entryEditor';
 import { createMockLogHistory, type Variant } from './mock/logHistory';
 import type { CatalogModel } from './catalog';
+import type { EntryEditorModel } from './entryEditor';
 import type { LogHistoryModel } from './logHistory';
 
 export type { Variant } from './mock/logHistory';
 export * from './logHistory';
 export * from './catalog';
+export * from './entryEditor';
 
 export interface HealthModel {
   readonly logHistory: LogHistoryModel;
   readonly catalog: CatalogModel;
+  readonly entryEditor: EntryEditorModel;
 }
 
 /** The model over the registered strand host. */
 export function createLiveModel(): HealthModel {
-  return { logHistory: createLiveLogHistory(), catalog: createLiveCatalog() };
+  return {
+    logHistory: createLiveLogHistory(),
+    catalog: createLiveCatalog(),
+    entryEditor: createLiveEntryEditor(),
+  };
 }
 
 /**
@@ -41,7 +50,11 @@ export function createLiveModel(): HealthModel {
  * a deep link can change it while the app runs (`?variant=empty`).
  */
 export function createMockModel(variant: () => Variant = () => 'happy'): HealthModel {
-  return { logHistory: createMockLogHistory(variant), catalog: createMockCatalog(variant) };
+  return {
+    logHistory: createMockLogHistory(variant),
+    catalog: createMockCatalog(variant),
+    entryEditor: createMockEntryEditor(variant),
+  };
 }
 
 let current: HealthModel | null = null;
