@@ -309,13 +309,16 @@ These items are “engineering baseline” and may merit brief spec notes if you
 - [x] **Implement fastlane build system**: Set up fastlane similar to what exists in `devel/mypitch` for automated builds and deployment.
 - [x] **Configure real keystore files**: Use real Android keystore files specified by environment variables (not committed to repo).
 - [x] **Integrate app logos**: Add app icons/logos for Android and iOS builds.
-- [ ] **Verify Quereus integration (after next Quereus release)**: once Quereus is upgraded and the smoke suite passes, confirm running the app with `USE_QUEREUS = true` works end-to-end.
+- [x] **Verify Quereus integration**: `USE_QUEREUS = true` is the shipped path and is exercised
+  end-to-end on a device; see `design/specs/mobile/STATUS.md` → "A regression sweep across the app".
 
 ### Features
 
-- [ ] **Log import/export**: Legacy (`rn-v1`) has this; `apps/mobile` does not yet. Evaluate against stories/specs, then decide where it lives (LogHistory menu vs Settings) before implementing.
-- [ ] **Catalog import/export**: Legacy (`rn-v1`) has this; `apps/mobile` does not yet. Evaluate against stories/specs before implementing.
-- [ ] **Full backup/restore**: Legacy (`rn-v1`) has this; `apps/mobile` does not yet. Evaluate against stories/specs before implementing.
+- [x] **Log import/export** (2026-12): Settings → Backup & Restore, log-history-only scope.
+- [x] **Catalog import/export** (2026-12): built-in starter catalogs, import from a file, and the
+  canonical YAML catalog format.
+- [x] **Full backup/restore** (2026-12): both scopes, canonical YAML, and a whole-record archive
+  carrying the documents. Round trip verified byte-for-byte on an S7.
 
 ### Possible Future Enhancements (Post-MVP)
 
@@ -330,6 +333,6 @@ These items are “engineering baseline” and may merit brief spec notes if you
   advisory and the log-history-only scope cover the gap meanwhile. See story
   `design/stories/mobile/09-backup.md` (Alternative Path: A record too heavy to back up from the
   phone).
-- [ ] **Backup carrying documents at all**: specified in `import-export.md` (a zip holding the
-  canonical YAML plus a content-addressed `documents/` folder) but not implemented. Backup today
-  writes catalog + logs only, so attached documents do not survive a device move.
+- [x] **Backup carrying documents** (2026-12-23/24): a zip holding the canonical YAML plus a
+  content-addressed `documents/` folder, written and read without a zip dependency. Export, clear,
+  import and re-export on an S7 gives a blob byte-identical under the same CID.
