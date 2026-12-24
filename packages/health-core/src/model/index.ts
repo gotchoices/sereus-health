@@ -17,23 +17,29 @@
  */
 import { createLiveCatalog } from './live/catalog';
 import { createLiveEntryEditor } from './live/entryEditor';
+import { createLiveGraphs } from './live/graphs';
 import { createLiveLogHistory } from './live/logHistory';
 import { createMockCatalog } from './mock/catalog';
 import { createMockEntryEditor } from './mock/entryEditor';
+import { createMockGraphs } from './mock/graphs';
 import { createMockLogHistory, type Variant } from './mock/logHistory';
 import type { CatalogModel } from './catalog';
 import type { EntryEditorModel } from './entryEditor';
+import type { GraphsModel } from './graphs';
 import type { LogHistoryModel } from './logHistory';
 
 export type { Variant } from './mock/logHistory';
 export * from './logHistory';
 export * from './catalog';
 export * from './entryEditor';
+export * from './graphs';
+export * from './bundleEditor';
 
 export interface HealthModel {
   readonly logHistory: LogHistoryModel;
   readonly catalog: CatalogModel;
   readonly entryEditor: EntryEditorModel;
+  readonly graphs: GraphsModel;
 }
 
 /** The model over the registered strand host. */
@@ -42,6 +48,7 @@ export function createLiveModel(): HealthModel {
     logHistory: createLiveLogHistory(),
     catalog: createLiveCatalog(),
     entryEditor: createLiveEntryEditor(),
+    graphs: createLiveGraphs(),
   };
 }
 
@@ -54,6 +61,7 @@ export function createMockModel(variant: () => Variant = () => 'happy'): HealthM
     logHistory: createMockLogHistory(variant),
     catalog: createMockCatalog(variant),
     entryEditor: createMockEntryEditor(variant),
+    graphs: createMockGraphs(variant),
   };
 }
 

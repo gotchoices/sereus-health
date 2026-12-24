@@ -1,93 +1,27 @@
-import { getVariant } from '../mock';
-import { USE_QUEREUS } from '../db/config';
-import { ensureDatabaseInitialized } from '../db/init';
-import { upsertBundle } from '@serfab/health-core';
-import { getConfigureCatalog, type CatalogType } from './configureCatalog';
+/**
+ * The bundle editor, through the app model.
+ *
+ * It had no mock/live split of its own even before this: it composed on `getConfigureCatalog()`,
+ * so the catalog's choice of implementation already decided its answers. The only genuine branch
+ * was in `saveBundle`, which is now a catalog mutation like any other. Building the editor state
+ * is `buildBundleEditor` in the core — pure, and unit-tested without a database.
+ */
+import {
+  healthModel,
+  type AvailableItem,
+  type BundleEdit,
+  type BundleMemberEdit,
+  type CatalogType,
+} from '@serfab/health-core/model';
 
-export type BundleMemberEdit = {
-  itemId: string;
-  itemName: string;
-  categoryName: string;
-  displayOrder: number;
-};
+export type { AvailableItem, BundleEdit, BundleMemberEdit };
 
-export type BundleEdit = {
-  id?: string;
-  name: string;
-  type: CatalogType;
-  items: BundleMemberEdit[];
-};
-
-export type AvailableItem = {
-  id: string;
-  name: string;
-  category: string;
-  type: CatalogType;
-};
-
-export async function getEditBundle(params: { bundleId?: string; type?: CatalogType }): Promise<{
+export const getEditBundle = (params: { bundleId?: string; type?: CatalogType }): Promise<{
   bundle: BundleEdit;
   availableItems: AvailableItem[];
-}> {
-  const variant = getVariant();
-  if (variant === 'error') {
-    throw new Error('mock:error');
-  }
+}> => healthModel().catalog.bundleEditor(params);
 
-  const catalog = await getConfigureCatalog();
-  const editing = Boolean(params.bundleId);
-  const existing = params.bundleId ? catalog.bundles.find((b) => b.id === params.bundleId) : undefined;
-
-  const type: CatalogType = editing ? (existing?.type ?? params.type ?? 'Activity') : (params.type ?? 'Activity');
-  const availableItems: AvailableItem[] = catalog.items
-    .filter((it) => it.type === type)
-    .map((it) => ({ id: it.id, name: it.name, category: it.category, type: it.type }));
-
-  const itemsById = new Map(availableItems.map((it) => [it.id, it]));
-
-  const members: BundleMemberEdit[] = (existing?.itemIds ?? [])
-    .map((itemId, idx) => {
-      const it = itemsById.get(itemId);
-      return {
-        itemId,
-        itemName: it?.name ?? itemId,
-        categoryName: it?.category ?? '',
-        displayOrder: idx,
-      };
-    })
-    .filter(Boolean);
-
-  const bundle: BundleEdit = editing
-    ? {
-        id: existing?.id ?? params.bundleId,
-        name: existing?.name ?? '',
-        type,
-        items: members,
-      }
-    : {
-        name: '',
-        type,
-        items: [],
-      };
-
-  return { bundle, availableItems };
-}
-
-export async function saveBundle(bundle: BundleEdit): Promise<{ success: true; id: string }> {
-  if (!USE_QUEREUS) {
-    return { success: true, id: bundle.id ?? `bundle-mock-${Date.now()}` };
-  }
-  await ensureDatabaseInitialized();
-  const id = await upsertBundle({
-    id: bundle.id,
-    name: bundle.name.trim(),
-    typeName: String(bundle.type),
-    members: bundle.items
-      .slice()
-      .sort((a, b) => a.displayOrder - b.displayOrder)
-      .map((m, idx) => ({ itemId: m.itemId, displayOrder: idx })),
-  });
+export const saveBundle = async (bundle: BundleEdit): Promise<{ success: true; id: string }> => {
+  const { id } = await healthModel().catalog.saveBundle(bundle);
   return { success: true, id };
-}
-
-
+};

@@ -13,7 +13,14 @@
 import empty from '../../../../../mock/data/configure-catalog.empty.json';
 import happy from '../../../../../mock/data/configure-catalog.happy.json';
 import type { CategoryRow } from '../../db/catalog';
-import type { CatalogModel, CatalogOverview, CatalogType } from '../catalog';
+import { buildBundleEditor } from '../bundleEditor';
+import type {
+  CatalogModel,
+  CatalogOverview,
+  CatalogType,
+  CategoryOption,
+  ItemEdit,
+} from '../catalog';
 import type { Variant } from './logHistory';
 
 interface FixtureItem { id: string; name: string; type: string; category: string }
@@ -66,6 +73,39 @@ export function createMockCatalog(variant: () => Variant): CatalogModel {
       return Array.from(counts.entries())
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, itemCount]) => ({ id: `mock-cat-${typeName}-${name}`, name, itemCount, retired: false }));
+    },
+
+    async itemEditor(
+      params: { itemId?: string; type?: CatalogType },
+    ): Promise<{ item: ItemEdit; categories: CategoryOption[] }> {
+      const { items } = await this.overview();
+      const existing = params.itemId ? items.find((it) => it.id === params.itemId) : undefined;
+      const type: CatalogType = existing?.type ?? params.type ?? 'Activity';
+
+      // Categories are derived from the items in them, because the fixtures have no category list.
+      const names = new Set(items.filter((it) => it.type === type).map((it) => it.category));
+      const categories = Array.from(names)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({ id: name, name }));
+
+      // No fixture carries a description or quantifiers, so an edited item shows neither. Stated
+      // rather than invented: a fixture cannot promise what the live side would have to produce.
+      const item: ItemEdit = existing
+        ? { id: existing.id, name: existing.name, description: '', type, category: existing.category, quantifiers: [] }
+        : { name: '', description: '', type, category: '', quantifiers: [] };
+      return { item, categories };
+    },
+
+    async saveItem(item: ItemEdit): Promise<{ id: string }> {
+      return { id: item.id ?? `mock-item-${item.name.toLowerCase().replace(/\W+/g, '-')}` };
+    },
+
+    async bundleEditor(params: { bundleId?: string; type?: CatalogType }) {
+      return buildBundleEditor(await this.overview(), params);
+    },
+
+    async saveBundle(bundle): Promise<{ id: string }> {
+      return { id: bundle.id ?? `mock-bundle-${bundle.name.toLowerCase().replace(/\W+/g, '-')}` };
     },
 
     async createCategory(): Promise<void> {},
