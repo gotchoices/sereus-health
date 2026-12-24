@@ -8,8 +8,11 @@
  *
  * `series` is deliberately left out. No fixture carries logged quantifier values, so the mock
  * answers with an empty set; contracting that would mean asserting the live side also returns
- * nothing, which weakens the contract to what the weaker side can manage. `db/graphSeries` is
- * tested directly instead.
+ * nothing, which weakens the contract to what the weaker side can manage.
+ *
+ * It therefore needs a live-only test of its own, and **does not have one**: `db/graphSeries.ts` is
+ * the single query behind every graph and nothing exercises it. An earlier version of this comment
+ * claimed it was "tested directly instead", which was simply untrue.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedCatalogFixture, type FixtureItem } from '../testing/fixtureSeed';
