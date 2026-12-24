@@ -313,9 +313,29 @@ changes anything writes the strand's catalog, which is a strand collection like 
 transaction, so the offline queue does not take it". The connect does not fail — it comes up on the
 old schema and retries, which is the loop visible in the log.
 
-**So: an existing strand with no reachable cadron can never gain a new table.** The emulator looked
-fine only because its data had been cleared, so schema 2 was applied when the strand was founded.
-A fresh install is not a migration.
+A fresh install is not a migration: the emulator looked fine only because its data had been
+cleared, so schema 2 was applied when its strand was founded.
+
+**The cause was never established, and an earlier draft of this entry overstated it** ("an existing
+strand with no reachable cadron can never gain a new table"). That was inferred from the doc, not
+measured. What was actually observed is the list above; what was never observed is
+`appSchemaState()` — health did not call it then — nor the `strand:app-schema-deferred` event, nor
+the strand's member list.
+
+The inference sits badly with observation 1. The doc says the version record defers the same way
+the apply does, and that "a record or a version read that cannot reach the cohort waits for the
+cohort". That write *succeeded*, twice, which argues the cohort **was** reachable. Two other
+explanations are at least as live:
+
+- Health runs `strandOfflineMode: 'offline'`, so `QueuedEntriesBlockSchemaChangeError` —
+  `'waiting-for-queue'` — fits equally well, and that one clears when the queue drains. Transient,
+  not permanent, and not a defect.
+- This S7 had been through cadre, join and guest testing, so its record may have held members that
+  no longer exist. `'waiting-for-cohort'` would then be correct behaviour rather than a bug; the
+  doc frames that refusal as "a two-member strand whose other member is offline".
+
+The record on that phone has been cleared several times since, so this cannot be checked after the
+fact. See "A clean repro" below before filing anything upstream.
 
 **Health has a real gap here, and the doc names it.** `StrandDatabase.appSchemaState()` returns
 `'applied' | 'waiting-for-queue' | 'waiting-for-cohort' | 'failed'`, and the guidance is to "check
@@ -336,9 +356,20 @@ actually perform — export, Clear Local Data, import — which is lossless now 
 import works. Written up as an obligation on the format in `domain/import-export.md` → "Backup as
 the way a record moves formats".
 
-**Still upstream:** a node that is a strand's only member cannot apply its own schema. Health works
-around it rather than fixing it, which is the wrong way round for a repo whose job is to push sereus
-forward. Worth filing.
+**A clean repro, before anything is filed upstream.** The guard added here makes the instrument
+available for the first time: the app can now read `appSchemaState()`, which is the entire answer.
+
+1. Build at the commit before `91c8b1c` (schema version 1). Install on a phone whose data has been
+   cleared, so the record is founded fresh at v1 and this node is genuinely its only member.
+2. Log a few entries, then let the offline queue drain completely. This is the step that separates
+   the two hypotheses — a queue with anything in it makes `'waiting-for-queue'` expected.
+3. Confirm the record is solo and the queue empty.
+4. Install a current build (schema version 2).
+5. Read `appSchemaState()` and catch `strand:app-schema-deferred`'s `waitingFor`.
+
+Only `'waiting-for-cohort'`, on a verifiably single-member strand with a drained queue, is a sereus
+defect worth reporting. `'waiting-for-queue'` is the documented design and passes on its own. If the
+apply simply lands, there was never a problem for a solo owner and this section should say so.
 
 Nothing was lost: the stack's own note is that this failure "locks members out; it never loses
 data", and that matches — every pre-existing entry still renders.
