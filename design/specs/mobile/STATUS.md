@@ -356,20 +356,40 @@ actually perform — export, Clear Local Data, import — which is lossless now 
 import works. Written up as an obligation on the format in `domain/import-export.md` → "Backup as
 the way a record moves formats".
 
-**A clean repro, before anything is filed upstream.** The guard added here makes the instrument
-available for the first time: the app can now read `appSchemaState()`, which is the entire answer.
+**The repro was run on 2026-12-24, and the answer is that sereus is fine.** A sole-member strand
+upgrades its App schema in place, immediately, with no deferral. Nothing to file.
 
-1. Build at the commit before `91c8b1c` (schema version 1). Install on a phone whose data has been
-   cleared, so the record is founded fresh at v1 and this node is genuinely its only member.
-2. Log a few entries, then let the offline queue drain completely. This is the step that separates
-   the two hypotheses — a queue with anything in it makes `'waiting-for-queue'` expected.
-3. Confirm the record is solo and the queue empty.
-4. Install a current build (schema version 2).
-5. Read `appSchemaState()` and catch `strand:app-schema-deferred`'s `waitingFor`.
+Method, on s7b (`6a61c968`), with the tree patched so the two builds differ in exactly what
+`91c8b1c` changed — the `log_entry_documents` table, its index, and `SAPP_SCHEMA_VERSION`:
 
-Only `'waiting-for-cohort'`, on a verifiably single-member strand with a drained queue, is a sereus
-defect worth reporting. `'waiting-for-queue'` is the documented design and passes on its own. If the
-apply simply lands, there was never a problem for a solo owner and this section should say so.
+1. Schema-1 build on cleared data. Strand founded: `App schema [start]: build declares 1, strand
+   records 1, apply state applied`.
+2. Created a Type, which is a real strand write. The offline queue went `depth 1` → `draining` →
+   `depth 0` with no failures, so the commit landed — a cohort of one commits perfectly well.
+3. Preconditions confirmed: queue empty, and Sereus Connections reporting "Your data is only on
+   this device" with `My Keys (1)`. A genuinely single-member record.
+4. Schema-2 build installed over it, data untouched.
+5. Result: same strand id (`7eed7db4…`), `App schema [start]: build declares 2, strand records 2,
+   apply state applied`. No `strand:app-schema-deferred`. Zero `RelationNotFoundError`.
+6. Proof the table is real and not merely declared: attached a document and
+   `INSERT INTO log_entry_documents` committed.
+
+**So the S7's stuck record was not "a solo phone cannot upgrade".** That phone had been through
+cadre, join and guest testing, so its record almost certainly held members that no longer existed,
+and `waiting-for-cohort` was sereus behaving correctly — the strand really was missing members it
+had been told about. The lesson is about test-device hygiene, and about not promoting an inference
+to a defect.
+
+**The guard stays, and is worth more than when it was written.** A multi-member record waiting on
+an absent machine is a real and correct state, and health's behaviour in it was to throw
+`RelationNotFoundError` once a boot and — the part nothing had exercised — to make entry delete and
+clear-all fail inside their transactions. That was a genuine health bug on a genuine sereus state.
+Its user-facing wording ("needs a cadron to be reachable at least once") is right for the case that
+actually produces it.
+
+The instrumentation that answered this stays too: `logAppSchema` on every strand open, and the
+`strand:app-schema-deferred` handler that logs `waitingFor`. The question was unanswerable for a
+day because nothing recorded either.
 
 Nothing was lost: the stack's own note is that this failure "locks members out; it never loses
 data", and that matches — every pre-existing entry still renders.
