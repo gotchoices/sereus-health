@@ -18,9 +18,14 @@ export {
   getDatabase,
   strandBlobs,
   noteLogActivity,
+  ready,
+  withBulkWrite,
   type StrandHost,
 } from './sereus/host';
 export * from './db/catalog';
 export * from './db/logEntries';
 export * from './db/documents';
 export * from './db/stats';
+export * from './db/clear';
+export * from './db/graphSeries';
+export * from './backup/index';

@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./util": "./src/util/index.ts",
     "./testing": "./src/testing/memoryDatabase.ts",
-    "./model": "./src/model/index.ts"
+    "./model": "./src/model/index.ts",
+    "./backup": "./src/backup/index.ts"
   },
   "sideEffects": false,
   "scripts": {

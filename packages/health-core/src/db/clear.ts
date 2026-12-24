@@ -1,0 +1,52 @@
+import { withWrite } from '../sync/writeLane';
+import { getDatabase } from '../sereus/host';
+
+// Child → parent order so foreign keys stay satisfied at every step.
+// (Plain full-table DELETEs are safe on Quereus ≥4.3.1 — the scanning-DELETE
+// tree-mutation bug that once affected these is fixed.)
+const CLEAR_ORDER = [
+  // Documents first: their rows reference log_entries, so deleting entries before them would
+  // violate the foreign key. (Missing until 2026-12-23 — added with the table, not when it
+  // landed, which Replace-mode restore would have hit.)
+  'log_entry_documents',
+  'log_entry_quantifier_values',
+  'log_entry_items',
+  'log_entries',
+  'bundle_members',
+  'bundles',
+  'item_quantifiers',
+  'items',
+  'categories',
+  'types',
+] as const;
+
+/**
+ * Clear all application data (taxonomy + bundles + logs) from the live database,
+ * leaving the schema and the optimystic strand/session intact — unlike the
+ * dev-only `resetDatabaseForDev`, which destroys the LevelDB stores and requires
+ * a relaunch. Used by backup **Replace** mode (clear, then import) so the restore
+ * can run in the same session.
+ */
+async function clearAllDataTx(): Promise<void> {
+  const db = await getDatabase();
+  await db.exec('BEGIN');
+  try {
+    for (const table of CLEAR_ORDER) {
+      await db.exec(`DELETE FROM ${table}`);
+    }
+    await db.exec('COMMIT');
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/**
+ * `clearAllData`, serialized with every other write.
+ *
+ * It does NOT discard queued saves: that is the target's pending-change state, not the
+ * database's, and a caller that has one must drain it first — saves still queued would otherwise
+ * write straight back into the cleared database. `apps/mobile/src/db/clear.ts` does exactly that.
+ */
+export const clearAllData: typeof clearAllDataTx = async (...args) =>
+  withWrite(() => clearAllDataTx(...args));

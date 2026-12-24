@@ -1,46 +1,14 @@
-import { withWrite } from '@serfab/health-core';
-import { discardAll } from '../sync/pendingChanges';
-import { getDatabase } from './index';
-
-// Child → parent order so foreign keys stay satisfied at every step.
-// (Plain full-table DELETEs are safe on Quereus ≥4.3.1 — the scanning-DELETE
-// tree-mutation bug that once affected these is fixed.)
-const CLEAR_ORDER = [
-  'log_entry_quantifier_values',
-  'log_entry_items',
-  'log_entries',
-  'bundle_members',
-  'bundles',
-  'item_quantifiers',
-  'items',
-  'categories',
-  'types',
-] as const;
-
 /**
- * Clear all application data (taxonomy + bundles + logs) from the live database,
- * leaving the schema and the optimystic strand/session intact — unlike the
- * dev-only `resetDatabaseForDev`, which destroys the LevelDB stores and requires
- * a relaunch. Used by backup **Replace** mode (clear, then import) so the restore
- * can run in the same session.
+ * Clearing the database, plus the one thing the core cannot do for itself.
+ *
+ * The clear is `@serfab/health-core`'s. Draining the pending-save queue first is this app's
+ * concern: those changes live in `sync/pendingChanges`, not in the database, and a save still
+ * queued would write straight back into what was just cleared.
  */
-async function clearAllDataTx(): Promise<void> {
-  const db = await getDatabase();
-  await db.exec('BEGIN');
-  try {
-    for (const table of CLEAR_ORDER) {
-      await db.exec(`DELETE FROM ${table}`);
-    }
-    await db.exec('COMMIT');
-  } catch (e) {
-    await db.exec('ROLLBACK');
-    throw e;
-  }
-}
+import { clearAllData as clearDatabase } from '@serfab/health-core';
+import { discardAll } from '../sync/pendingChanges';
 
-/** `clearAllData`, serialized with every other write (src/sync/writeLane.ts). */
-export const clearAllData: typeof clearAllDataTx = async (...args) => {
-  // Saves still queued would otherwise write into the cleared database.
+export const clearAllData = async (): Promise<void> => {
   await discardAll();
-  return withWrite(() => clearAllDataTx(...args));
+  return clearDatabase();
 };

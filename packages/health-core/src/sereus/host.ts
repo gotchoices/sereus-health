@@ -41,6 +41,17 @@ export interface StrandHost {
   ready?(): Promise<void>;
 
   /**
+   * Run a bulk write — a catalog import, a backup restore — the way this target wants bulk writes
+   * run.
+   *
+   * On the phone that means putting the strand in online mode for the duration: offline mode
+   * queues every transaction and sends them one at a time, costing several times an online commit
+   * each and leaving later saves waiting behind the import. A target with no strand runs the work
+   * unchanged, which is why the default is to just call it.
+   */
+  withBulkWrite?<T>(fn: () => Promise<T>): Promise<T>;
+
+  /**
    * This strand's large values — what a `blobref` column references. Undefined before the strand
    * opens and while it hibernates, so a caller checks rather than holding one.
    */
@@ -112,6 +123,11 @@ export async function getDatabase(): Promise<Database> {
     );
   }
   return host.database();
+}
+
+/** Run `fn` as a bulk write, if the target treats those specially; otherwise just run it. */
+export async function withBulkWrite<T>(fn: () => Promise<T>): Promise<T> {
+  return host?.withBulkWrite ? host.withBulkWrite(fn) : fn();
 }
 
 /** Make the database usable, if the target has anything to do. Safe to call on every read. */

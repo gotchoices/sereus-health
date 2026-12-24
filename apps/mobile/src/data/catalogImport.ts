@@ -6,7 +6,6 @@
  *
  * Catalogs are FETCHED, not bundled (design/specs/mobile/global/general.md).
  */
-import { withBulkWrite } from '../sync/bulkWrite';
 import { pick, types as pickerTypes, errorCodes, isErrorWithCode } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
 import yaml from 'js-yaml';
@@ -16,7 +15,7 @@ import {
   type CanonicalCatalog,
   type CatalogImportResult,
 } from '@serfab/health-core';
-import { createLogger } from '@serfab/health-core';
+import { createLogger, withBulkWrite } from '@serfab/health-core';
 
 const logger = createLogger('CatalogImport');
 

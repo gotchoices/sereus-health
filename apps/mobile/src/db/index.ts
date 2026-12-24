@@ -18,6 +18,7 @@ import { createLiveModel, createMockModel, setHealthModel } from '@serfab/health
 import { getVariant } from '../mock/useVariant';
 import { instrumentDatabase } from './perf';
 import { noteLogActivity } from '../services/reminders/notifications';
+import { ensureDatabaseInitialized } from './init';
 
 const logger = createLogger('DB');
 
@@ -38,6 +39,8 @@ const logger = createLogger('DB');
  */
 setStrandHost({
   database: () => getDatabase(),
+  ready: () => ensureDatabaseInitialized(),
+  withBulkWrite: (fn) => cadreServiceLazy().withStrandOnline(fn),
   blobs: () => cadreServiceLazy().blobs(),
   offlineQueue: () => cadreServiceLazy().offlineQueue(),
   commitDurability: (txId) => cadreServiceLazy().commitDurability(txId),
