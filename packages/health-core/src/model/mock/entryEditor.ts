@@ -6,6 +6,11 @@
  * something to fake: an empty picker is a state the screen must handle anyway, and inventing
  * plausible items here would be inventing a contract the live side never promised.
  *
+ * The entry's own items are a different matter and the fixture now carries them. It used to carry
+ * a `title` and a flat quantifier list instead -- fields the live editor never filled and the Edit
+ * Entry screen never read -- so driving the screen into `happy` showed an entry with no items at
+ * all. The contract test pins this now.
+ *
  * Inline creation returns a synthetic id and no quantifiers — the screen can proceed, nothing is
  * stored, and the fixture state is unchanged.
  */
@@ -35,10 +40,8 @@ function blankDraft(mode: EditEntryMode, entryId?: string): EntryDraft {
     id: entryId ?? 'new',
     mode,
     type: '',
-    title: '',
     timestamp: new Date().toISOString(),
     comment: '',
-    quantifiers: [],
   };
 }
 

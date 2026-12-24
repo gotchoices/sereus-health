@@ -8,12 +8,6 @@
 
 export type EditEntryMode = 'new' | 'edit' | 'clone';
 
-export interface QuantifierValue {
-  label: string;
-  value: number;
-  units: string;
-}
-
 export interface ItemQuantifierDef {
   id: string;
   name: string;
@@ -32,15 +26,20 @@ export interface HydratedItem {
   quantifiers: Array<ItemQuantifierDef & { value?: number }>;
 }
 
-/** The entry as it is being edited. */
+/**
+ * The entry as it is being edited.
+ *
+ * `title` and a flat `quantifiers: QuantifierValue[]` used to sit here. Nothing ever read either:
+ * the live editor set both empty on every load while the mock filled them from a fixture, and the
+ * one consumer takes the entry's content from `items`. Two fields that disagreed between the
+ * implementations and changed nothing either way are a trap, not a feature.
+ */
 export interface EntryDraft {
   id: string;
   mode: EditEntryMode;
   type: string;
-  title: string;
   timestamp: string;
   comment: string;
-  quantifiers: QuantifierValue[];
   categoryId?: string;
   itemIds?: string[];
   items?: HydratedItem[];

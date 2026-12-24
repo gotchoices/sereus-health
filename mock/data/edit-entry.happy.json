@@ -2,12 +2,34 @@
   "id": "1",
   "mode": "edit",
   "type": "Activity",
-  "title": "Breakfast: omelette, toast, orange juice",
   "timestamp": "2025-01-01T08:00:00.000Z",
   "comment": "Felt good after this breakfast.",
-  "quantifiers": [
-    { "label": "Portion size", "value": 2, "units": "plates" }
+  "items": [
+    {
+      "id": "item-omelette",
+      "name": "Omelette",
+      "categoryName": "Eating",
+      "isBundle": false,
+      "sourceBundleId": null,
+      "quantifiers": [
+        { "id": "q-portion", "name": "Portion size", "minValue": null, "maxValue": null, "units": "plates", "value": 2 }
+      ]
+    },
+    {
+      "id": "item-toast",
+      "name": "Toast",
+      "categoryName": "Eating",
+      "isBundle": false,
+      "sourceBundleId": null,
+      "quantifiers": []
+    },
+    {
+      "id": "item-orange-juice",
+      "name": "Orange Juice",
+      "categoryName": "Eating",
+      "isBundle": false,
+      "sourceBundleId": null,
+      "quantifiers": []
+    }
   ]
 }
-
-

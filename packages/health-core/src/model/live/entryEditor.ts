@@ -24,11 +24,9 @@ function blankDraft(mode: EditEntryMode, entryId?: string): EntryDraft {
   return {
     id: entryId ?? 'new',
     mode,
-    title: '',
     type: '',
     timestamp: new Date().toISOString(),
     comment: '',
-    quantifiers: [],
   };
 }
 
@@ -79,11 +77,9 @@ export function createLiveEntryEditor(): EntryEditorModel {
         id: e.id,
         mode,
         type: e.typeName,
-        title: '',
         // A clone is a new occurrence of the same kind of event: everything copies but the time.
         timestamp: mode === 'clone' ? new Date().toISOString() : e.timestamp,
         comment: e.comment ?? '',
-        quantifiers: [],
         categoryId: e.items[0]?.categoryId,
         itemIds: e.items.map((it) => it.id),
         items,

@@ -10,56 +10,15 @@
  * failure mode this whole structure exists to avoid. Those belong in live-only tests.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { openMemoryDatabase } from '../testing/memoryDatabase';
+import { seedCatalogFixture, type FixtureItem, type FixtureBundle } from '../testing/fixtureSeed';
 import { clearStrandHost } from '../sereus/host';
 import { createLiveModel, createMockModel } from './index';
 import type { CatalogModel } from './catalog';
 import happy from '../../../../mock/data/configure-catalog.happy.json';
 
-interface FixtureItem { id: string; name: string; type: string; category: string }
-interface FixtureBundle { id: string; name: string; type: string; itemIds?: string[] }
-
 /** A live catalog holding exactly what the `happy` fixtures describe. */
 async function liveFromFixtures(): Promise<CatalogModel> {
-  const db = await openMemoryDatabase();
-  const items = (happy.items ?? []) as FixtureItem[];
-  const bundles = (happy.bundles ?? []) as FixtureBundle[];
-
-  const typeIds = new Map<string, string>();
-  const catIds = new Map<string, string>();
-
-  const typeId = async (name: string): Promise<string> => {
-    if (!typeIds.has(name)) {
-      const id = `type-${typeIds.size}`;
-      typeIds.set(name, id);
-      await db.exec('insert into types (id, name, display_order) values (?, ?, ?)', [id, name, typeIds.size]);
-    }
-    return typeIds.get(name)!;
-  };
-
-  for (const it of items) {
-    const tid = await typeId(it.type);
-    const key = `${it.type}\u0000${it.category}`;
-    if (!catIds.has(key)) {
-      const cid = `cat-${catIds.size}`;
-      catIds.set(key, cid);
-      await db.exec('insert into categories (id, type_id, name) values (?, ?, ?)', [cid, tid, it.category]);
-    }
-    await db.exec('insert into items (id, category_id, name) values (?, ?, ?)', [it.id, catIds.get(key)!, it.name]);
-  }
-
-  for (const b of bundles) {
-    const tid = await typeId(b.type);
-    await db.exec('insert into bundles (id, type_id, name) values (?, ?, ?)', [b.id, tid, b.name]);
-    let order = 0;
-    for (const itemId of b.itemIds ?? []) {
-      await db.exec(
-        'insert into bundle_members (id, bundle_id, item_id, member_bundle_id, display_order) values (?, ?, ?, ?, ?)',
-        [`${b.id}-${order}`, b.id, itemId, null, order],
-      );
-      order += 1;
-    }
-  }
+  await seedCatalogFixture(happy);
   return createLiveModel().catalog;
 }
 
