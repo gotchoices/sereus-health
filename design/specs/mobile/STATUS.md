@@ -92,6 +92,34 @@ the uniqueness, the file carries the name. Verified: the share sheet says `lab-r
 - **Backup with documents.** Specified in `import-export.md`; not implemented. Backup still writes
   catalog + logs only, so a whole-record backup does not yet carry documents.
 
+### Documents in a backup — shipped and verified on the S7 (2026-12-23)
+
+The whole-record archive `import-export.md` has promised since it was written. Verified end to end
+on `478db6f0`:
+
+- The scope choice appears ("What should the backup include?"), and the extension follows the
+  CONTENTS, not the choice: whole record with documents → `sereus-health-record-….zip`; log history
+  → `sereus-health-logs-….yaml` with `scope: log-history` and no documents section.
+- **The archive written on Hermes passes the system `unzip -t`** — "No errors detected" — and the
+  PDF inside is byte-identical to the original (same SHA-256).
+- The manifest carries `scope: whole-record`, the entry lists its document by reference, and the
+  `documents` section holds the metadata.
+
+**No zip dependency.** The payload is PDFs and photographs, already compressed, so deflating them
+would spend a phone's CPU for nothing. With compression off the container is small enough to write
+(`packages/health-core/src/backup/zip.ts`, STORED only), and it is tested against the real `unzip`
+rather than against itself — a test that re-read its own bytes would agree with its own mistakes.
+`jszip` holds the whole archive in memory, which is wrong here; `react-native-zip-archive` is a
+native build dependency for one mode of a format.
+
+The advisory did not appear in this run, correctly: the document was already on the phone, so
+`planDocumentCollection` reported nothing to collect. **The advisory path is therefore unverified
+on a device** — it needs a document this phone does not hold, which needs a second machine.
+
+**Still not implemented: importing an archive.** Export writes a zip; `importBackup` still takes a
+parsed `BackupData` and knows nothing about containers, so a `.zip` cannot be restored yet. The
+format and the document metadata are in place for it.
+
 ### Storage permission, and what is left of the refactor (2026-12-23)
 
 **Backup export now asks.** It wrote to Downloads without ever requesting
