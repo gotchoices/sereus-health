@@ -116,6 +116,36 @@ The advisory did not appear in this run, correctly: the document was already on 
 `planDocumentCollection` reported nothing to collect. **The advisory path is therefore unverified
 on a device** — it needs a document this phone does not hold, which needs a second machine.
 
+### A regression sweep across the app (2026-12-24)
+
+Every screen walked on the S7 (`478db6f0`, release build) after the core refactor, the documents
+work and the fixes above. What passed:
+
+- **Boot** clean, History rendering the imported entry with its document count badge.
+- **Catalog**: create a Type, the duplicate-name rule, add an item, inline-create its category,
+  and the item appearing under the new Type. (Three bugs found and fixed getting here — see above.)
+- **Logging**: a new entry wrote `INSERT INTO log_entries` + `log_entry_items` and appeared at the
+  top of History.
+- **Edit**: the entry loaded with its item — the `items` field the new contract test pins — took a
+  comment, and saved as delete-children / update-parent / re-insert.
+- **Delete**: the full transaction including `DELETE FROM log_entry_documents`, correct on a strand
+  that has the table.
+- **Graphs**: `plottableItems` offered both items grouped by category, the series rendered, the
+  graph saved and listed.
+- **Reminders**: the inactivity interval set and stuck.
+- **Assistant**: loads to its unconfigured state with no errors. Not exercised further — that needs
+  an API key, which is the owner's.
+
+**One cosmetic defect, not fixed:** a graph over "All time" labels its range `Dec 31 - Dec 23`.
+`computeDateRange('all')` returns `start: '1970-01-01'`, which formats as Dec 31 **1969** in any
+zone west of UTC. The data is right and the curve is right; only the label is nonsense. Worth
+either formatting the epoch start as "All time" or clamping it to the first entry.
+
+**Not reachable on a device here:** the schema-behind path. A fresh install founds its strand at
+version 2, and the S7's record has been cleared since it last held version 1 data, so there is no
+longer a device in that state to drive. The behaviour is covered by `src/db/schemaBehind.test.ts`
+against a database built without the table; the UI copy itself is unverified on glass.
+
 ### Importing a whole-record archive (2026-12-23)
 
 Import now reads a `.zip`: the index from the end of the file, `backup.yaml` from inside it, and
