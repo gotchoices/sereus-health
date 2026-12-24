@@ -31,6 +31,7 @@ import {
   type StrandCommitDurability,
   type StrandCommitHeld,
   type StrandInstance,
+  type StrandAppSchemaDeferred,
   type StrandAppSchemaState,
   type StrandOfflineQueue,
   type StrandOfflineStatus,
@@ -316,6 +317,23 @@ class CadreServiceImpl {
         try { h(e.transactionId); } catch (err) { logger.warn('commit-held handler failed:', err); }
       }
     });
+
+    // An App schema upgrade that did not land at connect says here WHY it is waiting, which is the
+    // one fact that distinguishes a refusal that passes by itself (`queue` -- it clears when the
+    // offline queue drains) from one that needs another machine (`cohort`). Nothing recorded it
+    // before, so an upgrade that silently stayed on the old schema left only its symptom behind:
+    // a `RelationNotFoundError` for whatever table the new version added.
+    phone.on('strand:app-schema-deferred', (e: StrandAppSchemaDeferred) => {
+      if (e.strandId !== this._strandId) return;
+      logger.warn(
+        `App schema apply DEFERRED, waiting for ${e.waitingFor}`
+        + (e.transactionIds.length ? ` (${e.transactionIds.length} queued tx)` : ''),
+      );
+    });
+    phone.on('strand:app-schema-applied', (e: { strandId: string }) => {
+      if (e.strandId !== this._strandId) return;
+      logger.info('App schema apply LANDED');
+    });
   }
 
   /** The lifecycle runner's state: background / resuming / degraded (a resume that timed out). */
@@ -496,6 +514,28 @@ class CadreServiceImpl {
     this.healthStrand = instance;
     this.hibernated = false;
     logger.info(`Health strand woke in ${Date.now() - started} ms`);
+    this.logAppSchema('wake');
+  }
+
+  /**
+   * What App schema this record is actually running, every time it opens.
+   *
+   * The version this build declares and the version the strand runs are two different numbers, and
+   * they part company silently: a strand records the new number before applying it, and an apply
+   * that is refused leaves the database on the old schema while the record reads as new. Until
+   * this line existed the only evidence of that was whatever error the missing table produced.
+   */
+  private logAppSchema(when: string): void {
+    try {
+      const state = this.healthStrand?.database?.appSchemaState();
+      const recorded = this.healthStrand?.sAppInfo?.schemaVersion;
+      logger.info(
+        `App schema [${when}]: build declares ${SAPP_SCHEMA_VERSION}, `
+        + `strand records ${recorded ?? '?'}, apply state ${state ?? 'unknown'}`,
+      );
+    } catch (err) {
+      logger.warn('could not read app schema state:', err);
+    }
   }
 
   private async doStart(): Promise<void> {
@@ -525,6 +565,7 @@ class CadreServiceImpl {
       this.healthStrand = instance;
       this.strandNode = node;
       logger.info('Health strand ready:', strandId);
+      this.logAppSchema('start');
       runner.start(); // idempotent
     } catch (err) {
       this._startError = err instanceof Error ? err.message : String(err);
