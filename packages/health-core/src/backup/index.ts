@@ -7,6 +7,7 @@
  */
 import { getDatabase, ready, withBulkWrite } from '../sereus/host';
 import { createLogger } from '../util/logger';
+import { fromDbDatetime } from '../util/datetime';
 import {
   getAllCatalogBundles,
   importCanonicalCatalog,
@@ -14,12 +15,45 @@ import {
 } from '../db/catalog';
 import { getAllLogEntries, createLogEntriesBulk, type CreateLogEntryInput } from '../db/logEntries';
 import { clearAllData } from '../db/clear';
+export { planDocumentCollection, type DocumentCollectionPlan } from './plan';
 
 const logger = createLogger('backup');
+
+/**
+ * What a backup covers (`import-export.md` · What users can export).
+ *
+ * The user picks a SCOPE, never a format: the container follows from what is in it.
+ */
+export type BackupScope = 'whole-record' | 'log-history';
+
+/**
+ * One attached document, as a backup names it.
+ *
+ * `entry` is where the bytes live in the archive, and it is a **fingerprint of the contents** —
+ * the document's own blob reference, which is already a content address. Three things follow, and
+ * all three are the point: two documents may share a display name without colliding; the same
+ * document attached to two entries is stored once; and import idempotency needs no rule of its own,
+ * because re-importing finds the same bytes under the same name.
+ *
+ * The display name lives here, beside the reference — never in the archive path.
+ */
+export interface BackupDocument {
+  /** The archive entry holding the bytes, e.g. `documents/bafkrei…`. */
+  entry: string;
+  /** What to show the user. Not a path, and not unique. */
+  name: string;
+  mediaType: string | null;
+  size: number;
+}
 
 export interface BackupData {
   version: number;
   exportedAtUtc: string;
+  /**
+   * What the user asked for. Absent on a backup written before scopes existed, which is read as
+   * `log-history`: such a file has no documents in it, whatever it was called.
+   */
+  scope?: BackupScope;
   catalog: {
     types: Array<{ name: string }>;
     categories: Array<{ typeName: string; name: string }>;
@@ -57,7 +91,14 @@ export interface BackupData {
       }>;
     }>;
     comment?: string;
+    /** Archive entries of this entry's documents. Present only in a `whole-record` backup. */
+    documents?: string[];
   }>;
+  /**
+   * Metadata for every document the backup names — the bytes themselves are in the archive.
+   * Present only in a `whole-record` backup, and empty when the record has none.
+   */
+  documents?: BackupDocument[];
   settings: Record<string, any>;
 }
 
@@ -68,7 +109,8 @@ export interface BackupData {
  * zone offset. (Retired state and settings are not yet captured — see the
  * generated spec.)
  */
-export async function exportBackup(): Promise<BackupData> {
+export async function exportBackup(options: { scope?: BackupScope } = {}): Promise<BackupData> {
+  const scope: BackupScope = options.scope ?? 'log-history';
   await ready();
   const db = await getDatabase();
 
@@ -157,13 +199,67 @@ export async function exportBackup(): Promise<BackupData> {
     comment: entry.comment ?? undefined,
   }));
 
+  // Documents only in a whole-record backup, by definition: a log-history backup is the one that
+  // "never has to collect anything first" (`import-export.md`).
+  const documents = scope === 'whole-record' ? await collectDocumentMetadata(logs) : undefined;
+
   return {
     version: 1,
     exportedAtUtc: new Date().toISOString(),
+    scope,
     catalog: { types, categories, items, bundles },
     logs,
+    ...(documents ? { documents } : {}),
     settings: {}, // theme/reminders not yet persisted; API keys deliberately excluded (secure storage).
   };
+}
+
+/**
+ * Name every document the exported logs carry, and attach those names to the logs.
+ *
+ * Mutates `logs` to add each entry's `documents` list — deliberately, because the two must agree
+ * and building them apart is how they stop agreeing.
+ *
+ * The archive entry is the document's own blob reference, which is already a content address, so a
+ * document attached to two entries is named once and appears once in `documents`.
+ */
+async function collectDocumentMetadata(
+  logs: BackupData['logs'],
+): Promise<BackupDocument[]> {
+  const db = await getDatabase();
+  const byEntryId = new Map<string, string[]>();
+  const documents = new Map<string, BackupDocument>();
+
+  for await (const r of db.eval(
+    `SELECT d.entry_id AS entryId, d.name AS name, d.media_type AS mediaType, d.size AS size,
+            d.content AS content, e.timestamp AS ts, t.name AS typeName
+     FROM log_entry_documents d
+     JOIN log_entries e ON e.id = d.entry_id
+     JOIN types t ON t.id = e.type_id
+     WHERE d.content IS NOT NULL
+     ORDER BY d.added_at`,
+  )) {
+    const entry = `documents/${r.content as string}`;
+    if (!documents.has(entry)) {
+      documents.set(entry, {
+        entry,
+        name: r.name as string,
+        mediaType: (r.mediaType as string | null) ?? null,
+        size: Number(r.size ?? 0),
+      });
+    }
+    const key = `${fromDbDatetime(r.ts as string)}\u0000${r.typeName as string}`;
+    const list = byEntryId.get(key) ?? [];
+    if (!list.includes(entry)) list.push(entry);
+    byEntryId.set(key, list);
+  }
+
+  for (const log of logs) {
+    const key = `${log.timestampUtc}\u0000${log.typeName}`;
+    const entries = byEntryId.get(key);
+    if (entries?.length) log.documents = entries;
+  }
+  return Array.from(documents.values());
 }
 
 export interface ImportPreview {
