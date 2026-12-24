@@ -146,6 +146,42 @@ This file tracks open design questions for Sereus Health so they can be resolved
   - `schema/taxonomy.md`, `schema/bundles.md`, `schema/logging.md`
   - `specs/api/schema.md` now documents the local “data access” contract (not HTTP)
 
+- [ ] **Write validity for a record with more than one member — must be designed before production.**
+  Once a guest can write (`design/stories/web/02-provider.md`), the record needs rules on who may
+  change what (`design/specs/domain/logging.md` → Attribution, Who may change an entry). The stack
+  has everything required and an app schema that already does it; health's schema uses none of it.
+
+  *The mechanism.* There is no ambient writer identity in a strand — Optimystic checks nothing about
+  who commits. The writer signs a digest of the row and supplies its key and signature as Quereus
+  mutation context; a `CHECK` verifies them with
+  `verify(digest(…), context.Sig, context.Key, 'ed25519')`. Every member evaluates the schema, so an
+  invalid write is rejected by honest machines whatever software proposed it. So it is not quite "a
+  simple check that the writer may write to the table": it is a signature on every write, checked by
+  every member.
+
+  *The example to copy.* `sereus/schemas/chat.qsql` — an app schema. `Message` carries its author
+  (`ParticipantId`), declares `with context (ParticipantKey, ParticipantSignature)`, verifies against
+  keys the participant registered in the app's own `ParticipantKey` table, and is insert-only.
+  `sereus/schemas/strand.qsql` shows the same idiom for membership, and why authorizers are read from
+  `committed.<table>` (the pre-transaction snapshot) so a key cannot authorize itself in the same
+  transaction. `sereus/docs/schema-guide.md` is the authoring guide.
+
+  *What health has to decide*, because it differs from chat — entries are editable:
+  1. **Whose key signs.** Chat registers app-level keys per participant in its own table rather than
+     using the strand's membership key. Health likely should too (an `author_keys` table), which keeps
+     signing inside the app instead of needing the strand key exposed to it.
+  2. **Child rows.** An edit deletes and re-inserts `log_entry_items`, quantifier values and documents.
+     Each needs a rule tying it to the parent entry's author, or a guest could rewrite the contents of
+     an entry it may not alter by replacing its children.
+  3. **The owner's delete.** The owner may delete any entry but edit only their own, so delete and
+     update need different rules, and "is the owner" needs a key to check against.
+  4. **Existing rows.** Entries written before attribution have a null author and are the owner's.
+  5. **Signing on every write path.** `health-core`'s writes (`logEntries`, `documents`, catalog,
+     import, restore) all have to sign, which makes key access part of the strand host seam.
+
+  Lands with a schema version bump. Deferred deliberately: it is a design task in its own right, and
+  until it is done a guest is trusted, which the app must say plainly to anyone admitting one.
+
 ### Quereus Integration (IN PROGRESS - RN persistent store now working)
 
 **NOTE:** This section reflects a prior/legacy Quereus exploration. `apps/mobile` is now wired to use Quereus with a persistent store backend (`@quereus/store-rn` + `rn-leveldb`). Remaining work is adapter correctness, smoke suite validation, and hardening.
