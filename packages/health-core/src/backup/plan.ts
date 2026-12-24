@@ -9,7 +9,7 @@
  * before starting** and then **never refuse**: the advice is advice, and the user chooses. This is
  * the number behind that sentence.
  */
-import { getDatabase, strandBlobs } from '../sereus/host';
+import { getDatabase, newSchemaState, strandBlobs } from '../sereus/host';
 import type { BlobRef } from '@serfab/cadre-core';
 
 export interface DocumentCollectionPlan {
@@ -31,6 +31,10 @@ export interface DocumentCollectionPlan {
  * there is. The caller shows no advice, which is correct.
  */
 export async function planDocumentCollection(): Promise<DocumentCollectionPlan> {
+  // No table, so no documents to collect — and nothing to advise about.
+  if (newSchemaState() !== 'ready') {
+    return { total: 0, here: 0, toCollect: 0, bytesToCollect: 0 };
+  }
   const db = await getDatabase();
   const rows: Array<{ content: string; size: number }> = [];
   for await (const r of db.eval(

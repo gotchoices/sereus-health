@@ -6,7 +6,7 @@
  * ONE place the keep mark is rendered, so "kept elsewhere too" and "only on this device" are worded
  * the same wherever a document appears.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
@@ -20,6 +20,7 @@ import {
   type AttachedDocument,
   type PickedDocument,
 } from '../data/entryDocuments';
+import { newSchemaState } from '@serfab/health-core';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 
@@ -42,6 +43,17 @@ export default function DocumentList(props: {
   const theme = useTheme();
   const t = useT();
   const [busy, setBusy] = useState(false);
+
+  /**
+   * Whether this record can hold documents at all.
+   *
+   * `log_entry_documents` arrived in schema 2, and a strand applies a new schema only once it can
+   * reach its cohort — so an install that predates documents and has no second machine never gets
+   * the table. Read after `attached` settles rather than on mount, because that is when the strand
+   * is known to be open; 'ready' until then, so nothing flickers on a healthy record.
+   */
+  const [schema, setSchema] = useState<'ready' | 'waiting' | 'failed'>('ready');
+  useEffect(() => { setSchema(newSchemaState()); }, [props.attached]);
 
   const add = async (pick: () => Promise<PickedDocument | null>) => {
     setBusy(true);
@@ -151,16 +163,26 @@ export default function DocumentList(props: {
         </View>
       ))}
 
-      {!props.attached.length && !props.pending.length ? (
+      {schema === 'ready' && !props.attached.length && !props.pending.length ? (
         <Text style={[typography.small, { color: theme.textSecondary, marginBottom: spacing[1] }]}>
           {t('documents.emptyHint')}
         </Text>
       ) : null}
 
-      <TouchableOpacity onPress={onAdd} style={styles.addRow} disabled={busy}>
-        <Ionicons name="attach-outline" size={18} color={theme.accentPrimary} />
-        <Text style={{ color: theme.accentPrimary, fontWeight: '600' }}>{t('documents.add')}</Text>
-      </TouchableOpacity>
+      {/* Say why rather than offer an attach that cannot land. */}
+      {schema === 'ready' ? (
+        <TouchableOpacity onPress={onAdd} style={styles.addRow} disabled={busy}>
+          <Ionicons name="attach-outline" size={18} color={theme.accentPrimary} />
+          <Text style={{ color: theme.accentPrimary, fontWeight: '600' }}>{t('documents.add')}</Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.addRow}>
+          <Ionicons name="time-outline" size={18} color={theme.textSecondary} />
+          <Text style={[typography.small, { color: theme.textSecondary, flex: 1 }]}>
+            {t(schema === 'failed' ? 'documents.waitingFailed' : 'documents.waiting')}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

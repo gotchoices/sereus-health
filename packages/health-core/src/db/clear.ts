@@ -1,5 +1,5 @@
 import { withWrite } from '../sync/writeLane';
-import { getDatabase } from '../sereus/host';
+import { getDatabase, newSchemaState } from '../sereus/host';
 
 // Child → parent order so foreign keys stay satisfied at every step.
 // (Plain full-table DELETEs are safe on Quereus ≥4.3.1 — the scanning-DELETE
@@ -31,7 +31,11 @@ async function clearAllDataTx(): Promise<void> {
   const db = await getDatabase();
   await db.exec('BEGIN');
   try {
+    // A strand still on schema 1 has no `log_entry_documents` to clear, and naming it would fail
+    // the whole clear — taking Replace-mode restore with it.
+    const documentsExist = newSchemaState() === 'ready';
     for (const table of CLEAR_ORDER) {
+      if (table === 'log_entry_documents' && !documentsExist) continue;
       await db.exec(`DELETE FROM ${table}`);
     }
     await db.exec('COMMIT');

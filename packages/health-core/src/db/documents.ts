@@ -8,8 +8,14 @@
  *
  * Write order is therefore: put the bytes, then insert the row naming them.  No reader ever sees a
  * reference to bytes that were never stored.
+ *
+ * **Every entry point checks `newSchemaState()` first.**  `log_entry_documents` arrived in schema
+ * version 2, and a strand only applies a new schema when it can reach its cohort — so a phone that
+ * is the sole member of an existing strand stays on version 1 for ever and the table is simply not
+ * there.  Reads answer empty, writes refuse with a sentence naming the reason.  Before this, every
+ * one of them threw `RelationNotFoundError` from inside Quereus, once per History page.
  */
-import { getDatabase } from '../sereus/host';
+import { DocumentsUnavailableError, getDatabase, newSchemaState } from '../sereus/host';
 import { newUuid } from '../util/index';
 import { withWrite } from '../sync/writeLane';
 
@@ -50,6 +56,7 @@ function toDocument(row: Record<string, unknown>): EntryDocument {
 
 /** Every document on one entry, oldest first (the order they were attached). */
 export async function getEntryDocuments(entryId: string): Promise<EntryDocument[]> {
+  if (newSchemaState() !== 'ready') return [];
   const db = await getDatabase();
   const out: EntryDocument[] = [];
   for await (const row of db.eval(
@@ -64,6 +71,7 @@ export async function getEntryDocuments(entryId: string): Promise<EntryDocument[
 
 /** One document by id, or null. */
 export async function getEntryDocument(documentId: string): Promise<EntryDocument | null> {
+  if (newSchemaState() !== 'ready') return null;
   const db = await getDatabase();
   const row = await db.get(
     `SELECT id, entry_id AS entryId, name, media_type AS mediaType, size, content, added_at AS addedAt
@@ -80,7 +88,7 @@ export async function getEntryDocument(documentId: string): Promise<EntryDocumen
  */
 export async function getDocumentCounts(entryIds: readonly string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
-  if (!entryIds.length) return counts;
+  if (!entryIds.length || newSchemaState() !== 'ready') return counts;
   const db = await getDatabase();
   const placeholders = entryIds.map(() => '?').join(',');
   for await (const r of db.eval(
@@ -96,6 +104,8 @@ export async function getDocumentCounts(entryIds: readonly string[]): Promise<Ma
 
 /** Insert a document row from inside the write lane. The bytes must already be put. */
 export async function createEntryDocumentTx(input: CreateEntryDocumentInput): Promise<string> {
+  const state = newSchemaState();
+  if (state !== 'ready') throw new DocumentsUnavailableError(state);
   const db = await getDatabase();
   const id = input.id ?? newUuid();
   // One statement, no BEGIN: a single insert is atomic, and wrapping it would make this the open
@@ -114,6 +124,7 @@ export async function createEntryDocument(input: CreateEntryDocumentInput): Prom
 
 /** Remove one document row. The stack reclaims the bytes once no row references them. */
 export async function deleteEntryDocumentTx(documentId: string): Promise<void> {
+  if (newSchemaState() !== 'ready') return;
   const db = await getDatabase();
   await db.exec('DELETE FROM log_entry_documents WHERE id = ?', [documentId]);
 }

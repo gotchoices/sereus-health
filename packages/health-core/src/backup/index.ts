@@ -5,7 +5,7 @@
  * and there is no fixture-backed backup anyone would want. What it needs is round-trip tests
  * against a real database -- which is exactly what the core can now do and the app never could.
  */
-import { getDatabase, ready, withBulkWrite } from '../sereus/host';
+import { getDatabase, newSchemaState, ready, withBulkWrite } from '../sereus/host';
 import { createLogger } from '../util/logger';
 import { fromDbDatetime } from '../util/datetime';
 import {
@@ -239,6 +239,9 @@ export async function exportBackup(options: { scope?: BackupScope } = {}): Promi
 async function collectDocumentMetadata(
   logs: BackupData['logs'],
 ): Promise<BackupDocument[]> {
+  // A strand still on schema 1 holds no documents, so a whole-record backup of it is exactly its
+  // log history — and `needsArchive` will say so, giving plain YAML rather than an empty archive.
+  if (newSchemaState() !== 'ready') return [];
   const db = await getDatabase();
   const byEntryId = new Map<string, string[]>();
   const documents = new Map<string, BackupDocument>();

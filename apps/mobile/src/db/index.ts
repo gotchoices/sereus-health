@@ -43,6 +43,7 @@ setStrandHost({
   withBulkWrite: (fn) => cadreServiceLazy().withStrandOnline(fn),
   blobs: () => cadreServiceLazy().blobs(),
   offlineQueue: () => cadreServiceLazy().offlineQueue(),
+  appSchemaState: () => cadreServiceLazy().appSchemaState(),
   commitDurability: (txId) => cadreServiceLazy().commitDurability(txId),
   onStrandReplaced: (handler) => cadreServiceLazy().onStrandReplaced(handler),
   onCommitHeld: (handler) => cadreServiceLazy().onCommitHeld(handler),

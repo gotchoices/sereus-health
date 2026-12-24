@@ -6,7 +6,7 @@
  * "somewhere" means. Serialising the backup to YAML is also the target's — health's app already
  * has `js-yaml`, a CLI may want JSON, and the core has no opinion worth a dependency.
  */
-import { getDatabase, strandBlobs } from '../sereus/host';
+import { getDatabase, newSchemaState, strandBlobs } from '../sereus/host';
 import { fromDbDatetime } from '../util/datetime';
 import { createEntryDocumentTx } from '../db/documents';
 import { readZipEntry, readZipEntryText, readZipIndex, type ReadAt, type ZipIndexEntry } from './unzip';
@@ -145,6 +145,17 @@ export async function restoreArchiveDocuments(
   const result: DocumentRestoreResult = { added: 0, skipped: 0, errors: [] };
   const metadata = new Map((backup.documents ?? []).map((d) => [d.entry, d]));
   if (!metadata.size) return result;
+
+  // Reported once, naming the documents, rather than per document: the reason is the same for all
+  // of them and it is about this device, not about the backup.
+  if (newSchemaState() !== 'ready') {
+    result.errors.push(
+      `${metadata.size} document${metadata.size === 1 ? '' : 's'} could not be restored: this `
+      + 'record is still on an older schema. The entries were imported; import the backup again '
+      + 'once the record has caught up, or clear this device and import into a fresh record.',
+    );
+    return result;
+  }
 
   const blobs = strandBlobs();
   if (!blobs) {

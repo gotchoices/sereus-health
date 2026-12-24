@@ -31,6 +31,7 @@ import {
   type StrandCommitDurability,
   type StrandCommitHeld,
   type StrandInstance,
+  type StrandAppSchemaState,
   type StrandOfflineQueue,
   type StrandOfflineStatus,
   type StrandQueueState,
@@ -721,6 +722,21 @@ class CadreServiceImpl {
   /** The health strand's offline queue (entries, status, outcomes), or undefined before it opens. */
   offlineQueue(): StrandOfflineQueue | undefined {
     return this.healthStrand?.database?.offline;
+  }
+
+  /**
+   * Whether the strand is running the App schema THIS build declared, or still an earlier one.
+   *
+   * The version is recorded before the apply and the apply writes the strand's catalog, which
+   * needs the cohort whether or not offline mode is on. So a strand whose only member is this
+   * phone reports `'waiting-for-cohort'` indefinitely and the tables schema 2 added are simply
+   * absent. The core asks this before touching `log_entry_documents`, so the answer reaches the
+   * user as a sentence instead of a `RelationNotFoundError` per History page.
+   *
+   * Undefined before the strand opens, which the core reads as "no strand", not as "behind".
+   */
+  appSchemaState(): StrandAppSchemaState | undefined {
+    return this.healthStrand?.database?.appSchemaState();
   }
 
   /** Every status of every health-strand transaction in the offline queue. Survives node restarts. */

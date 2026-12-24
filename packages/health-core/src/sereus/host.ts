@@ -20,6 +20,7 @@
  */
 import type { Database } from '@quereus/quereus';
 import type {
+  StrandAppSchemaState,
   StrandBlobs,
   StrandCommitDurability,
   StrandOfflineQueue,
@@ -59,6 +60,17 @@ export interface StrandHost {
 
   /** The strand's offline queue: entries, per-transaction status, outcomes. */
   offlineQueue?(): StrandOfflineQueue | undefined;
+
+  /**
+   * Whether the strand is actually running the App schema this build asked for.
+   *
+   * A strand records the new version *before* applying it, and the apply writes the strand's
+   * catalog — which needs the cohort, offline mode or not. So a strand whose only member is this
+   * phone comes up on the *previous* schema and retries for ever: tables added in the new version
+   * do not exist, and querying one throws. Undefined when the target has no strand, which is not
+   * the same as a strand that is behind. See `docs/strands/app-schema.md`.
+   */
+  appSchemaState?(): StrandAppSchemaState | undefined;
 
   /**
    * What is known about one commit by its `StampId()`: whether another machine holds it, and
@@ -133,6 +145,38 @@ export async function withBulkWrite<T>(fn: () => Promise<T>): Promise<T> {
 /** Make the database usable, if the target has anything to do. Safe to call on every read. */
 export async function ready(): Promise<void> {
   await host?.ready?.();
+}
+
+/**
+ * Whether tables added by the newest schema can be queried.
+ *
+ * - `ready` — they exist. Also the answer when the target has no strand at all: an in-memory
+ *   database runs whatever schema it was built with, and there is nothing for an apply to wait on.
+ * - `waiting` — the strand is still on an older schema. The tables do not exist and queries against
+ *   them throw. On a phone with no second machine this is permanent, not transient.
+ * - `failed` — a retry gave up for some other reason.
+ *
+ * Reads degrade to empty on anything but `ready`; writes refuse with {@link DocumentsUnavailableError}.
+ * The point is that "your documents are waiting for another machine" is a true sentence the user can
+ * act on, where `RelationNotFoundError` once a boot is neither.
+ */
+export function newSchemaState(): 'ready' | 'waiting' | 'failed' {
+  const state = host?.appSchemaState?.();
+  if (state === undefined || state === 'applied') return 'ready';
+  return state === 'failed' ? 'failed' : 'waiting';
+}
+
+/** Thrown when a write needs a table the strand's schema has not caught up to. */
+export class DocumentsUnavailableError extends Error {
+  constructor(readonly state: 'waiting' | 'failed') {
+    super(
+      state === 'waiting'
+        ? 'This record is still on an older schema, so documents cannot be stored yet. '
+          + 'Applying a schema needs another machine on the strand.'
+        : 'This record failed to move to the schema that stores documents.',
+    );
+    this.name = 'DocumentsUnavailableError';
+  }
 }
 
 /** This strand's large values, or undefined when there is no strand or it is not open. */

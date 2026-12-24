@@ -20,6 +20,8 @@ export {
   noteLogActivity,
   ready,
   withBulkWrite,
+  newSchemaState,
+  DocumentsUnavailableError,
   type StrandHost,
 } from './sereus/host';
 export * from './db/catalog';

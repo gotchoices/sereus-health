@@ -1,4 +1,4 @@
-import { getDatabase } from '../sereus/host';
+import { getDatabase, newSchemaState } from '../sereus/host';
 import { captureUtcOffsetMinutes, fromDbDatetime, newUuid, toDbDatetime } from '../util/index';
 import { noteLogActivity } from '../sereus/host';
 import { withWrite } from '../sync/writeLane';
@@ -268,7 +268,13 @@ export async function deleteLogEntryTx(entryId: string, onTxId?: (txId: string) 
     // Documents go with the entry (`domain/logging.md` → Deletion / integrity). Only the rows: the
     // stack reclaims a document's bytes once no row references them, and a copy already shared
     // elsewhere is not reached (`domain/documents.md` → Removal).
-    await db.exec('DELETE FROM log_entry_documents WHERE entry_id = ?', [entryId]);
+    //
+    // Skipped where the strand never applied schema 2: the table does not exist, and naming it
+    // would throw inside the transaction and roll the whole delete back — so an existing install
+    // that cannot reach a cohort could not delete an entry at all.
+    if (newSchemaState() === 'ready') {
+      await db.exec('DELETE FROM log_entry_documents WHERE entry_id = ?', [entryId]);
+    }
     await db.exec('DELETE FROM log_entries WHERE id = ?', [entryId]);
     const txId = await stampOf(db);
     // Offline mode reports the transaction's first status from inside the COMMIT: let the
