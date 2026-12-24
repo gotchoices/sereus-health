@@ -5,6 +5,7 @@ import {
   getConfigureCatalog,
   getCategories,
   createCategory,
+  createType,
   renameCategory,
   setCategoryRetired,
   deleteCategory,
@@ -14,6 +15,7 @@ import {
   type CategoryRow,
 } from '../data/configureCatalog';
 import EditCategoryModal from '../components/EditCategoryModal';
+import NewTypeModal from '../components/NewTypeModal';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 
@@ -54,6 +56,7 @@ export default function ConfigureCatalog(props: {
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [catModal, setCatModal] = useState<{ mode: 'create' | 'edit'; category?: CategoryRow } | null>(null);
+  const [typeModal, setTypeModal] = useState(false);
   const bump = () => setReloadKey((n) => n + 1);
 
   useEffect(() => {
@@ -137,8 +140,10 @@ export default function ConfigureCatalog(props: {
   }, [filterText, filterVisible, categories]);
 
   const onPressAdd = () => {
+    // With no Type selected there is nothing to add an item *to*, so + means "add a Type". That
+    // is also the only way out of an empty catalog that does not involve importing one.
     if (!selectedType) {
-      Alert.alert(t('common.notImplementedTitle'), t('common.notImplementedBody'));
+      setTypeModal(true);
       return;
     }
     if (viewMode === 'categories') {
@@ -246,6 +251,17 @@ export default function ConfigureCatalog(props: {
       >
         <Text style={[styles.ctaButtonOutlineText, { color: theme.accentPrimary }]}>
           {t('configureCatalog.emptyBrowseOnline')}
+        </Text>
+      </TouchableOpacity>
+
+      {/* The by-hand route. Last of the three because importing is the faster start for most
+          people, but present, because without it "Start from scratch" is a dead end. */}
+      <TouchableOpacity
+        style={[styles.ctaButtonOutline, { borderColor: theme.accentPrimary }]}
+        onPress={() => setTypeModal(true)}
+      >
+        <Text style={[styles.ctaButtonOutlineText, { color: theme.accentPrimary }]}>
+          {t('configureCatalog.emptyCreateType')}
         </Text>
       </TouchableOpacity>
     </View>
@@ -504,6 +520,21 @@ export default function ConfigureCatalog(props: {
           )}
         </>
       )}
+
+      {/* Type create modal */}
+      {typeModal ? (
+        <NewTypeModal
+          visible
+          existingNames={types.map((n) => n.toLowerCase())}
+          onCancel={() => setTypeModal(false)}
+          onSave={async (name) => {
+            await createType(name);
+            setTypeModal(false);
+            setSelectedType(name);
+            bump();
+          }}
+        />
+      ) : null}
 
       {/* Category create/edit modal */}
       {catModal && selectedType ? (

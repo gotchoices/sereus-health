@@ -2,6 +2,7 @@
 import { ready } from '../../sereus/host';
 import {
   createCategory,
+  createType,
   deleteCategory,
   getAllCatalogBundles,
   getAllCatalogItems,
@@ -128,6 +129,11 @@ export function createLiveCatalog(): CatalogModel {
           .map((m, displayOrder) => ({ itemId: m.itemId, displayOrder })),
       });
       return { id };
+    },
+
+    async createType(name: string): Promise<void> {
+      await ready();
+      await createType(name);
     },
 
     async createCategory(typeName: string, name: string): Promise<void> {

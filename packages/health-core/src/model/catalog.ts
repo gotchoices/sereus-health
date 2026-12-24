@@ -99,6 +99,14 @@ export interface CatalogModel {
   /** Create or update a bundle and its membership. Returns its id. */
   saveBundle(bundle: BundleEdit): Promise<{ id: string }>;
 
+  /**
+   * Create a Type by name. Throws `duplicate-name` if one already has it, ignoring case.
+   *
+   * Without this a catalog could only ever arrive by import: every other catalog screen starts
+   * from a Type, so a user with none had nowhere to begin.
+   */
+  createType(name: string): Promise<void>;
+
   createCategory(typeName: string, name: string): Promise<void>;
   renameCategory(categoryId: string, newName: string): Promise<void>;
   setCategoryRetired(categoryId: string, retired: boolean): Promise<void>;

@@ -38,8 +38,21 @@ Manage the catalog of items, categories, and bundles used for logging. The catal
 
 - Located in the header (upper-right).
 - Behavior depends on the active view:
+  - No Type selected → create a new Type. There is nothing to add an item *to* yet, and this is the
+    only route into an empty catalog that does not involve importing one.
   - Items → create a new Item (with Type pre-selected)
   - Bundles → create a new Bundle (with Type pre-selected)
+  - Categories → create a new Category
+
+### Creating a Type
+
+- Name only. A Type has no parent, and retiring or deleting one is not offered here: the entries
+  that reference it make that a different question from renaming a category.
+- **Names are unique, ignoring case.** Someone typing "activity" beside an existing "Activity" means
+  the existing one. Checked in the app against the Types on screen *and* in the core against the
+  database, because another device may have added the same name since the screen loaded.
+- Surrounding whitespace is trimmed rather than stored.
+- On success the new Type becomes the selected one, so the next tap adds an item to it.
 
 ### Empty states (required)
 
@@ -48,7 +61,8 @@ Manage the catalog of items, categories, and bundles used for logging. The catal
 - Show a “Get started” panel with:
   - **Import minimal starter categories (built-in)** (see `design/specs/mobile/global/general.md`)
   - **Browse more catalogs (online)** (see `design/specs/mobile/global/general.md`)
-  - A clear path to create the first Type (via (+) Add, if supported; otherwise via a Settings/Catalog flow)
+  - **Create a type by hand** — the by-hand route, listed last because importing is the faster
+    start for most people. Without it "Start from scratch" is a dead end.
 
 **Items empty** (for the selected Type):
 

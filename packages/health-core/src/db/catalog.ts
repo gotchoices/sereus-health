@@ -128,6 +128,29 @@ export async function getCategoriesWithCounts(typeName: string): Promise<Categor
   return rows;
 }
 
+/**
+ * Create a Type by name, and return its id.
+ *
+ * Unlike `getOrCreateType` — which exists for import, where meeting a name twice means the same
+ * Type — this refuses a name already taken, case-insensitively. A user typing "activity" next to an
+ * existing "Activity" means the existing one and would be surprised by a second; `name` is `unique`
+ * in the schema, so the insert would fail anyway, but on exact case and with a stack error.
+ */
+async function createTypeTx(name: string): Promise<string> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('empty-name');
+  const db = await getDatabase();
+  const dup = await db.prepare('SELECT id FROM types WHERE lower(name) = lower(?)');
+  const existing = await dup.get([trimmed]);
+  await dup.finalize();
+  if (existing) throw new Error('duplicate-name');
+
+  const id = newUuid();
+  // Last in the list until the user orders them; `display_order` 999 is what import uses too.
+  await db.exec('INSERT INTO types (id, name, display_order) VALUES (?, ?, ?)', [id, trimmed, 999]);
+  return id;
+}
+
 /** Create a category under a Type (idempotent by unique `(type_id, name)`). */
 async function createCategoryTx(typeName: string, name: string): Promise<string> {
   const db = await getDatabase();
@@ -626,6 +649,9 @@ export async function getAllCatalogBundles(): Promise<Array<{ id: string; name: 
 
 /** `insertCatalogItem`, serialized with every other write (src/sync/writeLane.ts). */
 export const insertCatalogItem: typeof insertCatalogItemTx = (...args) => withWrite(() => insertCatalogItemTx(...args));
+
+/** `createType`, serialized with every other write (src/sync/writeLane.ts). */
+export const createType: typeof createTypeTx = (...args) => withWrite(() => createTypeTx(...args));
 
 /** `createCategory`, serialized with every other write (src/sync/writeLane.ts). */
 export const createCategory: typeof createCategoryTx = (...args) => withWrite(() => createCategoryTx(...args));
