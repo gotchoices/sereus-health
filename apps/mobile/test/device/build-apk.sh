@@ -25,6 +25,11 @@ ADB=(adb ${DEVICE:+-s "$DEVICE"})
 APKSIGNER="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/ | tail -1)apksigner"
 want=$(keytool -list -v -keystore "$KEYSTORE" -storepass android 2>/dev/null | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')
 
+# The assistant's context pack is generated from design/specs. `prestart` rebuilds it for Metro,
+# but a release bundle never runs that, so a device build would otherwise ship whatever pack was
+# last committed -- which is how the assistant came to be told a schema without documents in it.
+(cd "$HERE/../.." && node scripts/build-assistant-pack.js)
+
 (
   cd "$ANDROID"
   # Explicit, whatever the calling shell exports: the debug keystore, never the owner's key.
