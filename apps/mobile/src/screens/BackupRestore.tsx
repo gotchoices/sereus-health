@@ -8,6 +8,7 @@ import yaml from 'js-yaml';
 import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 import { clearAllData } from '../db/clear';
+import { requestBackupStoragePermission } from '../util/storagePermission';
 import { createLogger, track } from '@serfab/health-core';
 import { exportBackup, importBackup, type BackupData, type ImportPreview, type ImportProgress } from '../data/backup';
 
@@ -38,6 +39,17 @@ export default function BackupRestore(props: BackupRestoreProps) {
         lineWidth: -1, // Don't wrap long lines
         noRefs: true, // Don't use anchors/aliases
       });
+
+      // Ask before writing, not after failing: an older Android refuses the Downloads write with a
+      // raw EACCES, which told the user a path instead of what to do about it.
+      if ((await requestBackupStoragePermission()) === 'denied') {
+        Alert.alert(
+          'Permission needed',
+          'Sereus Health needs permission to save files so your backup lands in Downloads. '
+          + 'You can allow it in Settings › Apps › Sereus Health › Permissions.',
+        );
+        return;
+      }
 
       // Generate filename with timestamp
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);

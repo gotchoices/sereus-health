@@ -10,6 +10,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Backup export writes to the shared Downloads folder so the user keeps their own copy
+         (domain/import-export.md).  Declared explicitly rather than inherited from a dependency's
+         merged manifest, and capped at API 28: from Android 10 scoped storage ignores it, and the
+         app must not ask for something that is no longer the user's decision.  Requested at run
+         time by src/util/storagePermission.ts. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <!-- Reminder notifications (notifee). POST_NOTIFICATIONS is the Android 13+ runtime
          permission. notifee's AAR injects SCHEDULE_EXACT_ALARM; we schedule only inexact
          (SET_AND_ALLOW_WHILE_IDLE) alarms, so strip it to satisfy Google Play's policy. -->
