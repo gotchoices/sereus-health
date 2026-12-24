@@ -11,6 +11,8 @@ import { clearAllData } from '../db/clear';
 import { requestBackupStoragePermission } from '../util/storagePermission';
 import { createLogger, track } from '@serfab/health-core';
 import { exportBackup, importBackup, type BackupData, type ImportPreview, type ImportProgress } from '../data/backup';
+import { needsArchive, writeArchiveFile } from '../data/backupArchive';
+import { planDocumentCollection, type BackupScope } from '@serfab/health-core';
 
 const logger = createLogger('BackupRestore');
 
@@ -25,13 +27,59 @@ export default function BackupRestore(props: BackupRestoreProps) {
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
 
+  /**
+   * Ask what the backup should cover, and — for the whole record — what collecting it will cost.
+   *
+   * `import-export.md` · Running a whole-record backup: say what it will cost before starting, and
+   * NEVER refuse. The phone may always produce one; it just says when a cadron would do it better.
+   */
+  const chooseScope = (): Promise<BackupScope | null> =>
+    new Promise((resolve) => {
+      Alert.alert(
+        'What should the backup include?',
+        'Your whole record keeps your documents with it. Your log history is just the entries — '
+        + 'small, and quick wherever you run it.',
+        [
+          { text: 'Whole record', onPress: () => resolve('whole-record') },
+          { text: 'Log history only', onPress: () => resolve('log-history') },
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(null) },
+      );
+    });
+
+  /** Advise when documents would have to be collected first. Resolves false only if the user stops. */
+  const confirmCollection = async (): Promise<boolean> => {
+    const plan = await planDocumentCollection();
+    if (plan.toCollect === 0) return true;
+    const mb = Math.max(1, Math.round(plan.bytesToCollect / (1024 * 1024)));
+    return new Promise((resolve) => {
+      Alert.alert(
+        'This will take a while here',
+        `${plan.toCollect} of your ${plan.total} documents (about ${mb} MB) are not on this phone yet, `
+        + 'so they have to be collected first. One of your always-on cadrons already has them and '
+        + 'would do this faster.',
+        [
+          { text: 'Go ahead anyway', onPress: () => resolve(true) },
+          { text: 'Stop', style: 'cancel', onPress: () => resolve(false) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      );
+    });
+  };
+
   const handleExportBackup = async () => {
     if (isExporting) return;
+
+    const scope = await chooseScope();
+    if (!scope) return;
+    if (scope === 'whole-record' && !(await confirmCollection())) return;
+
     setIsExporting(true);
 
     try {
       // Export data
-      const backupData = await track(exportBackup());
+      const backupData = await track(exportBackup({ scope }));
 
       // Convert to YAML
       const yamlContent = yaml.dump(backupData, {
@@ -51,16 +99,24 @@ export default function BackupRestore(props: BackupRestoreProps) {
         return;
       }
 
-      // Generate filename with timestamp
+      // Generate filename with timestamp. The EXTENSION follows the contents, never a choice the
+      // user made: a whole-record backup carrying documents is an archive; everything else is the
+      // readable YAML (`domain/import-export.md`).
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const filename = `sereus-health-backup-${timestamp}.yaml`;
+      const archived = needsArchive(backupData);
+      const stem = scope === 'whole-record' ? 'sereus-health-record' : 'sereus-health-logs';
+      const filename = `${stem}-${timestamp}.${archived ? 'zip' : 'yaml'}`;
 
       // Save to user-accessible Downloads directory (so user always has a local copy)
       const downloadsPath = Platform.OS === 'android'
         ? `${RNFS.DownloadDirectoryPath}/${filename}`
         : `${RNFS.DocumentDirectoryPath}/${filename}`; // iOS: Documents folder (backed up)
 
-      await RNFS.writeFile(downloadsPath, yamlContent, 'utf8');
+      if (archived) {
+        await track(writeArchiveFile(backupData, yamlContent, downloadsPath));
+      } else {
+        await RNFS.writeFile(downloadsPath, yamlContent, 'utf8');
+      }
       logger.info('Backup saved to:', downloadsPath);
 
       // Saving to the device IS the export. Sharing is a separate, optional step:
@@ -90,7 +146,7 @@ export default function BackupRestore(props: BackupRestoreProps) {
       await Share.open({
         title: 'Sereus Health Backup',
         url: Platform.OS === 'android' ? `file://${path}` : path,
-        type: 'text/yaml',
+        type: filename.endsWith('.zip') ? 'application/zip' : 'text/yaml',
         filename,
         saveToFiles: true,
       });

@@ -7,7 +7,7 @@
  * has `js-yaml`, a CLI may want JSON, and the core has no opinion worth a dependency.
  */
 import { strandBlobs } from '../sereus/host';
-import { writeZip, type ZipEntry } from './zip';
+import { utf8, writeZip, type ZipEntry } from './zip';
 import type { BackupData } from './index';
 
 /** Where the canonical file sits inside the archive. */
@@ -27,7 +27,8 @@ const FETCH_WAIT_MS = 30_000;
  * The archive, as chunks.
  *
  * `manifest` is the serialised backup — the target's YAML, so the bytes in the archive are exactly
- * the bytes it would have written on its own.
+ * the bytes it would have written on its own. Given as text, and encoded here with the writer's
+ * own UTF-8, so a caller needs no `TextEncoder`: React Native's types do not declare one.
  *
  * **A document that cannot be read stops the backup.** `import-export.md` is explicit that one is
  * "never silently omitted", and that a backup quietly missing a lab result is the worst failure
@@ -36,8 +37,9 @@ const FETCH_WAIT_MS = 30_000;
  */
 export async function* writeWholeRecordArchive(
   backup: BackupData,
-  manifest: Uint8Array,
+  manifest: string | Uint8Array,
 ): AsyncGenerator<Uint8Array> {
+  const manifestBytes = typeof manifest === 'string' ? utf8(manifest) : manifest;
   const documents = backup.documents ?? [];
   const blobs = documents.length ? strandBlobs() : undefined;
   if (documents.length && !blobs) {
@@ -45,7 +47,7 @@ export async function* writeWholeRecordArchive(
   }
 
   const entries = async function* (): AsyncGenerator<ZipEntry> {
-    yield { name: MANIFEST_ENTRY, size: manifest.length, bytes: [manifest] };
+    yield { name: MANIFEST_ENTRY, size: manifestBytes.length, bytes: [manifestBytes] };
     for (const doc of documents) {
       // `entry` is `documents/<reference>`; the reference is what the blob service takes.
       const ref = doc.entry.slice(doc.entry.indexOf('/') + 1);

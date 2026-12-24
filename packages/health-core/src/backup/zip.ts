@@ -57,7 +57,8 @@ class Crc32 {
   }
 }
 
-function utf8(text: string): Uint8Array {
+/** UTF-8 bytes, without needing `TextEncoder` — which React Native types do not declare. */
+export function utf8(text: string): Uint8Array {
   const out: number[] = [];
   for (const ch of text) {
     let code = ch.codePointAt(0)!;
