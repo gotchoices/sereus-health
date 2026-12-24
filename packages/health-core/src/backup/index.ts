@@ -16,6 +16,8 @@ import {
 import { getAllLogEntries, createLogEntriesBulk, type CreateLogEntryInput } from '../db/logEntries';
 import { clearAllData } from '../db/clear';
 export { planDocumentCollection, type DocumentCollectionPlan } from './plan';
+export { writeWholeRecordArchive, needsArchive, MANIFEST_ENTRY, DocumentUnavailableForBackupError } from './archive';
+export { ArchiveTooLargeError, MAX_ARCHIVE_BYTES } from './zip';
 
 const logger = createLogger('backup');
 
