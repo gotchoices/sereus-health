@@ -560,6 +560,8 @@ const en: Dict = {
   'documents.tooLargeTitle': 'Document is too large',
   'documents.unavailableTitle': 'Document not available',
   'documents.unavailableBody': 'It is not on this device yet, and no cadron holding it could be reached. Try again when one is online.',
+  'backupRestore.recordBehindTitle': 'This record cannot store documents yet',
+  'backupRestore.recordBehindBody': 'It was created before documents existed, and moving it over needs a cadron — a machine that stays on — to be reachable once. Your entries are safe and back up normally.\n\nTo move over now without waiting: export a backup, then Clear Local Data, then import the backup again. That starts a fresh record on the current format and loses nothing.',
   'documents.waiting': 'Documents are waiting for another machine. This record is still on an older format, and moving it over needs a cadron — a machine that stays on — to be reachable at least once.',
   'documents.waitingFailed': 'This record could not be moved to the format that stores documents. Your entries are safe; see Sereus Connections.',
   'documents.opening': 'Opening…',

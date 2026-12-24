@@ -100,6 +100,25 @@ The rules this places on every device:
 A device that already holds the documents — typically an always-on cadron — has little or nothing to
 collect, which is the whole reason the advice points there.
 
+## Backup as the way a record moves formats
+
+A record created before a format change may be unable to adopt the new one in place. Health's case
+is documents: `log_entry_documents` arrived with schema version 2, a strand applies a new schema
+only once it can reach its cohort, and a record whose only member is one phone therefore has no
+cohort to reach. It stays on the old format indefinitely, and no amount of waiting changes that.
+
+**Export, clear, import is the route, and it must stay lossless enough to be one.** The user exports
+a backup, clears local data — which founds a fresh record on the current format — and imports the
+backup back. Everything the backup carries survives; what it does not carry is lost, which is why
+the whole-record scope exists and why the archive round trip is tested byte-for-byte.
+
+This is a real obligation on the format, not a footnote: it is the only migration an owner running
+alone can perform, so anything the app lets a user create must be expressible in a backup. A feature
+whose data a backup cannot carry would strand every solo record that already exists.
+
+The app says so where the symptom appears — the Backup & Restore screen, when the record is behind —
+rather than leaving the user to infer it from documents that will not attach.
+
 ## Logs CSV export (stable header)
 
 ### Log entries CSV

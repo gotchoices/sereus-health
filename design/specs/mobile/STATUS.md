@@ -275,9 +275,26 @@ A fresh install is not a migration.
 
 **Health has a real gap here, and the doc names it.** `StrandDatabase.appSchemaState()` returns
 `'applied' | 'waiting-for-queue' | 'waiting-for-cohort' | 'failed'`, and the guidance is to "check
-it before relying on new tables or columns". Health checks nothing and queries the table directly,
-so the failure surfaces as a logged error per boot rather than as "your documents are waiting for
-another machine". Worth fixing when migration comes back up; deliberately not fixed now.
+it before relying on new tables or columns".
+
+**Fixed 2026-12-24.** `StrandHost.appSchemaState()` carries the answer and `newSchemaState()` maps
+it to `ready | waiting | failed`; every site naming `log_entry_documents` asks first. Reading all
+five sites found a second fault that nothing had exercised and that is worse than the logged error:
+`deleteLogEntryTx` names the table *inside its transaction*, so on such a device the statement
+throws, the transaction rolls back, and **an entry cannot be deleted at all**. `clearAllData` had
+the same shape, which would have taken Replace-mode restore with it. Both are now covered by tests
+that fail without their guards (`src/db/schemaBehind.test.ts`, against a database built without the
+table — the shape such a device actually has).
+
+What the user sees now: the Documents section says it is waiting for another machine instead of
+offering an attach that cannot land, and Backup & Restore names the one migration a solo owner can
+actually perform — export, Clear Local Data, import — which is lossless now that whole-record
+import works. Written up as an obligation on the format in `domain/import-export.md` → "Backup as
+the way a record moves formats".
+
+**Still upstream:** a node that is a strand's only member cannot apply its own schema. Health works
+around it rather than fixing it, which is the wrong way round for a repo whose job is to push sereus
+forward. Worth filing.
 
 Nothing was lost: the stack's own note is that this failure "locks members out; it never loses
 data", and that matches — every pre-existing entry still renders.

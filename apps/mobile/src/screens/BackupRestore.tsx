@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import RNFS from 'react-native-fs';
@@ -13,7 +13,7 @@ import { createLogger, track } from '@serfab/health-core';
 import { exportBackup, importBackup, type BackupData, type ImportPreview, type ImportProgress } from '../data/backup';
 import { needsArchive, writeArchiveFile } from '../data/backupArchive';
 import { looksLikeArchive, openArchiveFile } from '../data/backupArchiveRead';
-import { restoreArchiveDocuments, type OpenedArchive, type ReadAt } from '@serfab/health-core';
+import { newSchemaState, restoreArchiveDocuments, type OpenedArchive, type ReadAt } from '@serfab/health-core';
 import { planDocumentCollection, type BackupScope } from '@serfab/health-core';
 
 const logger = createLogger('BackupRestore');
@@ -31,6 +31,9 @@ export default function BackupRestore(props: BackupRestoreProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
+  /** Whether this record runs the schema that stores documents (see `newSchemaState`). */
+  const [schema, setSchema] = useState<'ready' | 'waiting' | 'failed'>('ready');
+  useEffect(() => { setSchema(newSchemaState()); }, []);
 
   /**
    * Ask what the backup should cover, and — for the whole record — what collecting it will cost.
@@ -385,6 +388,23 @@ export default function BackupRestore(props: BackupRestoreProps) {
             </Text>
           </View>
         </View>
+
+        {/* Why documents are missing, and the one route that does not need another machine.
+            Shown here because this screen is both where the symptom is felt -- a whole-record
+            backup that carries no documents -- and where the remedy lives. */}
+        {schema !== 'ready' ? (
+          <View style={[styles.hintBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
+            <View style={{ flex: 1, gap: spacing[1] }}>
+              <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+                {t('backupRestore.recordBehindTitle')}
+              </Text>
+              <Text style={[styles.hintText, { color: theme.textSecondary }]}>
+                {t('backupRestore.recordBehindBody')}
+              </Text>
+            </View>
+          </View>
+        ) : null}
 
         {/* Location Hint */}
         <View style={[styles.hintBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
