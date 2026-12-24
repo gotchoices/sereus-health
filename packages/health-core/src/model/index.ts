@@ -15,20 +15,25 @@
  * shares it; something that is not Sereus Health builds on the query layer directly, so one
  * product's screens never leak into the core.
  */
+import { createLiveCatalog } from './live/catalog';
 import { createLiveLogHistory } from './live/logHistory';
+import { createMockCatalog } from './mock/catalog';
 import { createMockLogHistory, type Variant } from './mock/logHistory';
+import type { CatalogModel } from './catalog';
 import type { LogHistoryModel } from './logHistory';
 
 export type { Variant } from './mock/logHistory';
 export * from './logHistory';
+export * from './catalog';
 
 export interface HealthModel {
   readonly logHistory: LogHistoryModel;
+  readonly catalog: CatalogModel;
 }
 
 /** The model over the registered strand host. */
 export function createLiveModel(): HealthModel {
-  return { logHistory: createLiveLogHistory() };
+  return { logHistory: createLiveLogHistory(), catalog: createLiveCatalog() };
 }
 
 /**
@@ -36,7 +41,7 @@ export function createLiveModel(): HealthModel {
  * a deep link can change it while the app runs (`?variant=empty`).
  */
 export function createMockModel(variant: () => Variant = () => 'happy'): HealthModel {
-  return { logHistory: createMockLogHistory(variant) };
+  return { logHistory: createMockLogHistory(variant), catalog: createMockCatalog(variant) };
 }
 
 let current: HealthModel | null = null;

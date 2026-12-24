@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The core has no node_modules of its own beyond its test tooling: it resolves the stack from the
@@ -7,7 +8,8 @@ import { resolve } from 'node:path';
  * a different one than the phone runs. The same mapping exists in `tsconfig.json` for tsc, which
  * does not read this file.
  */
-const APP_MODULES = resolve(__dirname, '../../apps/mobile/node_modules');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const APP_MODULES = resolve(HERE, '../../apps/mobile/node_modules');
 
 export default defineConfig({
   resolve: {
