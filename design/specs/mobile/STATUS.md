@@ -116,9 +116,41 @@ The advisory did not appear in this run, correctly: the document was already on 
 `planDocumentCollection` reported nothing to collect. **The advisory path is therefore unverified
 on a device** — it needs a document this phone does not hold, which needs a second machine.
 
-**Still not implemented: importing an archive.** Export writes a zip; `importBackup` still takes a
-parsed `BackupData` and knows nothing about containers, so a `.zip` cannot be restored yet. The
-format and the document metadata are in place for it.
+### Importing a whole-record archive (2026-12-23)
+
+Import now reads a `.zip`: the index from the end of the file, `backup.yaml` from inside it, and
+each document as its own ranged read. Entries restore first and documents after, because the
+document rows reference the entries the import has just made or matched.
+
+**Verified end to end on the S7** (`478db6f0`, release build): `pm clear`, import the archive
+exported earlier, "Import Complete — Added: 2, Documents: 1 added". The restored `lab-report.pdf`
+is listed on its entry at 698 B and opens. Re-exporting from the restored state produced a blob
+byte-identical to the original under the same CID
+(`bafkreibb3nr2x2ckbb7xzuirfrhyxb4bqlzd46eym4zklnk7awgkj4osxq`, sha2-256 verified against the
+content), and the two manifests differ only in `exportedAtUtc`.
+
+Two device-only faults this found, neither visible from a test:
+
+- **`RNFS.stat` cannot read a `content://` URI.** The picker hands one back; `RNFS.read` opens it
+  through the content resolver, but `stat` builds a `java.io.File` and fails with a Java
+  NullPointerException from inside the bridge (`PromiseImpl.reject, parameter code`) that names
+  nothing. The picker already reports the size, so the archive is opened with that instead. An
+  error with no message costs more to chase than the call was ever worth.
+- **A React state value read from an `Alert.alert` callback is a render stale.** The opened archive
+  was put in `useState` and read in `performImport`; both happen inside one event-handler chain, so
+  the read saw `null`. The entries restored and the documents silently did not — the only symptom
+  was a missing line in the completion dialog. The archive is now passed as an argument, the way
+  `backupData` already was. Anything set and read within a single chain of dialogs should be.
+
+**Unrelated, found while running the suites: `test/unit/App.test.tsx` does not load.** It is the
+template's "renders correctly" smoke test, and `App` now reaches the whole sereus stack, so
+loading it walks a chain of untransformed ESM in `node_modules`:
+`react-native-keyboard-controller` (native binding on import) → `react-native-vector-icons` →
+`@react-native-async-storage/async-storage` → `@serfab/cadre-core`, which jest's resolver cannot
+resolve at all. The first three each have a cheap fix (a local mock, a `transformIgnorePatterns`
+entry, the package's own mock); the fourth is the real wall and means either teaching jest the
+sereus stack or mocking `CadreService`. The other 14 tests pass. Worth deciding whether a test
+that boots a node is worth having before paying for it.
 
 ### Storage permission, and what is left of the refactor (2026-12-23)
 

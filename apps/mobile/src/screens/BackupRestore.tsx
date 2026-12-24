@@ -18,6 +18,9 @@ import { planDocumentCollection, type BackupScope } from '@serfab/health-core';
 
 const logger = createLogger('BackupRestore');
 
+/** An opened archive and the reader it came from, or null when the file was plain YAML. */
+type OpenedArchiveFile = { archive: OpenedArchive; read: ReadAt } | null;
+
 interface BackupRestoreProps {
   onBack: () => void;
 }
@@ -28,8 +31,6 @@ export default function BackupRestore(props: BackupRestoreProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
-  /** The opened archive a whole-record import is restoring from, if the picked file was one. */
-  const [pendingArchive, setPendingArchive] = useState<{ archive: OpenedArchive; read: ReadAt } | null>(null);
 
   /**
    * Ask what the backup should cover, and — for the whole record — what collecting it will cost.
@@ -185,15 +186,17 @@ export default function BackupRestore(props: BackupRestoreProps) {
       // declared by the user (`domain/import-export.md`), so this branches on the name only as a
       // first guess and lets the core refuse anything that is not what it looks like.
       let fileContent: string;
-      let archive: { archive: OpenedArchive; read: ReadAt } | null = null;
+      let archive: OpenedArchiveFile = null;
       if (looksLikeArchive(file.name ?? file.uri)) {
-        archive = await openArchiveFile(file.uri);
+        // The picker reports the size; `RNFS.stat` cannot read a content:// URI.
+        const size = file.size ?? 0;
+        if (!size) throw new Error('This file is empty, or its size could not be read.');
+        archive = await openArchiveFile(file.uri, Number(size));
         fileContent = archive.archive.manifest;
       } else {
         // In 'import' mode the file is already copied to app cache, so uri points at it.
         fileContent = await RNFS.readFile(file.uri, 'utf8');
       }
-      setPendingArchive(archive);
 
       // Parse YAML
       let backupData: BackupData;
@@ -209,7 +212,7 @@ export default function BackupRestore(props: BackupRestoreProps) {
       const preview = await track(importBackup(backupData, { mode: 'merge', dryRun: true }));
 
       // Show preview and ask for confirmation
-      showImportPreview(preview, backupData);
+      showImportPreview(preview, backupData, archive);
     } catch (err: unknown) {
       // Check if user cancelled using the package's error handling utilities
       if (isErrorWithCode(err) && err.code === errorCodes.OPERATION_CANCELED) {
@@ -226,7 +229,18 @@ export default function BackupRestore(props: BackupRestoreProps) {
     }
   };
 
-  const showImportPreview = (preview: ImportPreview, backupData: BackupData) => {
+  /**
+   * `archive` is threaded through the callbacks rather than held in state.
+   *
+   * It is set and read within one event-handler chain, so a `useState` value would still be the
+   * previous render's when `performImport` ran — the import then silently restored the entries and
+   * none of their documents. Passing it explicitly cannot go stale.
+   */
+  const showImportPreview = (
+    preview: ImportPreview,
+    backupData: BackupData,
+    archive: OpenedArchiveFile,
+  ) => {
     const totalAdd = preview.catalogItemsAdd + preview.bundlesAdd + preview.logsAdd;
     const totalUpdate = preview.catalogItemsUpdate + preview.bundlesUpdate + preview.logsUpdate;
     const totalSkip = preview.catalogItemsSkip + preview.bundlesSkip + preview.logsSkip;
@@ -249,25 +263,29 @@ export default function BackupRestore(props: BackupRestoreProps) {
       message,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Merge', onPress: () => performImport(backupData, 'merge') },
-        { text: 'Replace…', style: 'destructive', onPress: () => confirmReplace(backupData) },
+        { text: 'Merge', onPress: () => performImport(backupData, 'merge', archive) },
+        { text: 'Replace…', style: 'destructive', onPress: () => confirmReplace(backupData, archive) },
       ]
     );
   };
 
   // Replace = clear all local data first, then import. Double-confirm (destructive).
-  const confirmReplace = (backupData: BackupData) => {
+  const confirmReplace = (backupData: BackupData, archive: OpenedArchiveFile) => {
     Alert.alert(
       'Replace all data?',
       'This clears ALL current data on this device, then imports the backup. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Clear & Import', style: 'destructive', onPress: () => performImport(backupData, 'replace') },
+        { text: 'Clear & Import', style: 'destructive', onPress: () => performImport(backupData, 'replace', archive) },
       ]
     );
   };
 
-  const performImport = async (backupData: BackupData, mode: 'merge' | 'replace') => {
+  const performImport = async (
+    backupData: BackupData,
+    mode: 'merge' | 'replace',
+    archive: OpenedArchiveFile,
+  ) => {
     // The confirm dialog dismissed handleImportBackup's spinner; the actual write
     // is the long part, so drive the indicator (and progress) from here.
     setIsImporting(true);
@@ -289,9 +307,9 @@ export default function BackupRestore(props: BackupRestoreProps) {
       // Documents last, and only from an archive: their rows reference the entries the import has
       // just made or matched, so they cannot be written before those exist.
       let documents = '';
-      if (pendingArchive) {
+      if (archive) {
         const restored = await track(
-          restoreArchiveDocuments(pendingArchive.archive, backupData, pendingArchive.read),
+          restoreArchiveDocuments(archive.archive, backupData, archive.read),
         );
         documents = `\nDocuments: ${restored.added} added`
           + (restored.skipped ? `, ${restored.skipped} already here` : '');
@@ -309,7 +327,6 @@ export default function BackupRestore(props: BackupRestoreProps) {
     } finally {
       setIsImporting(false);
       setImportProgress(null);
-      setPendingArchive(null);
     }
   };
 
