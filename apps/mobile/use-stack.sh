@@ -23,6 +23,12 @@
 #   bash use-stack.sh npm          # rewrite package.json to npm semver ranges
 #   bash use-stack.sh local --install   # also run `yarn install` afterwards
 #   bash use-stack.sh npm   --install   # (default is to NOT install; just edit)
+#   bash use-stack.sh npm   --app web   # the web app instead (apps/web); default --app mobile
+#
+# One version table serves every app, so the phone and the browser pin the same stack (a party's
+# machines must all run one Quereus).  An app has rewritten only the ser dependencies it already
+# declares -- the web app is never given the phone's React Native packages -- while the pins in
+# `resolutions` go to every app, where a pin for a package an app does not use is harmless.
 #
 # After switching you must reinstall so node_modules matches:
 #   yarn install          (add --install to have this script run it for you)
@@ -36,15 +42,24 @@
 
 set -uo pipefail
 
-APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 CMD="${1:-status}"
 DO_INSTALL=0
+APP=mobile
+prev=""
 for arg in "$@"; do
   case "$arg" in
     --install) DO_INSTALL=1 ;;
   esac
+  [ "$prev" = "--app" ] && APP="$arg"
+  prev="$arg"
 done
+case "$APP" in
+  mobile|web) ;;
+  *) echo "use-stack.sh: unknown app '$APP' (expected: mobile | web)" >&2; exit 2 ;;
+esac
+APP_DIR="$(cd "${SCRIPT_DIR}/../${APP}" && pwd)"
 
 case "$CMD" in
   local|npm|status) ;;
@@ -95,6 +110,7 @@ PACKAGES = collections.OrderedDict([
     ('@optimystic/db-core',                  ('../../../optimystic/packages/db-core',                  '^1.35.0', '1.35.0', True,  True)),
     ('@optimystic/db-p2p',                   ('../../../optimystic/packages/db-p2p',                   '^1.35.0', '1.35.0', True,  True)),
     ('@optimystic/db-p2p-storage-rn',        ('../../../optimystic/packages/db-p2p-storage-rn',        '^1.35.0', '1.35.0', True,  True)),
+    ('@optimystic/db-p2p-storage-web',       ('../../../optimystic/packages/db-p2p-storage-web',       '^1.35.0', '1.35.0', False, True)),
     ('@optimystic/quereus-plugin-crypto',    ('../../../optimystic/packages/quereus-plugin-crypto',    '^1.35.0', '1.35.0', False, True)),
     ('@optimystic/quereus-plugin-optimystic',('../../../optimystic/packages/quereus-plugin-optimystic','^1.35.0', '1.35.0', False, True)),
     ('@serfab/quereus-plugin-sereus',        ('../../../sereus/packages/quereus-plugin-sereus',        '^3.0.2',  None,     False, True)),
@@ -130,7 +146,7 @@ if MODE == 'status':
     print(f"  {'package':<42s} {'dependencies':<34s} resolutions")
     print(f"  {'-'*42} {'-'*34} {'-'*20}")
     for name, (path, rng, rng_res, in_deps, in_res) in PACKAGES.items():
-        d = deps.get(name, '—') if in_deps else '(transitive)'
+        d = deps.get(name, '(not a dependency)')
         r = res.get(name, '—')
         d = d if len(str(d)) <= 33 else str(d)[:30] + '...'
         r = r if len(str(r)) <= 20 else str(r)[:17] + '...'
@@ -144,11 +160,10 @@ if MODE == cur:
 
 # --- rewrite dependencies (in place; keys already present) ---
 for name, (path, rng, rng_res, in_deps, in_res) in PACKAGES.items():
-    if not in_deps:
-        continue
+    # Only what this app declares: one table serves every app, and the web app must never be
+    # given the phone's React Native packages.
     if name not in deps:
-        # Defensive: keep whatever exists, but warn.
-        print(f"__WARN__ expected dependency {name} not found; adding it.")
+        continue
     deps[name] = ('portal:' + path) if MODE == 'local' else rng
 
 # --- rebuild resolutions: ser-local block + preserved rest ---
@@ -206,9 +221,8 @@ if echo "$REPORT" | grep -q '^__CHANGED__'; then
       echo "Next: verify wiring with  bash stack-check"
       echo "      (run ../../../pull-stack.sh first if it reports stale builds)"
     else
-      echo "Next (npm mode): the 1.17 wave — cadre 1.17 / optimystic 1.15.0 /"
-      echo "      quereus 4.20.3 / p2p-fret 1.1.0.  cadre-core 1.17 requires"
-      echo "      optimystic ^1.15.0.  For iOS also run:  cd ios && pod install"
+      echo "Next (npm mode): the versions in this script's table (see its NOTE)."
+      [ "$APP" = mobile ] && echo "      For iOS also run:  cd ios && pod install"
     fi
     exit $IRC
   else
