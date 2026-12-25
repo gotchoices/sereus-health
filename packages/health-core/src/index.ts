@@ -29,6 +29,7 @@ export {
   type HealthSlot,
   type DurableSlot,
 } from './sereus/host';
+export * from './sereus/sapp';
 export * from './db/catalog';
 export * from './db/logEntries';
 export * from './db/documents';

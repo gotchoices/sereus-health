@@ -10,10 +10,8 @@ export const PHONE_NODE_NAMES = {
   nodeLocalKvPrefix: 'health:node-local:',
 } as const;
 
-/** The health strand's id, an app record in the kit's node-local store, per party (dot-free key). */
-export function healthStrandKey(partyId: string): string {
-  return `health-strand-${partyId}`;
-}
+/** The health strand's id record: the core's, shared with the web app. */
+export { healthStrandKey } from '@serfab/health-core';
 
 /**
  * Where builds before the phone node (2026-12) kept the party id.  Its presence with no saved start

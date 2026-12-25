@@ -61,8 +61,14 @@ import type { Database } from '@quereus/quereus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SCHEMA_SQL from '../../../../design/specs/domain/schema.qsql';
 import { keychainSecureStore } from './keychainSecureStore';
-import { healthStrandKey, LEGACY_PARTY_ID_KEY, PHONE_NODE_NAMES } from './cadreNames';
-import { createLogger } from '@serfab/health-core';
+import { LEGACY_PARTY_ID_KEY, PHONE_NODE_NAMES } from './cadreNames';
+import {
+  createLogger,
+  healthSAppConfig,
+  healthStrandId,
+  HEALTH_SAPP_ID,
+  HEALTH_SCHEMA_VERSION,
+} from '@serfab/health-core';
 
 const logger = createLogger('CadreService');
 
@@ -70,14 +76,8 @@ const logger = createLogger('CadreService');
 // Constants
 // ---------------------------------------------------------------------------
 
-const SAPP_ID = 'org.sereus.health';
-const SAPP_VERSION = '1.1';
-/**
- * The health App schema's version (sereus 1.24 `SAppConfig.schemaVersion`): raise it with every
- * change to design/specs/domain/schema.qsql.  A strand refuses an app whose number is lower than
- * the newest any member has applied, so an older app cannot undo a newer one's columns.
- */
-const SAPP_SCHEMA_VERSION = 2;
+const SAPP_ID = HEALTH_SAPP_ID;
+const SAPP_SCHEMA_VERSION = HEALTH_SCHEMA_VERSION;
 /**
  * The format of what this build keeps on the device, saved with each start (`dataVersion`) and read
  * back as `SavedStart.writtenBy`.  Raise it when stored data stops being readable by older builds.
@@ -90,32 +90,9 @@ const HIBERNATION_SETTLE_MS = 5000;
 /** Guest invitation validity window (24h) — long enough for a doctor visit. */
 const INVITE_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
-// ---------------------------------------------------------------------------
-// Health schema
-// ---------------------------------------------------------------------------
-
-/**
- * Extract the inner DDL from schema.qsql.
- * schema.qsql wraps everything in `declare schema main { ... }`.
- * StrandDatabase wraps it in `declare schema App { ... }; apply schema App;`.
- * We strip the outer wrapper so StrandDatabase can re-wrap.
- */
-function extractInnerDDL(schemaSql: string): string {
-  return schemaSql
-    .replace(/^\s*--[^\n]*\n/gm, '')        // strip comment lines
-    .replace(/^declare\s+schema\s+\w+\s*\{/m, '') // strip opening
-    .replace(/\}\s*$/, '')                    // strip closing brace
-    .trim();
-}
-
-const HEALTH_SAPP_CONFIG = {
-  id: SAPP_ID,
-  version: SAPP_VERSION,
-  schemaVersion: SAPP_SCHEMA_VERSION,
-  schema: extractInnerDDL(SCHEMA_SQL),
-  // Unsigned — accepted only because `requireSignedSchemas: false` below.
-  signature: '',
-};
+// The sApp id, schema version and config are the core's (`@serfab/health-core` → sereus/sapp), so
+// every target declares the same strand.  This build supplies only the schema text.
+const HEALTH_SAPP_CONFIG = healthSAppConfig(SCHEMA_SQL);
 
 // ---------------------------------------------------------------------------
 // The phone node
@@ -606,15 +583,7 @@ class CadreServiceImpl {
    * its id, so the record follows it.
    */
   private async strandIdFor(partyId: string, formerPartyId?: string): Promise<string> {
-    const records = phone.nodeLocalRecords();
-    const key = healthStrandKey(partyId);
-    const existing = await records.get(key);
-    if (existing) return existing;
-    const moved = formerPartyId ? await records.get(healthStrandKey(formerPartyId)) : undefined;
-    const id = moved ?? generateId();
-    await records.set(key, id);
-    await records.flush(); // on disk before the strand is founded under it
-    return id;
+    return healthStrandId(phone.nodeLocalRecords(), partyId, generateId, formerPartyId);
   }
 
   /** The running node, or a throw. */
