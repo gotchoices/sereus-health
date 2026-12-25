@@ -42,7 +42,7 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 ### 4. Joining the owner's cadre (story 01)
 
 - [ ] **Phone side:** mint a device invitation. Health's phone cannot today — it can claim a dialable
-      node and create a guest invitation, but not admit a device. `@serfab/cadre-client` 2.5 wraps
+      node and create a guest invitation, but not admit a device. `@serfab/cadre-client` (2.5, and still 3.0.2) wraps
       neither a device invitation nor a join request; extend it rather than going around it.
 - [ ] **Browser side:** redeem the invitation and become a cadron (`docs/sereus-findings.md` §3).
 - [ ] Verify the record is one record: an entry made on either machine appears on the other.
@@ -71,6 +71,10 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ## Decided
 
+- **Sereus 3.0.2** (2026-12-24): the phone moved first (`docs/sereus-findings.md` §9). A party's machines
+  must all run the same Quereus, so the web app is built on the 3.0 wave from the start —
+  `@serfab/cadre-core` ^3.0.2, `@optimystic/*` 1.35.0 exact, `@quereus/*` ^6.4.0 — and must stay in
+  step with `apps/mobile/use-stack.sh` whenever either moves.
 - **SvelteKit** (2026-12-24), as bonum uses: the proven path for this stack in a browser, and nothing in
   `health-core` depends on React. The web and mobile apps share the core, not UI code.
 

@@ -9,11 +9,11 @@ where that testing is remembered.
 §1 and §2). Each entry below says how it was established: *source* (read in a checkout), *doc* (read in
 Sereus's own docs), or *device* (observed running).
 
-**Versions.** Health ran `@serfab/cadre-core`, `cadre-rn` and `cadre-client` 2.5.0, `@optimystic/db-core`
-1.34.0, `@quereus/quereus` 6.3.0. Checkouts read: `ser/sereus` at `efd60090` (2026-12-23, workspace
-cadre-core 3.0.0), `ser/bonum` at `38006fc` (2026-12-18, cadre-core 2.5.0). Everything below that names
-an API was confirmed present in the 2.5.0 that health installs. When the stack is upgraded, the entries
-most likely to move are §3 and §6.
+**Versions.** Health runs `@serfab/cadre-core`, `cadre-rn` and `cadre-client` **3.0.2**,
+`@optimystic/*` 1.35.0, `@quereus/quereus` 6.4.0 and `@optimystic/rn-leveldb` 3.12.0 (upgraded
+2026-12-24, §9). Most entries were first established on 2.5.0 against checkouts `ser/sereus`
+`efd60090` and `ser/bonum` `38006fc`; every API named below was rechecked present in 3.0.2. The
+entries most likely to move with a future upgrade are §3 and §6.
 
 Paths are relative to `ser/` unless they start with `apps/` or `design/` (health's own).
 
@@ -78,7 +78,7 @@ Bonum's web app uses the device invitation (`bonum/apps/web/src/lib/data/product
 `sereus/packages/cadre-core/src/cadre-join-request.ts`. Guest invitation: `CadreService.createGuestInvitation`.
 
 *For health.* Admitting a browser needs the phone to mint a device invitation. `@serfab/cadre-client`
-2.5 wraps neither that nor the join request; it is a work in progress, and health can help extend it
+wraps neither that nor the join request — not in 2.5, and still not in 3.0.2; it is a work in progress, and health can help extend it
 rather than calling cadre-core around it.
 
 ## 4. A node that keeps none of the record
@@ -174,6 +174,43 @@ it is removed from another one.
 
 *For health.* Forgetting a device and removing it from the cadre are two acts, done in two places. A
 client node (§4) makes the first one nearly moot, since it holds no copy of the record.
+
+## 9. The 3.0 upgrade, on a phone
+
+*Device*, 2026-12-24, s7a and s7b (Galaxy S7, Android 8). The 3.0 release notes say the renamed
+storage binding, and opening existing data with it, had "not been run on a device". Health ran both.
+
+**An existing record survives the upgrade intact.** 3.0.2 installed over s7a's 2.5 record (no data
+cleared) opened it under the same strand id. The store needed no migration; only the documented
+one-time control-database migration to schema 7 ran, visible as a slower first start (node 7.1 s,
+strand 8.7 s, against 5.7 s and 7.3 s before). History, catalog, graph and reminder were all
+present. A PDF attached under 2.5 opened, and a whole-record backup exported it **byte-identical
+under the same content address** (`bafkreibb3n…`, SHA-256 `21db63ab…`). New entries committed on the
+migrated record and the offline queue drained.
+
+**What it costs.** Same phone (s7b), clean record each time, 2.5 baseline against 3.0.2:
+
+| | 2.5 | 3.0.2 | |
+|---|---|---|---|
+| Founding a record: strand ready | 18.6, 20.0 s | 21.5, 21.5 s | ~10–15 % slower — predicted: each control-table commit now waits for the disk |
+| Reopening a record: strand ready | 6.2, 6.3 s | 6.4, 6.4 s | about the same |
+| One-row commit: statement / queue to drained | 152 / 124 ms | 159 / 141 ms | the same within noise |
+| Blob put, 149 KB (median of 4) | 126 ms (112–144) | 177 ms (165–219) | ~50 ms slower — a per-put sync |
+| Blob put, 985 KB (median of 4) | 1133 ms (1061–1230) | 822 ms (765–904) | **~27 % faster** |
+
+The blob ranges do not overlap, so both blob differences are real. A small put pays a fixed sync;
+a ~1 MB put (four 256 KiB pieces) got faster despite every piece now waiting for the disk, which
+suggests 1.35 writes the pieces more efficiently than 1.34 did. Not investigated further — worth
+telling upstream, since their note expected blobs only to get slower.
+
+**Not tested:** cutting a phone's power to check the durability claim itself, and iOS. Chat
+carries a patch for `@optimystic/rn-leveldb` on iOS under React Native 0.89 (no `RCTCxxBridge`);
+health is on 0.82 and does not need it yet.
+
+**Upgrade mechanics worth knowing.** A party upgrades together — an older release refuses a control
+database 3.0 has migrated, so an old build cannot even run as a test install on a migrated device
+without clearing its data. Optimystic 1.36.0 was already published; health pins 1.35.0 exactly,
+since that is what sereus 3.0.2 was released against and `^1.35.0` would drift.
 
 ---
 
