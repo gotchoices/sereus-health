@@ -1,4 +1,4 @@
-# Sereus Health — web
+# Sereus Health — site
 
 The public site for Sereus Health, served at **https://sereus.org/health/**. Two jobs:
 

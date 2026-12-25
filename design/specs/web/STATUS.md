@@ -2,7 +2,7 @@
 
 The **web** target: health's record reached from a browser. The browser is a cadron in the owner's
 cadre, or a guest's machine, running the same `@serfab/health-core` as the phone. Stories:
-`design/stories/web/` (01 the owner at a desktop, 02 a provider). Stack facts this rests on, with
+`design/stories/web/` (01 the owner at a desktop, 02 a provider, 03 starting a record on the web). Stack facts this rests on, with
 sources: `docs/sereus-findings.md` — read it before assuming how joining, nodes or write rules work.
 
 **Model to follow: `ser/bonum/apps/web`** — an appeus project with a platform-agnostic core under
@@ -41,8 +41,8 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [ ] `createEdgeNode` over IndexedDB, with the core's `StrandHost` implemented for the browser (the
       phone's is `apps/mobile/src/db/index.ts`).
 - [ ] The schema from `design/specs/domain/schema.qsql`, bundled as text.
-- [ ] The browser founds its own record: logging, catalog, graphs, documents and backup working end to
-      end, with no other machine.
+- [ ] The browser founds its own record (story 03): `Join` → start a new record → `GettingStarted`,
+      then logging, catalog, graphs, documents and backup working end to end, with no other machine.
 
 ### 4. Joining the owner's cadre (story 01)
 
@@ -76,6 +76,16 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ## Decided
 
+- **Catalog management is owner-only, for now** (2026-12-24). Later, an invited party should be able
+  to have full permissions — Sereus itself puts no limit on what a member writes; any limit is health's
+  schema. That means the write rules will need a per-member level ("guest" or "full"), not just
+  owner versus everyone else (`docs/STATUS.md` → Write validity).
+- **A browser can start a record of its own** (2026-12-24), not only join one: story 03, `Join`,
+  `GettingStarted`.
+- **Where the app is served is not decided, and need not be yet** (2026-12-24). Nothing before
+  deployment depends on it: development runs locally. It matters for two later things — the
+  `sereus.org/health/invite/<token>` handoff to `Join`, and fetching starter catalogs from
+  `sereus.org/health`, which needs cross-origin access unless the app is served from `sereus.org`.
 - **Sereus 3.0.2** (2026-12-24): the phone moved first (`docs/sereus-findings.md` §9). A party's machines
   must all run the same Quereus, so the web app is built on the 3.0 wave from the start —
   `@serfab/cadre-core` ^3.0.2, `@optimystic/*` 1.35.0 exact, `@quereus/*` ^6.4.0 — and must stay in
@@ -85,22 +95,15 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ## Open questions
 
-- **Getting an invitation from a phone to a desktop** — partly settled. The stack has no network
-  handoff: the person carries the text, in both directions for a targeted invitation, once for an open
-  one (`docs/sereus-findings.md` §3). For an owner adding their own desktop, an open invitation (one
-  carry, as bonum does) is the lighter flow; copying to oneself or scanning with a webcam are the
-  carriers. Still open: whether that is acceptable, or worth asking upstream for a handoff.
+- **Moving an invitation from the phone to the desktop.** To add a desktop to your record, the phone
+  makes an invitation — a long code (`sereus-invite:1.…`) — and the desktop browser needs it. Sereus
+  has no way to send it across for you, so the person moves it: copy it on the phone and message it to
+  themselves, or show it as a QR code and hold the phone up to the laptop's webcam. The question is
+  only whether that is good enough, or worth asking Sereus for something smoother (the phone
+  delivering the invitation to the browser directly). Not urgent: it affects how pleasant story 01's
+  first step is, not whether it works.
 - **The browser needs a machine it can reach** to redeem an invitation. A phone accepts no inbound
   connections, so the owner needs an always-on cadron or a relay first — story 01 already assumes the
   cadron, but `Join` should say so when nothing answers.
-- **Guests and the catalog.** A guest's entry can use the owner's catalog items, but can a guest add a
-  catalog item? The write rules in `domain/logging.md` cover entries only. The specs make catalog
-  management owner-only for now.
-- **Should the web ever start a record of its own**, for someone with no phone? Neither story has it.
-  Step 3 has the browser found a record alone, but as a development stage, not a product behaviour.
-- **Where the web app is served**, and how `https://sereus.org/health/invite/<token>` hands off to
-  `Join` (`navigation.md` → Arriving from an invitation link). The static landing site lives in
-  `web/` and publishes to `sereus.org/health`.
-
-- Does the web target need the AI assistant? Not in either story.
+- Does the web target need the AI assistant? No web story uses it.
 - Mock data for the web target: reuse `mock/data/*.happy.json`, or add desktop-specific variants.

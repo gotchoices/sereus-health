@@ -1,8 +1,8 @@
 # Navigation (Web)
 
 The **user-visible** structure of the web app: what can be reached, by whom, and how the user moves.
-Derived from `design/stories/web/01-desktop.md` and `02-provider.md`. Screens are listed in
-`screens/index.md`; what a desktop changes is in `global/general.md`.
+Derived from `design/stories/web/` (01 the owner at a desktop, 02 a provider, 03 starting on the
+web). Screens are listed in `screens/index.md`; what a desktop changes is in `global/general.md`.
 
 ## Who is using it
 
@@ -10,13 +10,13 @@ What a person can reach depends on how this browser is part of the record:
 
 | Viewer | Is | Reaches |
 |---|---|---|
-| **Not joined** | A browser in no cadre and no record | `Join` only |
+| **No record yet** | A browser in no cadre and no record | `Join` only — which starts a new record or joins one |
 | **Owner** | One of the owner's own cadrons, keeping the record | Everything below |
 | **Owner, borrowed computer** | One of the owner's machines that keeps none of the record (`docs/sereus-findings.md` §4) | Everything below, but only while another of the owner's machines is reachable |
 | **Guest** | A member of someone else's record, admitted by its owner | History, entries, graphs, and this browser's own settings |
 
-Until this browser has joined, every address leads to `Join`. Typing or bookmarking an address never
-grants anything by itself.
+Until this browser has a record — one it started or one it joined — every address leads to `Join`.
+Typing or bookmarking an address never grants anything by itself.
 
 ## Sections (single source of truth)
 
@@ -34,6 +34,7 @@ moving between patients' records always knows which one is open.
 
 ## What lives under each section
 
+- **A new record** — starting one from `Join` continues to `GettingStarted`, then History.
 - **History** — `LogHistory`. Opening an entry shows `EditEntry` beside the list on a wide window, in
   place of it on a narrow one. New and cloned entries open the same way.
 - **Graphs** — `Graphs`, then `GraphCreate` or `GraphView`. A graph can be kept open beside History.
@@ -41,7 +42,7 @@ moving between patients' records always knows which one is open.
 - **Settings** — `Settings`, then `BackupRestore` and `SereusConnections`. Settings also holds this
   browser's own section: whether it keeps the record, and *Finished with this computer*.
 
-Not on the web, for now: `Assistant` and `ApiKeys` (neither story uses them), `Reminders` (a
+Not on the web, for now: `Assistant` and `ApiKeys` (no web story uses them), `Reminders` (a
 notification nudge belongs to the device in your pocket).
 
 ## Addresses
@@ -52,6 +53,7 @@ was, and a link can be shared between the owner's own browsers.
 | Route | Path |
 |---|---|
 | `Join` | `/join` |
+| `GettingStarted` | `/start` |
 | `LogHistory` | `/history` |
 | `EditEntry` | `/history/new`, `/history/<entry>`, `/history/<entry>/clone` |
 | `Graphs` | `/graphs` |

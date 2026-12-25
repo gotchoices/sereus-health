@@ -73,6 +73,11 @@ The rule the record enforces, not merely what a screen offers:
 - **The owner may delete any entry in the record, whoever authored it**, including a guest's. It is
   the owner's record. Deleting is not the same as altering: the owner cannot rewrite what a provider
   said and leave it attributed to them.
+- **A member may be given full permissions** (planned). Catalog management is the owner's for now, and
+  the rules above treat every member who is not the owner as a guest. The intent is that the owner can
+  grant an invited party the same rights as their own — the stack allows it, since only this schema
+  limits what a member writes — so these rules should be read as "a guest's" rules, not "a
+  non-owner's".
 - **Ending a member's access does not remove what they wrote.** Access and persistence are separate:
   revocation stops them reading and writing from then on; their entries remain part of the record
   until the owner deletes them.

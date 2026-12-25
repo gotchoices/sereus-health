@@ -2,21 +2,23 @@
 id: join
 route: Join
 variants: [happy, error]
-description: The only screen of a browser in no cadre — explains why, takes an invitation, and joins
+description: The only screen of a browser with no record — start a new one, or join one elsewhere
 ---
 
 # Join
 
-A browser that is part of no cadre can show no record, so this is the only screen it has. It is also
-the page a guest-invitation link lands on in a browser (`navigation.md` → Arriving from an invitation
-link). Stories: `design/stories/web/01-desktop.md` (steps 1–4, alternatives B and C) and
-`02-provider.md` (step 2).
+A browser with no record has nothing else to show, so this is its only screen. It is also the page a
+guest-invitation link lands on in a browser (`navigation.md` → Arriving from an invitation link).
+Stories: `design/stories/web/01-desktop.md` (steps 1–4, alternatives B and C), `02-provider.md`
+(step 2) and `03-starting-on-web.md` (steps 1–2).
 
 ## What the user sees first
 
-- A plain statement that this browser is not yet part of any cadre, and that reaching a record means
-  being invited into one.
-- Where an invitation comes from, in both directions:
+- A plain statement that this browser has no record yet, and two ways forward.
+- **Start a new record here.** The browser becomes the first cadron of a new cadre and keeps the record
+  on this computer, then continues to `GettingStarted`. The user is told that until a second machine
+  joins, this browser is the only place the record is kept.
+- **Join a record you already have, or one you have been invited to.** Where an invitation comes from:
   - **Your own record:** on a phone or computer that already holds it, ask for an invitation for a
     new device (Settings → Sereus Connections), then bring it here.
   - **Someone else's record:** its owner sends you an invitation.
@@ -69,8 +71,10 @@ Each says what happened and what the user can do next. None leaves a half-joined
 
 ## Acceptance criteria
 
-- [ ] A browser in no cadre shows only this screen, whatever address was opened.
-- [ ] It explains where invitations come from, for one's own record and for someone else's.
+- [ ] A browser with no record shows only this screen, whatever address was opened.
+- [ ] Starting a new record makes this browser the first cadron of a new cadre, says it is the only
+      place the record is kept, and continues to `GettingStarted`.
+- [ ] For joining, it explains where invitations come from, for one's own record and for someone else's.
 - [ ] An invitation can be pasted, scanned where the computer has a camera, or arrive filled in from an
       invitation link.
 - [ ] Before joining, the user is told whether the invitation is to their own cadre or to someone

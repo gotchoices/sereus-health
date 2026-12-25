@@ -60,13 +60,13 @@ mirrors `chat/apps/mobile` exactly: pages are **path-based** under the shared
 
 App Links / Universal Links are read only from the **host root**
 (`https://sereus.org/.well-known/…`), which is shared with chat and any other Sereus app.
-`web/publish.sh` therefore:
+`site/publish.sh` therefore:
 1. publishes page content to `sereus.org/health` (`--delete` scoped to that dir), and
-2. **merges** `web/.well-known/{assetlinks.json, apple-app-site-association}` into the apex
+2. **merges** `site/.well-known/{assetlinks.json, apple-app-site-association}` into the apex
    `sereus.org/.well-known/…` by key (`package_name` / `appID`) — never clobbering chat's
    entries. (Same python merge as chat's publish script.)
 
-Files in `health/web/.well-known/`:
+Files in `health/site/.well-known/`:
 - **`assetlinks.json`** — health's single Android statement. **Functional for debug-signed
   builds** (carries the shared debug keystore SHA-256 `FA:C6:17:…:9C`, same keystore chat
   uses). **Before a release/Play build, add the release keystore fingerprint** to the array

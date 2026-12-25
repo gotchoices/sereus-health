@@ -183,6 +183,11 @@ This file tracks open design questions for Sereus Health so they can be resolved
      (`design/specs/domain/import-export.md` → Backups of a record with more than one member). The
      digest must therefore bind only what a restore reproduces exactly — no stamp or time of writing.
 
+  A seventh point, from a decision rather than the stack: an invited party should eventually be able
+  to hold **full permissions** (2026-12-24). Sereus puts no limit on what a member writes — every limit
+  here is health's schema — so the design should carry a per-member level, guest or full, from the
+  start rather than hard-coding "the owner versus everyone else".
+
   Lands with a schema version bump. Deferred deliberately: it is a design task in its own right, and
   until it is done a guest is trusted, which the app must say plainly to anyone admitting one.
 

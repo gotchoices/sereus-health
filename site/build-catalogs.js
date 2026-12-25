@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Regenerate the canonical Sereus Health starter catalogs (web/catalogs/*.yaml)
+ * Regenerate the canonical Sereus Health starter catalogs (site/catalogs/*.yaml)
  * from the in-repo sources under design/specs/domain/catalog/:
  *   - categories.yaml  → types + categories (structure)
  *   - seed-items.yaml   → non-food items (Routine, Exercise, Medication,
@@ -11,7 +11,7 @@
  * Tiers nest: small ⊂ medium ⊂ large (food slices of the one ordered list).
  * "minimal" is a blank frame (structure only — no items).
  *
- * Run from anywhere:  node web/build-catalogs.js
+ * Run from anywhere:  node site/build-catalogs.js
  * (uses js-yaml from apps/mobile/node_modules)
  */
 const fs = require('fs');
@@ -88,4 +88,4 @@ for (const c of catalogs) {
 }
 // Machine-readable index so the app can browse catalogs (story 01-exploring).
 fs.writeFileSync(path.join(OUT_DIR, 'index.json'), JSON.stringify({ version: 1, catalogs: index }, null, 2) + '\n');
-console.log('Catalogs + index.json written to web/catalogs/');
+console.log('Catalogs + index.json written to site/catalogs/');

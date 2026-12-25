@@ -12,7 +12,7 @@ set -euo pipefail
 #   USER: root
 #   SEREUS_ROOT: /var/www/sereus.org      (docroot of sereus.org)
 #
-# Two destinations, handled differently (mirrors chat/web/publish.sh):
+# Two destinations, handled differently (mirrors chat/site/publish.sh):
 #   1. PAGE CONTENT → $SEREUS_ROOT/health            (health's own dir; safe to --delete)
 #   2. ASSOCIATION FILES → $SEREUS_ROOT/.well-known   (APEX; MERGED, never --delete)
 #
