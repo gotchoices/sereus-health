@@ -26,6 +26,13 @@ The model now carries `eventUtcOffsetMinutes`, contract-tested on both sides, wi
 `originatingWallClock` and `formatUtcOffset` in `@serfab/health-core/util`. The phone still has to
 use them in History (and the zone hint the consolidation describes).
 
+## appeus staleness cannot see the phone's screens (found 2026-12-25)
+
+`design/generated/mobile/meta/outputs.json` records each route's `output` relative to `apps/mobile/`
+(`src/screens/LogHistory.tsx`), but `appeus/scripts/check-stale.sh` reads it relative to the project
+root. So 12 routes report "missing output" and staleness is not really checked for the phone. The fix
+is to prefix each `output` with `apps/mobile/`, as the web target's registry does.
+
 ## Specs to review/update (checklist)
 
 ### Domain contract (shared)

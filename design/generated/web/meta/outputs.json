@@ -1,0 +1,301 @@
+{
+  "outputs": [
+    {
+      "route": "LogHistory",
+      "output": [
+        "apps/web/src/routes/history/+layout.svelte",
+        "apps/web/src/routes/history/+page.svelte",
+        "apps/web/src/lib/time.ts"
+      ],
+      "dependsOn": [
+        "design/generated/web/screens/LogHistory.md",
+        "design/specs/web/screens/index.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/global/general.md",
+        "design/specs/web/global/ui.md",
+        "design/specs/mobile/screens/log-history.md",
+        "design/specs/mobile/global/general.md"
+      ],
+      "depHashes": {
+        "design/generated/web/screens/LogHistory.md": "0e60f2f5fe3a6c0ad5d931f3b69d48a57edc7810dcfdfa2cb5d5ae3c214af53c",
+        "design/specs/web/screens/index.md": "423d1e6777ce5c2426a0a60be232966952bc988a1d5c88c923237b5e3ff02933",
+        "design/specs/web/navigation.md": "2e52e732c71b5b97859d06897ee4158f00dd11942d94cb30230b6d25471ce0e2",
+        "design/specs/web/global/general.md": "9186140332781eca2e412e34f90229077bafc2c9d82f5976a66700a2edbcbb18",
+        "design/specs/web/global/ui.md": "0ed56a98750389f93f09b829614c4cd7ea6ab9e3158ae318bfacb7dcdc3872a6",
+        "design/specs/mobile/screens/log-history.md": "542ad257a14be9d0c3788d58a37d170b07e1a831f552e205808afa2a946b0a0b",
+        "design/specs/mobile/global/general.md": "863b9f9d9100d447ee69d3f7a7e2ae51db67c3e0bef305547835844d87056ec6"
+      }
+    },
+    {
+      "route": "EditEntry",
+      "output": [
+        "apps/web/src/lib/components/EntryEditor.svelte",
+        "apps/web/src/routes/history/new/+page.svelte",
+        "apps/web/src/routes/history/[entry]/+page.svelte",
+        "apps/web/src/routes/history/[entry]/clone/+page.svelte"
+      ],
+      "dependsOn": [
+        "design/generated/web/screens/EditEntry.md",
+        "design/specs/web/screens/index.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/global/general.md",
+        "design/specs/web/global/ui.md",
+        "design/specs/mobile/screens/edit-entry.md",
+        "design/specs/mobile/global/general.md"
+      ],
+      "depHashes": {
+        "design/generated/web/screens/EditEntry.md": "328ecd0473db0a95a20138e02dda5fd2d46847c3912e6e241debaed7b2c52484",
+        "design/specs/web/screens/index.md": "423d1e6777ce5c2426a0a60be232966952bc988a1d5c88c923237b5e3ff02933",
+        "design/specs/web/navigation.md": "2e52e732c71b5b97859d06897ee4158f00dd11942d94cb30230b6d25471ce0e2",
+        "design/specs/web/global/general.md": "9186140332781eca2e412e34f90229077bafc2c9d82f5976a66700a2edbcbb18",
+        "design/specs/web/global/ui.md": "0ed56a98750389f93f09b829614c4cd7ea6ab9e3158ae318bfacb7dcdc3872a6",
+        "design/specs/mobile/screens/edit-entry.md": "0a34b9edfc3da923dec8cf671cd51c6eef710250d9f2e244b180cffca8749283",
+        "design/specs/mobile/global/general.md": "863b9f9d9100d447ee69d3f7a7e2ae51db67c3e0bef305547835844d87056ec6"
+      }
+    },
+    {
+      "route": "Join",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/specs/web/screens/join.md",
+        "design/specs/web/screens/Join.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/Join.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "GettingStarted",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/GettingStarted.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "Graphs",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/Graphs.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "GraphCreate",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/GraphCreate.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "GraphView",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/GraphView.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "ConfigureCatalog",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/ConfigureCatalog.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "EditItem",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/EditItem.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "EditBundle",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/EditBundle.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "Settings",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/Settings.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "BackupRestore",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/BackupRestore.md"
+      ],
+      "depHashes": {}
+    },
+    {
+      "route": "SereusConnections",
+      "dependsOn": [
+        "design/specs/project.md",
+        "design/specs/domain/schema-indexes.md",
+        "design/specs/domain/taxonomy.md",
+        "design/specs/domain/cadre.md",
+        "design/specs/domain/bundles.md",
+        "design/specs/domain/index.md",
+        "design/specs/domain/logging.md",
+        "design/specs/domain/rules.md",
+        "design/specs/domain/import-export.md",
+        "design/specs/domain/documents.md",
+        "design/specs/web/navigation.md",
+        "design/specs/web/screens/index.md",
+        "design/stories/web/03-starting-on-web.md",
+        "design/stories/web/02-provider.md",
+        "design/stories/web/01-desktop.md",
+        "design/generated/web/screens/SereusConnections.md"
+      ],
+      "depHashes": {}
+    }
+  ]
+}

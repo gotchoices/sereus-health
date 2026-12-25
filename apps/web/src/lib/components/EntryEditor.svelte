@@ -1,0 +1,196 @@
+<script lang="ts">
+  /**
+   * One entry, in History's right pane (design/generated/web/screens/EditEntry.md).
+   *
+   * On the fixtures nothing is saved, and there is not yet a write the web can share with the phone
+   * (the phone saves through its own app-side queue), so Save stays disabled and the form says so.
+   */
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import { healthModel, type EditEntryMode, type HydratedItem, type StatRow } from '@serfab/health-core/model';
+  import { BACKEND } from '$lib/model';
+
+  let { mode, entryId }: { mode: EditEntryMode; entryId?: string } = $props();
+
+  let status = $state<'loading' | 'ready' | 'error'>('loading');
+  let types = $state<StatRow[]>([]);
+  let typeName = $state('');
+  let items = $state<HydratedItem[]>([]);
+  let values = $state<Record<string, string>>({});
+  let when = $state('');
+  let comment = $state('');
+
+  const search = $derived(page.url.search);
+  const title = $derived(mode === 'new' ? 'New entry' : mode === 'clone' ? 'Clone of an entry' : 'Entry');
+  const canSave = $derived(BACKEND !== 'mock' && status === 'ready');
+
+  /** A `datetime-local` value in the viewer's zone — the phone edits in the device's zone too. */
+  function localInput(iso: string): string {
+    const d = new Date(iso);
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  async function load() {
+    status = 'loading';
+    try {
+      const model = healthModel().entryEditor;
+      const [stats, draft] = await Promise.all([model.typeStats(), model.load(mode, entryId)]);
+      types = [...stats].sort((a, b) => b.usageCount - a.usageCount || a.name.localeCompare(b.name));
+      typeName = draft.type || types[0]?.name || '';
+      items = mode === 'new' ? [] : (draft.items ?? []);
+      values = Object.fromEntries(
+        items.flatMap((it) => it.quantifiers.filter((q) => q.value != null).map((q) => [`${it.id}|${q.id}`, String(q.value)])),
+      );
+      when = localInput(draft.timestamp);
+      comment = draft.comment ?? '';
+      status = 'ready';
+    } catch {
+      status = 'error';
+    }
+  }
+
+  $effect(() => {
+    void mode;
+    void entryId;
+    void search;
+    load();
+  });
+
+  function pickType(name: string) {
+    if (name === typeName) return;
+    typeName = name;
+    items = []; // single-type rule: an entry's items all belong to its type
+  }
+
+  function save() {
+    if (!canSave) return;
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') goto(`/history${search}`);
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      save();
+    }
+  }
+
+  /** The comment field grows with what is typed. */
+  function autogrow(node: HTMLTextAreaElement) {
+    const fit = () => {
+      node.style.height = 'auto';
+      node.style.height = `${node.scrollHeight}px`;
+    };
+    node.addEventListener('input', fit);
+    queueMicrotask(fit);
+    return () => node.removeEventListener('input', fit);
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<article class="editor">
+  <header>
+    <a class="back" href={`/history${search}`}>← History</a>
+    <h1>{title}</h1>
+  </header>
+
+  {#if status === 'loading'}
+    <p class="muted">Loading…</p>
+  {:else if status === 'error'}
+    <p>This entry could not be opened.</p>
+    <p><a href={`/history${search}`}>Back to History</a></p>
+  {:else}
+    {#if BACKEND === 'mock'}
+      <p class="banner">Sample data: changes here are not saved.</p>
+    {/if}
+
+    <section>
+      <h2>Type</h2>
+      <div class="chips" role="radiogroup" aria-label="Type">
+        {#each types as t (t.id)}
+          <button type="button" role="radio" aria-checked={t.name === typeName} class={{ chip: true, on: t.name === typeName }} onclick={() => pickType(t.name)}>
+            {t.name}
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section>
+      <h2>Items</h2>
+      {#if items.length === 0}
+        <p class="muted">No items. An entry can be just a comment or a document.</p>
+      {:else}
+        <ul class="items">
+          {#each items as it (it.id)}
+            <li>
+              <div class="item-name">
+                <strong>{it.name}</strong>
+                {#if it.categoryName}<span class="muted">{it.categoryName}</span>{/if}
+              </div>
+              {#each it.quantifiers as q (q.id)}
+                <label class="quantifier">
+                  <span>{q.name}</span>
+                  <input type="number" bind:value={values[`${it.id}|${q.id}`]} min={q.minValue ?? undefined} max={q.maxValue ?? undefined} />
+                  {#if q.units}<span class="muted">{q.units}</span>{/if}
+                </label>
+              {/each}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <p class="muted small">Adding items arrives with the item picker.</p>
+    </section>
+
+    <section>
+      <h2><label for="when">When</label></h2>
+      <input id="when" type="datetime-local" bind:value={when} />
+    </section>
+
+    <section>
+      <h2><label for="comment">Comment</label></h2>
+      <textarea id="comment" rows="3" placeholder="Add a note (optional)…" bind:value={comment} {@attach autogrow}></textarea>
+    </section>
+
+    <section>
+      <h2>Documents</h2>
+      <p class="muted">Documents attach once this browser keeps a record — choose a file or drop one here.</p>
+    </section>
+
+    <footer>
+      <button class="primary" onclick={save} disabled={!canSave} title={canSave ? 'Save (Ctrl+Enter)' : 'Nothing is saved on sample data'}>Save</button>
+      <a href={`/history${search}`}>Cancel</a>
+      <span class="muted small">Ctrl+Enter saves · Esc leaves</span>
+    </footer>
+  {/if}
+</article>
+
+<style>
+  .editor { padding: var(--space-4) var(--space-6) var(--space-6); max-width: 760px; }
+  header { margin-bottom: var(--space-4); }
+  h1 { margin: var(--space-1) 0 0; font-size: 1.4rem; }
+  h2 { margin: 0 0 var(--space-2); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-secondary); }
+  section { margin-bottom: var(--space-5); }
+  .back { display: none; text-decoration: none; }
+  .banner {
+    background: var(--surface-muted); border-left: 3px solid var(--accent-condition);
+    padding: var(--space-2) var(--space-3); margin: 0 0 var(--space-4);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .chip { border-radius: 999px; }
+  .chip.on { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+  .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+  .items li { border: 1px solid var(--border); border-radius: 8px; padding: var(--space-3); }
+  .item-name { display: flex; gap: var(--space-2); align-items: baseline; }
+  .quantifier { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+  .quantifier input { width: 7rem; }
+  input, textarea {
+    font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: var(--space-2);
+  }
+  textarea { width: 100%; max-width: var(--reading-width); resize: none; overflow: hidden; }
+  footer { display: flex; align-items: center; gap: var(--space-4); }
+  .small { font-size: 0.85rem; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  @media (max-width: 900px) { .back { display: inline; } }
+</style>

@@ -36,12 +36,19 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [x] `createMockModel` wired, chosen once at start (`src/lib/model.ts`), `?variant=` as on the phone.
       Verified in headless Chrome: the core loads in the browser and the shell renders. Every address in
       `navigation.md` exists; screens not yet built say so and name their spec.
-- [ ] First real screens on the fixtures: History with an entry beside it, and the catalog.
+- [x] History with the open entry beside it (`LogHistory`, `EditEntry`), on the fixtures: day headers by
+      originating date, times in the zone each entry was made in with a hint when it differs, rows as
+      links, two panes wide and one narrow, loading/error/empty states. Verified in headless Chrome.
+- [ ] The catalog on the fixtures (`ConfigureCatalog`).
 - [x] vitest for the web app's own code (`npm test`): the core loads through this app's resolver and
       its fixtures; contract tests in the core cover the model itself.
 
 ### 3. The live model, browser alone
 
+- [ ] **A save path the web can share.** The model has none: the phone saves entries through
+      `apps/mobile/src/sync/pendingChanges`, which is app-side and bound to AsyncStorage — the
+      "key-value port" debt, now a blocker. Move the queue into the core behind a storage port, with
+      the phone's AsyncStorage and the browser's IndexedDB as two implementations.
 - [ ] `createEdgeNode` over IndexedDB, with the core's `StrandHost` implemented for the browser (the
       phone's is `apps/mobile/src/db/index.ts`).
 - [ ] The schema from `design/specs/domain/schema.qsql`, bundled as text.

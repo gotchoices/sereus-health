@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Planned from '$lib/components/Planned.svelte';
+  import EntryEditor from '$lib/components/EntryEditor.svelte';
 </script>
 
-<Planned name="New entry" spec="design/specs/mobile/screens/edit-entry.md" step="step 2" />
+<EntryEditor mode="new" />
