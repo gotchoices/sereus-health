@@ -15,22 +15,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '@quereus/quereus';
-import { openMemoryDatabase } from '../testing/memoryDatabase';
+import { seedHistoryFixture, type HistoryFixtureEntry } from '../testing/fixtureSeed';
 import { clearStrandHost } from '../sereus/host';
-import { createLogEntry } from '../db/logEntries';
 import { createLiveModel, createMockModel } from './index';
 import type { LogHistoryModel } from './logHistory';
 import happy from '../../../../mock/data/log-history.happy.json';
 
 /** The fixtures as the model should render them, used to seed the live database identically. */
-interface FixtureEntry {
-  id: string;
-  timestamp: string;
-  type: string;
-  items?: Array<{ id: string; name: string; category: string }>;
-  comment?: string | null;
-  eventUtcOffsetMinutes?: number | null;
-}
+type FixtureEntry = HistoryFixtureEntry;
 
 let db: Database | undefined;
 
@@ -41,38 +33,7 @@ let db: Database | undefined;
  * the same" a real claim rather than two unrelated datasets agreeing by luck.
  */
 async function liveFromFixtures(): Promise<LogHistoryModel> {
-  db = await openMemoryDatabase();
-  const entries = happy.entries as FixtureEntry[];
-
-  const typeIds = new Map<string, string>();
-  const itemIds = new Map<string, string>();
-  for (const e of entries) {
-    if (!typeIds.has(e.type)) {
-      const id = `type-${typeIds.size}`;
-      typeIds.set(e.type, id);
-      await db.exec('insert into types (id, name, display_order) values (?, ?, ?)', [id, e.type, typeIds.size]);
-      await db.exec('insert into categories (id, type_id, name) values (?, ?, ?)', [`cat-${id}`, id, 'All']);
-    }
-    for (const it of e.items ?? []) {
-      if (itemIds.has(it.name)) continue;
-      const id = `item-${itemIds.size}`;
-      itemIds.set(it.name, id);
-      await db.exec('insert into items (id, category_id, name) values (?, ?, ?)', [id, `cat-${typeIds.get(e.type)}`, it.name]);
-    }
-  }
-
-  for (const e of entries) {
-    await createLogEntry({
-      id: e.id,
-      timestamp: e.timestamp,
-      typeId: typeIds.get(e.type)!,
-      comment: e.comment ?? null,
-      // Explicit, including null: left out, createLogEntry would stamp this machine's own offset on
-      // every entry and the live side would disagree with the fixtures it was seeded from.
-      eventUtcOffsetMinutes: e.eventUtcOffsetMinutes ?? null,
-      items: (e.items ?? []).map((it) => ({ itemId: itemIds.get(it.name)!, sourceBundleId: null, quantifiers: [] })),
-    });
-  }
+  db = await seedHistoryFixture(happy.entries as FixtureEntry[]);
   return createLiveModel().logHistory;
 }
 

@@ -11,6 +11,7 @@
  */
 import type { Database } from '@quereus/quereus';
 import { openMemoryDatabase } from './memoryDatabase';
+import { createLogEntry } from '../db/logEntries';
 
 export interface FixtureItem { id: string; name: string; type: string; category: string }
 export interface FixtureBundle { id: string; name: string; type: string; itemIds?: string[] }
@@ -68,5 +69,56 @@ export async function seedCatalogFixture(fixture: CatalogFixture): Promise<Datab
     }
   }
 
+  return db;
+}
+
+/** One entry as `mock/data/log-history.*.json` describes it. */
+export interface HistoryFixtureEntry {
+  id: string;
+  timestamp: string;
+  type: string;
+  items?: Array<{ id: string; name: string; category: string }>;
+  bundles?: Array<{ id: string; name: string }>;
+  quantifiers?: Array<{ itemId: string; name: string; value: number; units?: string }>;
+  comment?: string | null;
+  eventUtcOffsetMinutes?: number | null;
+}
+
+/**
+ * Open an in-memory database holding exactly the entries a History fixture describes, written through
+ * `createLogEntry` so the stored form is the one the app writes.
+ *
+ * Shared by every contract test that compares a live area against the mock, so "both answer the
+ * same" is a claim about one body of data. Each fixture's originating offset is passed explicitly,
+ * null included: left out, `createLogEntry` would stamp this machine's own offset on every row.
+ */
+export async function seedHistoryFixture(entries: readonly HistoryFixtureEntry[]): Promise<Database> {
+  const db = await openMemoryDatabase();
+  const typeIds = new Map<string, string>();
+  const itemIds = new Map<string, string>();
+  for (const e of entries) {
+    if (!typeIds.has(e.type)) {
+      const id = `type-${typeIds.size}`;
+      typeIds.set(e.type, id);
+      await db.exec('insert into types (id, name, display_order) values (?, ?, ?)', [id, e.type, typeIds.size]);
+      await db.exec('insert into categories (id, type_id, name) values (?, ?, ?)', [`cat-${id}`, id, 'All']);
+    }
+    for (const it of e.items ?? []) {
+      if (itemIds.has(it.name)) continue;
+      const id = `item-${itemIds.size}`;
+      itemIds.set(it.name, id);
+      await db.exec('insert into items (id, category_id, name) values (?, ?, ?)', [id, `cat-${typeIds.get(e.type)}`, it.name]);
+    }
+  }
+  for (const e of entries) {
+    await createLogEntry({
+      id: e.id,
+      timestamp: e.timestamp,
+      typeId: typeIds.get(e.type)!,
+      comment: e.comment ?? null,
+      eventUtcOffsetMinutes: e.eventUtcOffsetMinutes ?? null,
+      items: (e.items ?? []).map((it) => ({ itemId: itemIds.get(it.name)!, sourceBundleId: null, quantifiers: [] })),
+    });
+  }
   return db;
 }

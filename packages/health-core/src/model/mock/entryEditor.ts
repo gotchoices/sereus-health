@@ -15,12 +15,15 @@
  * stored, and the fixture state is unchanged.
  */
 import entryHappy from '../../../../../mock/data/edit-entry.happy.json';
+import historyEmpty from '../../../../../mock/data/log-history.empty.json';
+import historyHappy from '../../../../../mock/data/log-history.happy.json';
 import statsEmpty from '../../../../../mock/data/edit-entry-stats.empty.json';
 import statsHappy from '../../../../../mock/data/edit-entry-stats.happy.json';
 import type {
   EditEntryMode,
   EntryDraft,
   EntryEditorModel,
+  HydratedItem,
   InlineItemInput,
   ItemQuantifierDef,
   StatRow,
@@ -45,6 +48,49 @@ function blankDraft(mode: EditEntryMode, entryId?: string): EntryDraft {
   };
 }
 
+/** One History fixture entry, as far as the editor needs it. */
+interface HistoryEntry {
+  id: string;
+  timestamp: string;
+  type: string;
+  items?: Array<{ id: string; name: string; category?: string }>;
+  quantifiers?: Array<{ itemId: string; name: string; value: number; units?: string }>;
+  comment?: string | null;
+}
+
+/**
+ * The entry History lists under `entryId`, as an editor draft — or null when History has no such entry.
+ *
+ * Without this the mock editor answered every entry with its own breakfast fixture, so History and the
+ * editor described two different records (`history-editor.contract.test.ts`). The History fixture
+ * carries everything a draft needs except quantifier ids, which are made up per item and name.
+ */
+function fromHistory(v: Variant, entryId: string | undefined, mode: EditEntryMode): EntryDraft | null {
+  if (!entryId) return null;
+  const list = ((v === 'empty' ? historyEmpty : historyHappy).entries ?? []) as HistoryEntry[];
+  const e = list.find((x) => x.id === entryId);
+  if (!e) return null;
+  const items: HydratedItem[] = (e.items ?? []).map((it) => ({
+    id: it.id,
+    name: it.name,
+    categoryName: it.category ?? null,
+    isBundle: false,
+    sourceBundleId: null,
+    quantifiers: (e.quantifiers ?? [])
+      .filter((q) => q.itemId === it.id)
+      .map((q) => ({ id: `${it.id}:${q.name}`, name: q.name, minValue: null, maxValue: null, units: q.units ?? null, value: q.value })),
+  }));
+  return {
+    id: e.id,
+    mode,
+    type: e.type,
+    timestamp: mode === 'clone' ? new Date().toISOString() : e.timestamp,
+    comment: e.comment ?? '',
+    itemIds: items.map((i) => i.id),
+    items,
+  };
+}
+
 export function createMockEntryEditor(variant: () => Variant): EntryEditorModel {
   const check = (): Variant => {
     const v = variant();
@@ -54,8 +100,10 @@ export function createMockEntryEditor(variant: () => Variant): EntryEditorModel 
 
   return {
     async load(mode: EditEntryMode, entryId?: string): Promise<EntryDraft> {
-      check();
+      const v = check();
       if (mode === 'new') return blankDraft(mode, entryId);
+      const listed = fromHistory(v, entryId, mode);
+      if (listed) return listed;
       const base = entryHappy as unknown as EntryDraft;
       return {
         ...base,
