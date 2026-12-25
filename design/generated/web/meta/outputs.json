@@ -168,24 +168,24 @@
     {
       "route": "ConfigureCatalog",
       "dependsOn": [
-        "design/specs/project.md",
-        "design/specs/domain/schema-indexes.md",
-        "design/specs/domain/taxonomy.md",
-        "design/specs/domain/cadre.md",
-        "design/specs/domain/bundles.md",
-        "design/specs/domain/index.md",
-        "design/specs/domain/logging.md",
-        "design/specs/domain/rules.md",
-        "design/specs/domain/import-export.md",
-        "design/specs/domain/documents.md",
-        "design/specs/web/navigation.md",
+        "design/generated/web/screens/ConfigureCatalog.md",
         "design/specs/web/screens/index.md",
-        "design/stories/web/03-starting-on-web.md",
-        "design/stories/web/02-provider.md",
-        "design/stories/web/01-desktop.md",
-        "design/generated/web/screens/ConfigureCatalog.md"
+        "design/specs/web/navigation.md",
+        "design/specs/web/global/general.md",
+        "design/specs/web/global/ui.md",
+        "design/specs/mobile/screens/configure-catalog.md"
       ],
-      "depHashes": {}
+      "depHashes": {
+        "design/generated/web/screens/ConfigureCatalog.md": "39a97e55b6ce494106d026f8f36b37a3ada2922f96b92be61c86deff593e8cad",
+        "design/specs/web/screens/index.md": "423d1e6777ce5c2426a0a60be232966952bc988a1d5c88c923237b5e3ff02933",
+        "design/specs/web/navigation.md": "2e52e732c71b5b97859d06897ee4158f00dd11942d94cb30230b6d25471ce0e2",
+        "design/specs/web/global/general.md": "9186140332781eca2e412e34f90229077bafc2c9d82f5976a66700a2edbcbb18",
+        "design/specs/web/global/ui.md": "0ed56a98750389f93f09b829614c4cd7ea6ab9e3158ae318bfacb7dcdc3872a6",
+        "design/specs/mobile/screens/configure-catalog.md": "82a6c51ab9657b6f5a1342068df36241dae533224cd45fac3dc6f84a4b0f1506"
+      },
+      "output": [
+        "apps/web/src/routes/catalog/+page.svelte"
+      ]
     },
     {
       "route": "EditItem",

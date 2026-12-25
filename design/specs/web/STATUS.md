@@ -39,7 +39,8 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [x] History with the open entry beside it (`LogHistory`, `EditEntry`), on the fixtures: day headers by
       originating date, times in the zone each entry was made in with a hint when it differs, rows as
       links, two panes wide and one narrow, loading/error/empty states. Verified in headless Chrome.
-- [ ] The catalog on the fixtures (`ConfigureCatalog`).
+- [x] The catalog on the fixtures (`ConfigureCatalog`): types, Items / Categories / Bundles, filter as
+      you type ("/" focuses it), type and view kept in the address. Read-only; editors are placeholders.
 - [x] vitest for the web app's own code (`npm test`): the core loads through this app's resolver and
       its fixtures; contract tests in the core cover the model itself.
 
