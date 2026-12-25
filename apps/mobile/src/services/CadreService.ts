@@ -56,7 +56,7 @@ import { CONTROL_OP_TIMEOUT_MS, withTimeout } from './cadreAsync';
 import { webSockets } from '@libp2p/websockets';
 import { circuitRelayTransport } from '@libp2p/circuit-relay-v2';
 import { webRTC } from '@libp2p/webrtc';
-import { LevelDB, LevelDBWriteBatch } from 'rn-leveldb';
+import { LevelDB, LevelDBWriteBatch } from '@optimystic/rn-leveldb';
 import type { Database } from '@quereus/quereus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SCHEMA_SQL from '../../../../design/specs/domain/schema.qsql';

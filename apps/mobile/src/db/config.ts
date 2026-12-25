@@ -11,7 +11,7 @@
  *   USE_QUEREUS = true, USE_OPTIMYSTIC = false
  *   `src/db/index.ts::initLeveldb()` builds a standalone Quereus `Database`
  *   and registers `@quereus/plugin-react-native-leveldb`.  Rows live in
- *   per-table `rn-leveldb` directories under the `quereus.*` prefix.  No
+ *   per-table `@optimystic/rn-leveldb` directories under the `quereus.*` prefix.  No
  *   libp2p, no networking.
  *
  * Mode C — Quereus + Optimystic (sereus-enabled, distributed-ready):
@@ -19,7 +19,7 @@
  *   `src/db/index.ts::initOptimystic()` boots `CadreService`, which starts
  *   a `CadreNode` (libp2p) and creates a health strand.  The strand's
  *   Quereus `Database` writes through the optimystic vtable → CadreNode
- *   repo → `LevelDBRawStorage` → `rn-leveldb`.  The leaf is still
+ *   repo → `LevelDBRawStorage` → `@optimystic/rn-leveldb`.  The leaf is still
  *   LevelDB, but that's an internal block store — NOT the same thing as
  *   Mode B's per-table direct-LevelDB layout.
  *

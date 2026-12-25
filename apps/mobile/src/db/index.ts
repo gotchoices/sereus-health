@@ -137,7 +137,7 @@ async function initLeveldb(): Promise<Database> {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { plugin: leveldbPlugin } = require('@quereus/plugin-react-native-leveldb');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { LevelDB, LevelDBWriteBatch } = require('rn-leveldb');
+  const { LevelDB, LevelDBWriteBatch } = require('@optimystic/rn-leveldb');
 
   const db: Database = new DatabaseCtor();
 

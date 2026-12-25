@@ -50,7 +50,7 @@ export async function resetDatabaseForDev(): Promise<void> {
     ]);
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { LevelDB } = require('rn-leveldb');
+    const { LevelDB } = require('@optimystic/rn-leveldb');
     const dbNames: string[] = [PHONE_NODE_NAMES.nodeLocalDb];
     if (partyId) dbNames.push(`${PHONE_NODE_NAMES.storagePrefix}${controlStorageScope(partyId)}`);
     if (strandId) dbNames.push(`${PHONE_NODE_NAMES.storagePrefix}${strandId}`);
@@ -66,7 +66,7 @@ export async function resetDatabaseForDev(): Promise<void> {
   } else {
     // Quereus-via-LevelDB: destroy every per-table store file.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { LevelDB } = require('rn-leveldb');
+    const { LevelDB } = require('@optimystic/rn-leveldb');
     const DATABASE_NAME = 'quereus';
     const MAIN_TABLES = [
       'types', 'categories', 'items', 'item_quantifiers',
