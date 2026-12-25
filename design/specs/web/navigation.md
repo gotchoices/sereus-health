@@ -72,11 +72,16 @@ scenario tooling drives both.
 
 ### Arriving from an invitation link
 
-A guest invitation is shared as `https://sereus.org/health/invite/<token>`. Where the app is
+An invitation is shared as a link, `https://sereus.org/health/invite/<token>`. Where the phone app is
 installed that link opens it (`deep-links.md` §2); everywhere else it opens in a browser, and the
 mobile spec notes it "needs an invite landing page". **`Join` is that page:** arriving from such a
 link opens `Join` with the invitation already filled in, so a provider who has never heard of Sereus
 taps one link and reads what they are being invited to.
+
+The web has no "open the app" the way a phone does; its equivalent is that the link's address leads
+to the web app. So the same link works everywhere — the phone app where installed, the web app
+otherwise — provided the hosted web app answers, or forwards, `/health/invite/<token>`. A
+self-hosted copy accepts the same token at its own `/join?invite=<token>`, and on `Join` by paste.
 
 ## Navigation rules
 

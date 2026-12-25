@@ -22,9 +22,11 @@ Stories: `design/stories/web/01-desktop.md` (steps 1–4, alternatives B and C),
   - **Your own record:** on a phone or computer that already holds it, ask for an invitation for a
     new device (Settings → Sereus Connections), then bring it here.
   - **Someone else's record:** its owner sends you an invitation.
-- A field to paste an invitation, and — where this computer has a camera — a way to scan the code the
-  phone shows. Getting an invitation from a phone to a desktop is the awkward step in this flow; see
-  the open question in `STATUS.md`.
+- Invitations travel out of band, as a QR code or a link, and both are accepted here:
+  - **Scan a QR code** with this computer's camera, where it has one — the phone shows the code.
+  - **Paste** an invitation, either the code itself or a link carrying it (copied from an email, say).
+  - **Arrive by link** — opening an invitation link fills this screen in (`navigation.md` → Arriving
+    from an invitation link).
 - When arriving from an invitation link, the invitation is already filled in and its contents shown
   at once.
 
@@ -75,8 +77,8 @@ Each says what happened and what the user can do next. None leaves a half-joined
 - [ ] Starting a new record makes this browser the first cadron of a new cadre, says it is the only
       place the record is kept, and continues to `GettingStarted`.
 - [ ] For joining, it explains where invitations come from, for one's own record and for someone else's.
-- [ ] An invitation can be pasted, scanned where the computer has a camera, or arrive filled in from an
-      invitation link.
+- [ ] An invitation can be scanned as a QR code with the computer's camera, pasted as a code or as a
+      link, or arrive filled in from an invitation link.
 - [ ] Before joining, the user is told whether the invitation is to their own cadre or to someone
       else's record as a guest, and for a guest whose record it is and what a guest may do.
 - [ ] Joining one's own cadre offers keeping the record on this computer (default) or borrowing it.

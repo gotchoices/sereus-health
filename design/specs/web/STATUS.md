@@ -31,7 +31,8 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ### 2. Scaffold on the mock model
 
-- [ ] `apps/web` on bonum's stack, consuming `@serfab/health-core` source-direct.
+- [ ] `apps/web` created with appeus's `add-app.sh` (SvelteKit), on bonum's stack, consuming
+      `@serfab/health-core` source-direct.
 - [ ] Wire `createMockModel` — no database, no node. Proves the core loads in a browser and shows the
       screen set at desktop size, at almost no risk.
 - [ ] vitest for the web app's own code; contract tests already cover the model.
@@ -74,6 +75,12 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [ ] The owner can see which machines keep the record and whose they are, end a guest's access, and
       delete (not edit) a guest's entry.
 
+### 7. Publishing
+
+- [ ] Self-hosting works from a clone or `npm install`, with the steps in `apps/web/README.md`.
+- [ ] `apps/web/publish.sh`, modeled on `site/publish.sh`, publishes a build under `sereus.org/health/`.
+- [ ] The hosted app answers or forwards `/health/invite/<token>` to `Join`.
+
 ## Decided
 
 - **Catalog management is owner-only, for now** (2026-12-24). Later, an invited party should be able
@@ -82,10 +89,13 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
   owner versus everyone else (`docs/STATUS.md` → Write validity).
 - **A browser can start a record of its own** (2026-12-24), not only join one: story 03, `Join`,
   `GettingStarted`.
-- **Where the app is served is not decided, and need not be yet** (2026-12-24). Nothing before
-  deployment depends on it: development runs locally. It matters for two later things — the
-  `sereus.org/health/invite/<token>` handoff to `Join`, and fetching starter catalogs from
-  `sereus.org/health`, which needs cross-origin access unless the app is served from `sereus.org`.
+- **Hosting** (2026-12-25): anyone can host the web app themselves, by cloning or `npm install`, and
+  it is also published on `sereus.org` (under `/health/`, path to be chosen) by its own publish script
+  in `apps/web`, modeled on `site/publish.sh`. Hosting on `sereus.org` is also what lets one invitation
+  link open the phone app where installed and the web app everywhere else, and keeps starter-catalog
+  fetches same-origin.
+- **Invitations travel as a QR code or a link** (2026-12-25). `Join` scans a QR code with the
+  computer's camera, accepts a pasted code or link, and is where an invitation link lands.
 - **Sereus 3.0.2** (2026-12-24): the phone moved first (`docs/sereus-findings.md` §9). A party's machines
   must all run the same Quereus, so the web app is built on the 3.0 wave from the start —
   `@serfab/cadre-core` ^3.0.2, `@optimystic/*` 1.35.0 exact, `@quereus/*` ^6.4.0 — and must stay in
@@ -95,13 +105,6 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ## Open questions
 
-- **Moving an invitation from the phone to the desktop.** To add a desktop to your record, the phone
-  makes an invitation — a long code (`sereus-invite:1.…`) — and the desktop browser needs it. Sereus
-  has no way to send it across for you, so the person moves it: copy it on the phone and message it to
-  themselves, or show it as a QR code and hold the phone up to the laptop's webcam. The question is
-  only whether that is good enough, or worth asking Sereus for something smoother (the phone
-  delivering the invitation to the browser directly). Not urgent: it affects how pleasant story 01's
-  first step is, not whether it works.
 - **The browser needs a machine it can reach** to redeem an invitation. A phone accepts no inbound
   connections, so the owner needs an always-on cadron or a relay first — story 01 already assumes the
   cadron, but `Join` should say so when nothing answers.
