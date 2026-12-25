@@ -69,9 +69,12 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [ ] The owner can see which machines keep the record and whose they are, end a guest's access, and
       delete (not edit) a guest's entry.
 
+## Decided
+
+- **SvelteKit** (2026-12-24), as bonum uses: the proven path for this stack in a browser, and nothing in
+  `health-core` depends on React. The web and mobile apps share the core, not UI code.
+
 ## Open questions
 
-- Which web framework: SvelteKit like bonum, or something closer to the mobile app's React? Bonum's
-  choice is the proven path with this stack in a browser, and nothing in `health-core` depends on React.
 - Does the web target need the AI assistant? Not in either story.
 - Mock data for the web target: reuse `mock/data/*.happy.json`, or add desktop-specific variants.
