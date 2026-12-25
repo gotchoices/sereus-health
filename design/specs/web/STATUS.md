@@ -31,8 +31,9 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ### 2. Scaffold on the mock model
 
-- [x] `apps/web` created with appeus's `add-app.sh` (SvelteKit 2, Vite 6, static adapter, npm),
-      consuming `@serfab/health-core` through a `file:` link (`global/toolchain.md`).
+- [x] `apps/web` created with appeus's `add-app.sh` (SvelteKit 2, Vite 6, static adapter), consuming
+      `@serfab/health-core` through a `link:` dependency; on yarn 4 since 2026-12-25, as the phone, with
+      the stack pins kept by `apps/mobile/use-stack.sh --app web` (`global/toolchain.md`).
 - [x] `createMockModel` wired, chosen once at start (`src/lib/model.ts`), `?variant=` as on the phone.
       Verified in headless Chrome: the core loads in the browser and the shell renders. Every address in
       `navigation.md` exists; screens not yet built say so and name their spec.
@@ -41,7 +42,7 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
       links, two panes wide and one narrow, loading/error/empty states. Verified in headless Chrome.
 - [x] The catalog on the fixtures (`ConfigureCatalog`): types, Items / Categories / Bundles, filter as
       you type ("/" focuses it), type and view kept in the address. Read-only; editors are placeholders.
-- [x] vitest for the web app's own code (`npm test`): the core loads through this app's resolver and
+- [x] vitest for the web app's own code (`yarn test`): the core loads through this app's resolver and
       its fixtures; contract tests in the core cover the model itself.
 
 ### 3. The live model, browser alone
@@ -52,13 +53,24 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
       phone (same keys as before, so a journaled save survives the update), and a browser slot to come
       with the live model. The model gained `entryEditor.submit`, so mock/live is decided where every
       other such choice is. First tests the queue has had: 15, against a real database.
-- [ ] A browser `slot(name)` for the live model — IndexedDB, as the reference web app keeps its
-      node-local records.
-- [ ] `createEdgeNode` over IndexedDB, with the core's `StrandHost` implemented for the browser (the
-      phone's is `apps/mobile/src/db/index.ts`).
-- [ ] The schema from `design/specs/domain/schema.qsql`, bundled as text.
-- [ ] The browser founds its own record (story 03): `Join` → start a new record → `GettingStarted`,
-      then logging, catalog, graphs, documents and backup working end to end, with no other machine.
+- [x] **The browser's own node** (2026-12-25): cadre-core's `createEdgeNode` over IndexedDB
+      (`@optimystic/db-p2p-storage-web`), adapted from the reference web app with health's own database
+      names (`apps/web/src/lib/sereus/`). The core's `StrandHost` is implemented for the browser; its
+      slots live in the node-local database beside the identity, so clearing the site clears them
+      together. The schema is bundled as text (`?raw`). What every machine must agree on — sApp id,
+      schema version, strand-id record — moved from the phone into the core (`sereus/sapp.ts`).
+- [x] **The browser founds its own record** (story 03): a browser with no record shows `Join` at any
+      address; "Start a new record" founds a party of one and continues to `GettingStarted` (starter
+      catalog, file, or by hand, previewed before commit). Nothing is founded unasked. Saving and
+      deleting an entry go through the core's save queue. Verified in headless Chromium with no other
+      machine: founded in 2.5 s (owner enrolled, schema applied), Small imported (80 items), an entry
+      saved, all there after reload (reopen ≈ 0.4 s).
+- [ ] Logging with items: the item picker in the entry editor (search the type's items and bundles,
+      add, set quantifiers). Until then the web saves comment-only entries.
+- [ ] History's marks for changes still on their way (the core's `sync/historyOverlay`, as the phone).
+- [ ] The catalog editors (item, category, bundle), Graphs, documents and backup/restore screens — still
+      placeholders; each is the phone's screen against the same core.
+- [ ] A Playwright run of the story 03 path, kept in `apps/web` (run by hand, not CI).
 
 ### 4. Joining the owner's cadre (story 01)
 
@@ -120,6 +132,11 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ## Open questions
 
+- **Starter catalogs and CORS.** sereus.org sends no `Access-Control-Allow-Origin`, so a browser can
+  fetch its catalogs only from a page sereus.org serves. The web app therefore serves `site/catalogs` at
+  its own `catalogs/` (dev server and every build): published under sereus.org/health that is the same
+  files; a self-hosted build carries the copy it was built with. A CORS header on
+  `sereus.org/health/catalogs/` would let every build read the live ones instead.
 - **The browser needs a machine it can reach** to redeem an invitation. A phone accepts no inbound
   connections, so the owner needs an always-on cadron or a relay first — story 01 already assumes the
   cadron, but `Join` should say so when nothing answers.
