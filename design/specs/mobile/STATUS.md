@@ -558,7 +558,7 @@ Still open: applying a drone-emitted seed in-app, relay reservation for phone re
   on the emulator (the exact flow that used to throw "Path is invalid due to mutation of the tree").
   Note: `upsertItem` (`src/db/catalog.ts`) uses point-delete-by-PK *reconciliation* (retire/update/insert),
   not a scanning-delete workaround — left as-is; `getItemsForType` (`src/db/stats.ts`) keeps its
-  scalar-subquery form (clean, no revert needed). See `docs/quereus-rn-issues.md` §6.
+  scalar-subquery form (clean, no revert needed). See `docs/archive/quereus-rn-issues-2025.md` §6.
 
 ### Step 1: Local-only node (app "just works")
 

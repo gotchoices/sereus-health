@@ -139,6 +139,13 @@ This document captures key architectural and design decisions made during develo
 
 ## React Native Compatibility Decisions
 
+> **Superseded (noted 2026-12-24).** This section and "Current State (Dec 2024)" below describe the
+> 2024–25 attempt to run bare Quereus on Hermes, which stalled on data loss and was paused with
+> `USE_QUEREUS = false`. That is no longer the situation: health runs Quereus inside an Optimystic strand
+> through `@serfab/cadre-rn`, `USE_QUEREUS` is `true`, and none of the patches or polyfills below remain
+> in the app. Kept for the reasoning. The current state is in `docs/STATUS.md` and
+> `design/specs/mobile/STATUS.md`; the investigation itself is in `docs/archive/`.
+
 ### structuredClone Polyfill
 **Decision**: Simple `JSON.parse(JSON.stringify(obj))` polyfill in `index.js`.
 
@@ -161,7 +168,7 @@ This document captures key architectural and design decisions made during develo
 **Rationale**:
 - **Only option**: Metro fundamentally doesn't support dynamic imports
 - **Low risk**: Plugin loader isn't used (MemoryTable is built-in)
-- **Documented**: Full patch details in `docs/quereus-rn-issues.md`
+- **Documented**: Full patch details in `docs/archive/quereus-rn-issues-2025.md`
 - **Temporary**: Can be removed when Quereus provides RN build
 
 **Files patched**:
@@ -175,7 +182,7 @@ This document captures key architectural and design decisions made during develo
 
 ---
 
-## Current State (Dec 2024)
+## Current State (Dec 2024) — historical, see note above
 
 ### Why Quereus Integration is Paused
 
@@ -201,7 +208,7 @@ This document captures key architectural and design decisions made during develo
 
 1. **Start with proven tools**: Appeus mock system was invaluable during Quereus debugging
 2. **Feature flags are essential**: `USE_QUEREUS` let us preserve both approaches
-3. **Document everything**: `quereus-rn-issues.md` will help the Quereus team fix RN support
+3. **Document everything**: `archive/quereus-rn-issues-2025.md` will help the Quereus team fix RN support
 4. **Test early on target platform**: Quereus works great in Node/web, very different story in RN
 5. **Comprehensive logging**: The logger module was crucial for debugging Quereus issues
 

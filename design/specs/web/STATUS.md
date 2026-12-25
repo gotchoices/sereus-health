@@ -1,0 +1,77 @@
+# STATUS (web)
+
+The **web** target: health's record reached from a browser. The browser is a cadron in the owner's
+cadre, or a guest's machine, running the same `@serfab/health-core` as the phone. Stories:
+`design/stories/web/` (01 the owner at a desktop, 02 a provider). Stack facts this rests on, with
+sources: `docs/sereus-findings.md` — read it before assuming how joining, nodes or write rules work.
+
+**Model to follow: `ser/bonum/apps/web`** — an appeus project with a platform-agnostic core under
+SvelteKit + Vite, running cadre-core in the browser over `@optimystic/db-p2p-storage-web` (IndexedDB),
+with vitest and Playwright. `ser/sereus/packages/reference-app-web` is the smaller reference for the
+cadre screens.
+
+## Checklist
+
+Ordered so each step stands on the one before. Steps 1–3 need nothing new from the stack or the phone.
+
+### 1. Specs
+
+- [ ] `design/specs/web/navigation.md` — routes and how the user moves, from the two stories.
+- [ ] `design/specs/web/screens/index.md` — the screen set. Decide which mobile screens carry over
+      unchanged in purpose (history, entry, catalog, graphs, documents, backup) and which are web-only
+      (joining, guest view, forgetting this device).
+- [ ] `design/specs/web/global/` — what a desktop changes: wide layouts, keyboard use.
+- [ ] Domain contract: attribution is specified (`design/specs/domain/logging.md` → Attribution); check
+      nothing else in `design/specs/domain/` assumes a single member.
+
+### 2. Scaffold on the mock model
+
+- [ ] `apps/web` on bonum's stack, consuming `@serfab/health-core` source-direct.
+- [ ] Wire `createMockModel` — no database, no node. Proves the core loads in a browser and shows the
+      screen set at desktop size, at almost no risk.
+- [ ] vitest for the web app's own code; contract tests already cover the model.
+
+### 3. The live model, browser alone
+
+- [ ] `createEdgeNode` over IndexedDB, with the core's `StrandHost` implemented for the browser (the
+      phone's is `apps/mobile/src/db/index.ts`).
+- [ ] The schema from `design/specs/domain/schema.qsql`, bundled as text.
+- [ ] The browser founds its own record: logging, catalog, graphs, documents and backup working end to
+      end, with no other machine.
+
+### 4. Joining the owner's cadre (story 01)
+
+- [ ] **Phone side:** mint a device invitation. Health's phone cannot today — it can claim a dialable
+      node and create a guest invitation, but not admit a device. `@serfab/cadre-client` 2.5 wraps
+      neither a device invitation nor a join request; extend it rather than going around it.
+- [ ] **Browser side:** redeem the invitation and become a cadron (`docs/sereus-findings.md` §3).
+- [ ] Verify the record is one record: an entry made on either machine appears on the other.
+- [ ] First run with two serving machines. Durability (`heldElsewhere`), sync status, and the
+      collect-first backup advisory become testable for the first time — expect findings.
+
+### 5. A borrowed computer (story 01, alternative C)
+
+- [ ] Join as a client node, `roles.strandCohortMember: false` (§4): no copy of the record, never on
+      another machine's write path, needs a serving machine reachable.
+- [ ] "Finished with this computer": forget the device locally (bonum's `leaveThisDevice()` deletes the
+      app's IndexedDB databases), and tell the owner to remove it from the cadre from another machine.
+
+### 6. A provider (story 02) — needs the items marked *before production*
+
+- [ ] **Attribution in the schema:** an author column on `log_entries`, with a schema version bump.
+- [ ] **Write validity — before production.** Signed writes checked in the schema, so a guest can add
+      entries and not alter the owner's. Mechanism and the five open decisions: `docs/STATUS.md` →
+      Write validity; example `ser/sereus/schemas/chat.qsql`.
+- [ ] An always-on cadron in place first: a guest invitation needs a reachable machine, and three
+      serving machines tolerate no absence (§6).
+- [ ] Guest join in a browser, probably as a client node for a visit; a provider who keeps the record
+      long-term joins as a serving member.
+- [ ] The owner can see which machines keep the record and whose they are, end a guest's access, and
+      delete (not edit) a guest's entry.
+
+## Open questions
+
+- Which web framework: SvelteKit like bonum, or something closer to the mobile app's React? Bonum's
+  choice is the proven path with this stack in a browser, and nothing in `health-core` depends on React.
+- Does the web target need the AI assistant? Not in either story.
+- Mock data for the web target: reuse `mock/data/*.happy.json`, or add desktop-specific variants.

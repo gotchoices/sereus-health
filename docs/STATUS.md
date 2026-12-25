@@ -1,4 +1,4 @@
-## Migration to Appeus-2 (In Progress)
+## Migration to Appeus-2 (done, apart from the items still open below)
 
 This project is being migrated from Appeus v1 to Appeus v2 to take advantage of improved tooling and generation workflows.
 
@@ -47,21 +47,21 @@ This project is being migrated from Appeus v1 to Appeus v2 to take advantage of 
   - [ ] **Deep link → navigation**: confirm expected deep link format in `design/specs/mobile/navigation.md` and relevant stories (esp. 08-reminders). Implement end-to-end support for Appeus scenario tooling:
     - [x] **In-app navigation from deep link**: `apps/mobile/App.tsx` now consumes `{route, params}` from `VariantProvider` and routes to the correct screen + params.
     - [x] **Platform URL scheme registration**: iOS + Android register the `health://` scheme so `xcrun simctl openurl` / `adb shell am start -a VIEW -d ...` can launch the app into the route.
-  - [ ] **Reminders notifications**: confirm requirements in story 08 + any global specs. If required, implement notification permissions + scheduling/canceling based on “no log entries within interval”, and ensure tapping notification deep-links to `EditEntry` in `new` mode.
-  - [ ] **LogHistory import/export**: confirm whether required by `design/specs/api/import-export.md` and/or a story. If required, add CSV export (Share) + CSV import (document picker) to `apps/mobile/src/screens/LogHistory.tsx` and implement adapters in `apps/mobile/src/data/logHistory.ts`.
-  - [ ] **ConfigureCatalog import/export**: confirm whether required by stories/specs. If required, add CSV export/import UI to `apps/mobile/src/screens/ConfigureCatalog.tsx` and implement adapter functions in `apps/mobile/src/data/configureCatalog.ts`.
-  - [ ] **Settings backup/restore**: confirm whether required by stories/specs. If required, implement full backup export + restore import from Settings (likely JSON), and wire to underlying import functions (catalog + logs).
-  - [ ] **Import preview UX (deferred)**: decide whether “preview-before-commit” is a shared modal, a dedicated `ImportPreview` screen, or per-screen UI (LogHistory/ConfigureCatalog/BackupRestore). Defer until after basic export is working.
+  - [x] **Reminders notifications**: confirm requirements in story 08 + any global specs. If required, implement notification permissions + scheduling/canceling based on “no log entries within interval”, and ensure tapping notification deep-links to `EditEntry` in `new` mode. — *done: `src/services/reminders/notifications.ts`, story 08.*
+  - [x] **LogHistory import/export**: confirm whether required by `design/specs/api/import-export.md` and/or a story. If required, add CSV export (Share) + CSV import (document picker) to `apps/mobile/src/screens/LogHistory.tsx` and implement adapters in `apps/mobile/src/data/logHistory.ts`. — *done as backup scopes (log history only / whole record), Backup & Restore.*
+  - [x] **ConfigureCatalog import/export**: confirm whether required by stories/specs. If required, add CSV export/import UI to `apps/mobile/src/screens/ConfigureCatalog.tsx` and implement adapter functions in `apps/mobile/src/data/configureCatalog.ts`. — *done: catalog import (starter, file, sereus.org).*
+  - [x] **Settings backup/restore**: confirm whether required by stories/specs. If required, implement full backup export + restore import from Settings (likely JSON), and wire to underlying import functions (catalog + logs). — *done: Backup & Restore, YAML and whole-record archive, verified on S7.*
+  - [x] **Import preview UX (deferred)**: decide whether “preview-before-commit” is a shared modal, a dedicated `ImportPreview` screen, or per-screen UI (LogHistory/ConfigureCatalog/BackupRestore). Defer until after basic export is working. — *done: Import Preview dialog before Merge/Replace.*
   - [ ] **Backup status metadata (recommended)**: track “last backup at” and “modified since last backup”, and add guardrails before restore/reset (encourage export first).
-  - [ ] **Finalize app ID + scheme**: legacy app used `org.sereus.health` (Android `applicationId`/`namespace`, iOS `PRODUCT_BUNDLE_IDENTIFIER`). Decide whether to keep this for `apps/mobile`, apply it consistently, and document it in `design/specs/project.md` (bundle IDs) and `design/generated/mobile/images/index.md` (scenario capture `appId` + `scheme`).
-  - [ ] **EditEntry native date/time picker**: confirm whether required by `design/specs/mobile/screens/edit-entry.md` and/or story behavior. If required, integrate `@react-native-community/datetimepicker` (or approved alternative) and replace current timestamp placeholder UI in `apps/mobile/src/screens/EditEntry.tsx`.
-  - [ ] **Persistence layer (beyond mocks)**: confirm target behavior in `design/specs/project.md` + schema specs. Decide storage approach (Quereus vs SQLite/other) and then implement `apps/mobile/src/db/*` + update data adapters to read/write persistent data (not only mock JSON).
-  - [ ] **Top-level types are dynamic vs fixed**: reconcile `design/specs/schema/*` + any stories that imply types can be edited/removed. If dynamic, update `apps/mobile` to stop hardcoding `['Activity','Condition','Outcome']` and load types from storage; ensure UI supports type CRUD where specified.
-  - [ ] **SereusConnections: copy peer id**: check whether prescribed by Sereus screen spec/stories. If desired, implement copy-to-clipboard UX (use supported RN clipboard lib) for peer id rows.
-  - [ ] **SereusConnections: QR scan implementation**: check whether prescribed by specs. If desired, integrate an approved QR scanning approach (camera permissions, scanner UI, parse scanned deep link, confirm-add flow).
-  - [ ] **Fastlane (iOS)**: implement iOS fastlane in `apps/mobile/ios/fastlane/` (lanes comparable to legacy Android lanes), using the existing `apps/mobile/Gemfile` fastlane dependency. Reuse the same CI/env-var approach as Android (no secrets committed) and add `build:ios:*` scripts to `apps/mobile/package.json`.
-- [ ] **Functional testing**: Verify core workflows with persistent data
-- [ ] **Cleanup**: Remove `rn-v1/` once new version is stable and tested
+  - [x] **Finalize app ID + scheme**: legacy app used `org.sereus.health` (Android `applicationId`/`namespace`, iOS `PRODUCT_BUNDLE_IDENTIFIER`). Decide whether to keep this for `apps/mobile`, apply it consistently, and document it in `design/specs/project.md` (bundle IDs) and `design/generated/mobile/images/index.md` (scenario capture `appId` + `scheme`). — *done: `org.sereus.health`.*
+  - [x] **EditEntry native date/time picker**: confirm whether required by `design/specs/mobile/screens/edit-entry.md` and/or story behavior. If required, integrate `@react-native-community/datetimepicker` (or approved alternative) and replace current timestamp placeholder UI in `apps/mobile/src/screens/EditEntry.tsx`. — *done: `@react-native-community/datetimepicker` in EditEntry.*
+  - [x] **Persistence layer (beyond mocks)**: confirm target behavior in `design/specs/project.md` + schema specs. Decide storage approach (Quereus vs SQLite/other) and then implement `apps/mobile/src/db/*` + update data adapters to read/write persistent data (not only mock JSON). — *done: Quereus in an Optimystic strand via cadre-rn.*
+  - [x] **Top-level types are dynamic vs fixed**: reconcile `design/specs/schema/*` + any stories that imply types can be edited/removed. If dynamic, update `apps/mobile` to stop hardcoding `['Activity','Condition','Outcome']` and load types from storage; ensure UI supports type CRUD where specified. — *done 2026-12-24: Types created by hand, editors read real types.*
+  - [x] **SereusConnections: copy peer id**: check whether prescribed by Sereus screen spec/stories. If desired, implement copy-to-clipboard UX (use supported RN clipboard lib) for peer id rows. — *done: copy to clipboard.*
+  - [x] **SereusConnections: QR scan implementation**: check whether prescribed by specs. If desired, integrate an approved QR scanning approach (camera permissions, scanner UI, parse scanned deep link, confirm-add flow). — *done: scanner in Add node.*
+  - [x] **Fastlane (iOS)**: implement iOS fastlane in `apps/mobile/ios/fastlane/` (lanes comparable to legacy Android lanes), using the existing `apps/mobile/Gemfile` fastlane dependency. Reuse the same CI/env-var approach as Android (no secrets committed) and add `build:ios:*` scripts to `apps/mobile/package.json`. — *done: `apps/mobile/ios/fastlane/Fastfile`, `build:ios:*` scripts.*
+- [x] **Functional testing**: Verify core workflows with persistent data — *done: device sweep 2026-12-24, `design/specs/mobile/STATUS.md`.*
+- [x] **Cleanup**: Remove `rn-v1/` once new version is stable and tested — *done: `rn-v1/` removed.*
 
 ### Things to Consider (Revisit After App Boots)
 
@@ -182,162 +182,11 @@ This file tracks open design questions for Sereus Health so they can be resolved
   Lands with a schema version bump. Deferred deliberately: it is a design task in its own right, and
   until it is done a guest is trusted, which the app must say plainly to anyone admitting one.
 
-### Quereus Integration (IN PROGRESS - RN persistent store now working)
+### Quereus integration
 
-**NOTE:** This section reflects a prior/legacy Quereus exploration. `apps/mobile` is now wired to use Quereus with a persistent store backend (`@quereus/store-rn` + `rn-leveldb`). Remaining work is adapter correctness, smoke suite validation, and hardening.
-
-#### Quereus checklist (3 phases)
-
-**Phase 1 — Prove `USE_QUEREUS = true` works (in-memory only).**
-
-Goal: demonstrate stable CRUD + key reads using Quereus **memory** backend, with the UI unchanged.
-
-- [ ] **Re-test Quereus on RN/Hermes (smoke suite)** (Android + Hermes):
-  - [ ] **Insert/Select works**: INSERT then SELECT returns rows (no “data disappears”).
-  - [ ] **Transactions work**: BEGIN → INSERT → COMMIT, then SELECT returns rows.
-  - [ ] **No internal corruption**: no `primaryKeys.add is not a function` (or similar) during inserts.
-  - [ ] **Nullable prepared statements**: `prepare().run([... , null , ...])` works for nullable columns (or confirm official workaround).
-  - Reference: `docs/quereus-rn-issues.md` for prior repro notes.
-- [ ] **Port the working legacy DB layer** into `apps/mobile/src/db/*`:
-  - [ ] `index.ts` (singleton DB), `init.ts` (`ensureDatabaseInitialized()`), `schema.ts` (+ seeds)
-  - [ ] `logEntries.ts`, `stats.ts`, `catalog.ts` (enough to satisfy current screens)
-- [ ] **Dual-backend parity (minimal, end-to-end)** (keep screens unaware; `variant` remains mock-only):
-  - [ ] `LogHistory`: Quereus-backed `getLogHistory()` + create/update/delete entry
-  - [ ] `EditEntry`: Quereus-backed stats (`getTypeStats/getCategoryStats/getItemStats`) + load-by-id for edit/clone
-  - [ ] `ConfigureCatalog` + `EditItem`/`EditBundle`: at least read paths; writes if needed for flows
-- [ ] **UUID strategy (recommended to do now if low-friction)**:
-  - [ ] Add a single ID helper (UUIDv4/ULID) and use it for all new writes in the Quereus-backed adapters.
-  - [ ] Keep mock fixtures as-is unless parity is blocked.
-- [ ] **Minimal in-app smoke flow (manual)**:
-  - [ ] launch → LogHistory loads
-  - [ ] create entry → appears in list
-  - [ ] edit entry → persists in-memory
-  - [ ] delete entry → disappears
-  - [ ] restart app → confirm **expected** loss (in-memory) but no crashes
-
-**Phase 2 — After upgrading to persistent Quereus.**
-
-Goal: validate persistence + stability using a real persistent store backend.
-
-- [x] **Persistence smoke suite**:
-  - [x] create entry → restart app → entry still present
-  - [x] update entry → restart app → update persists
-  - [x] delete entry → restart app → deletion persists
-- [x] **Seeding & catalog integrity (idempotency)**:
-  - [x] **No duplicate seeds across launches**: cold start app 3x; `types/categories/items/bundles` counts remain stable (no growth).
-  - [x] **Seed guard is correct**: confirm the “should we seed?” check reads from a persistent table and is not fooled by initialization order or schema detection (e.g. `schema()` vs `COUNT(*)`).
-  - [x] **Constraints actually enforced**:
-    - [x] `types.name` unique constraint prevents duplicates
-    - [x] `(type_id, name)` uniqueness prevents duplicate categories per type
-    - [x] `(category_id, name)` uniqueness prevents duplicate items per category
-    - [x] Any observed duplicates have a clear explanation (e.g., different IDs inserted; constraints missing; seeds not matching constraints).
-  - [x] **Index creation is idempotent**: verify schema/apply does not re-create indexes or tables on every launch.
-- [ ] **Durability / recovery behavior**:
-  - [ ] decide + implement UX if DB is not openable or appears corrupted (safe reset vs recover vs read-only mode).
-- [ ] **Performance sanity**:
-  - [ ] remove N+1 query patterns in the hottest paths (LogHistory list, catalog lists) if needed for real volumes.
-
-#### React Native persistent store module (implemented): `@quereus/store-rn`
-
-Goal: implement a React Native KV-store backend (LevelDB) that can be consumed by `@quereus/plugin-store`'s generic `StoreModule(KVStoreProvider)` without requiring changes to Quereus core or app code other than wiring/registration.
-
-**Approach (preferred)**
-- Create a new Quereus package: `quereus/packages/quereus-store-rn/`
-  - Publish name: `@quereus/store-rn` (mirrors `@quereus/store-leveldb`, `@quereus/store-indexeddb`)
-  - Runtime dependency: `react-native-leveldb` (and any adapter needed) + a minimal RN filesystem/path helper if required
-- Implement `KVStore` + `KVStoreProvider` for React Native
-- In the app, register the store module:
-  - `db.registerVtabModule('store', new StoreModule(provider))`
-  - `pragma default_vtab_module = 'store'`
-  - Ensure schema is created with `default_vtab_module = 'store'` (or no explicit default + rely on pragma)
-
-**Implementation checklist**
-- [x] **Confirm Quereus side API surface**:
-  - [x] `@quereus/plugin-store` exports `KVStore`, `KVStoreProvider`, `StoreModule` (RN uses `@quereus/plugin-store/common`)
-  - [x] `StoreModule` + `StoreTable` require: ordered iteration with bounds, and atomic-ish `batch().write()`
-- [x] **Pick the underlying RN LevelDB implementation**:
-  - [x] Use `rn-leveldb` (fork with vendored LevelDB + WriteBatch support)
-- [ ] **Define storage location policy (RN)**:
-  - [ ] **Android**: internal app storage (e.g. `context.getFilesDir()` or `context.getNoBackupFilesDir()`)
-  - [ ] **iOS**: app sandbox non-user-visible directory (e.g. `Library/Application Support/` or `Library/`), not Documents
-  - [ ] Decide whether the DB should be included in OS backups (NoBackup vs backed-up)
-  - [ ] Define the user-facing “DB reset” strategy (delete store directory)
-- [x] **Implement `RNLevelDBStore implements KVStore`**:
-  - [x] `open({ path, createIfMissing, errorIfExists })`
-  - [x] `get/put/delete/has`
-  - [x] `iterate({ gte/gt/lte/lt, reverse, limit })` with correct byte-lexicographic ordering
-  - [x] `batch().put/delete/write/clear` (atomic via `WriteBatch`)
-  - [x] `close()`
-  - [x] `approximateCount()` (fallback count-by-iterate)
-- [x] **Implement `RNLevelDBProvider implements KVStoreProvider`**:
-  - [x] `getStore(schema, table, options?)` with stable mapping to per-table DB instance/path
-  - [x] `getCatalogStore()` for DDL metadata
-  - [x] `closeStore()` and `closeAll()`
-  - [x] Use one LevelDB instance per table (simpler + matches Quereus expectations)
-- [ ] **Add a minimal Node test harness for the provider/store package** (where possible)
-  - [ ] If RN-only, ensure the logic is unit-testable (pure functions for key range checks, option parsing)
-  - [ ] Add a small RN-side smoke test plan (manual) for: create table → insert → restart → data persists
-- [x] **Wire into `apps/mobile` (post-package)**:
-  - [x] Add dependency on `@quereus/store-rn`
-  - [x] Switch Quereus schema default module to `store` for persistent mode (via pragma)
-  - [x] Ensure first-run schema creation and seed logic runs on persistent tables
-  - [x] Add a dev-only “Reset DB” action (optional) to delete the store path for debugging (Settings screen)
-
-**Open questions (answer one at a time before coding)**
-- [ ] Which RN LevelDB package + adapter is the target, and what APIs does it expose for iteration + batching?
-- [x] Do we want the DB included in OS backups (default) or excluded (no-backup directory)?
-  - Decision: **include in OS backups by default** (user data); rely on atomic batch semantics for crash consistency.
-- [x] Should `@quereus/store-rn` support Node for tests?
-  - Decision: **React Native only**. Node already has `@quereus/store-leveldb`.
-
-**Next question (before coding):**
-- [x] What will we use to compute the on-device base directory path in React Native (iOS Library/Application Support; Android filesDir)?
-  - Decision: start with **`react-native-leveldb`'s built-in base directory** (iOS `NSDocumentDirectory`, Android `filesDir`). No extra path helper needed initially.
-  - Note: if we later need finer control (e.g. Application Support vs Documents, or “no-backup”), we can introduce `react-native-fs` and/or an `install(docDir)` override upstream.
-
-**Dependency packaging TODOs (rn-leveldb fork)**
-
-- [ ] **Decide distribution strategy for the fork** (so consumers don’t depend on `prepare` running at install time):
-  - [ ] Publish built artifacts to npm (recommended if we want “just works” installs)
-  - [ ] Or: create GitHub release/tag that includes built `lib/` outputs
-  - [ ] Or: change `"types"` to a committed source entrypoint (no generated `lib/` required)
-- [ ] **Eliminate “missing LevelDB sources” installs** (Android CMake expects `cpp/leveldb/CMakeLists.txt`):
-  - [ ] Avoid git submodules for LevelDB (vendor a snapshot under `cpp/leveldb/` or move to a fetch-on-build approach)
-  - [ ] Or: ensure any GitHub distribution method includes the submodule contents (verify fresh clone + install builds Android)
-  - [ ] Add a CI check in the fork: fail fast if `cpp/leveldb/CMakeLists.txt` is missing
-  - [ ] Update fork README: call out that upstream uses a LevelDB submodule and what consumers must do if installing from source
-
-**Phase 3 — Defer for later.**
-
-- [ ] **Schema migrations / versioning plan** (and migration tests).
-- [ ] **Hardening**: typed storage errors, parity tests, high-volume perf tests, import/export idempotency rules.
-
-#### Spec gaps (not clearly required by current stories/specs)
-
-These items are “engineering baseline” and may merit brief spec notes if you want them to be explicit requirements (otherwise they can be treated as implementation details):
-
-- [ ] **UUID requirement**: specs currently describe IDs, but do not explicitly require UUIDv4/ULID for all entities.
-- [ ] **Durability / corruption recovery UX**: no explicit requirement for what the app should do if local storage fails.
-- [ ] **Performance targets**: no explicit “must remain fast at N entries” requirement (even a single sentence helps).
-- [ ] **Migration posture**: stories/specs do not state how schema evolution should behave for existing users (defer OK, but call it out).
-
-**Current Status:**
-- **App runs with `USE_QUEREUS = true`** (Quereus + persistent store)
-- **Quereus integration is IN PROGRESS** (remaining UI adapter bugs + broader smoke suite)
-- CRUD + persistence verified for catalog + log entries; dev-only Reset DB tool is available
-
-**Notes / prior issues** (see `docs/quereus-rn-issues.md` for details):
-- Quereus’s in-memory backend previously showed RN/Hermes incompatibilities (transaction data loss / internal corruption). We are now bypassing that path by using the store-backed module.
-
-**After Quereus RN Support is Fixed (follow-up checklist)**:
-- [ ] **Remove/adjust any Quereus RN workarounds** (polyfills/patches) if no longer needed.
-- [ ] **Enable + verify**: set `apps/mobile/src/db/config.ts` `USE_QUEREUS = true` and verify:
-  - [ ] EditEntry stats queries work
-  - [ ] LogHistory queries work
-  - [ ] Catalog reads/writes work
-  - [ ] Bundle expansion works
-  - [ ] Quantifier values work
-  - [ ] Basic CRUD is stable across app restarts
+Done: health runs Quereus inside an Optimystic strand via `@serfab/cadre-rn`, verified end to end on
+devices (`design/specs/mobile/STATUS.md`). The history of how it got there, including the abandoned
+`@quereus/store-rn` backend, is in `archive/quereus-integration-history.md`.
 
 ### Build & Deployment
 
