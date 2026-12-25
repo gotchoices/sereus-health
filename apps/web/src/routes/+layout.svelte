@@ -1,12 +1,19 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
-  import { BACKEND, installModel } from '$lib/model';
+  import { BACKEND } from '$lib/model';
+  import { session, startSession } from '$lib/session.svelte';
+  import JoinScreen from '$lib/components/JoinScreen.svelte';
 
   let { children } = $props();
 
-  // Chosen once, before any screen reads (design/specs/web/STATUS.md, step 2).
-  installModel();
+  // The model is chosen once, before any screen reads; on the live backend this also learns whether
+  // this browser holds a record.
+  startSession();
+
+  // A browser with no record shows only Join, whatever address was opened (navigation.md). `/start`
+  // is GettingStarted, reached once a record exists.
+  const noRecord = $derived(session.ready && session.record.state === 'none');
 
   // design/specs/web/navigation.md → Sections. Guest-specific narrowing arrives with joining.
   const sections = [
@@ -21,6 +28,17 @@
   const active = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 </script>
 
+{#if !session.ready || session.record.state === 'opening'}
+  <p class="status muted">{session.ready ? 'Opening your record…' : 'Loading…'}</p>
+{:else if session.record.state === 'failed'}
+  <section class="status">
+    <h1>Your record could not be opened</h1>
+    <p>{session.record.message}</p>
+    <button onclick={() => location.reload()}>Try again</button>
+  </section>
+{:else if noRecord}
+  <JoinScreen />
+{:else}
 <div class="app">
   <nav class="rail" aria-label="Sections">
     <div class="whose">
@@ -35,6 +53,7 @@
     {@render children()}
   </main>
 </div>
+{/if}
 
 <style>
   .app { display: flex; min-height: 100vh; }
@@ -52,6 +71,7 @@
   .rail a:hover { background: var(--surface); }
   .rail a.active { background: var(--surface); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent-primary); }
   main { flex: 1; min-width: 0; }
+  .status { padding: var(--space-6); max-width: var(--reading-width); }
   @media (max-width: 720px) {
     .app { flex-direction: column; }
     .rail { width: auto; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }

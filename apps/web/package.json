@@ -14,15 +14,24 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@libp2p/circuit-relay-v2": "^4.2.13",
+    "@libp2p/webrtc": "6.0.33",
+    "@libp2p/websockets": "^10.1.21",
+    "@optimystic/db-p2p": "^1.35.0",
+    "@optimystic/db-p2p-storage-web": "^1.35.0",
     "@quereus/quereus": "^6.4.0",
     "@serfab/cadre-core": "^3.0.2",
-    "@serfab/health-core": "link:../../packages/health-core"
+    "@serfab/health-core": "link:../../packages/health-core",
+    "buffer": "^6.0.3",
+    "idb": "^8.0.3",
+    "readable-stream": "^4.7.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.0",
     "@sveltejs/kit": "^2.70.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@types/node": "^24",
+    "@types/readable-stream": "^4",
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
     "typescript": "^5.0.0",

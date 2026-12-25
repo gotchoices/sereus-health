@@ -1,8 +1,5 @@
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { fileURLToPath } from 'node:url';
-
-const MODULES = fileURLToPath(new URL('./node_modules', import.meta.url));
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -12,12 +9,19 @@ const config = {
     // for a server to do, and a folder of files is what self-hosting and `publish.sh` both need.
     // `fallback` makes every address load the app, which then routes in the browser.
     adapter: adapter({ fallback: 'index.html' }),
-    alias: {
-      // The core imports these two for types only, and resolves them from whichever app it is
-      // built into (the phone's tsconfig and vitest do the same). Pointing them here keeps one copy
-      // of each in this app, at the versions in package.json.
-      '@quereus/quereus': `${MODULES}/@quereus/quereus`,
-      '@serfab/cadre-core': `${MODULES}/@serfab/cadre-core`,
+    typescript: {
+      // The core imports its two peers for types, and is checked from its real path, where neither
+      // is installed. Point the type checker at this app's copies — the bundler does the same with
+      // `resolve.dedupe` (vite.config.ts). Exact names only, so `@serfab/cadre-core/edge-node`
+      // still resolves through the package's own exports. Paths are relative to .svelte-kit/.
+      config: (tsconfig) => {
+        tsconfig.compilerOptions.paths = {
+          ...tsconfig.compilerOptions.paths,
+          '@quereus/quereus': ['../node_modules/@quereus/quereus'],
+          '@serfab/cadre-core': ['../node_modules/@serfab/cadre-core'],
+        };
+        return tsconfig;
+      },
     },
   },
 };

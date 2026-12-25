@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Planned from '$lib/components/Planned.svelte';
+  /** Join, at its own address: where an invitation link will land (design/specs/web/navigation.md). */
+  import JoinScreen from '$lib/components/JoinScreen.svelte';
 </script>
 
-<Planned name="Join" spec="design/specs/web/screens/join.md" step="steps 3–4" />
+<JoinScreen />
