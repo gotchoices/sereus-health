@@ -24,12 +24,14 @@
     "@serfab/health-core": "link:../../packages/health-core",
     "buffer": "^6.0.3",
     "idb": "^8.0.3",
+    "js-yaml": "^4.1.0",
     "readable-stream": "^4.7.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.0",
     "@sveltejs/kit": "^2.70.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@types/js-yaml": "^4",
     "@types/node": "^24",
     "@types/readable-stream": "^4",
     "svelte": "^5.0.0",

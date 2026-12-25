@@ -2,8 +2,9 @@
   /**
    * One entry, in History's right pane (design/generated/web/screens/EditEntry.md).
    *
-   * On the fixtures nothing is saved, and there is not yet a write the web can share with the phone
-   * (the phone saves through its own app-side queue), so Save stays disabled and the form says so.
+   * Save and Delete hand the change to the core's save queue (`entryEditor.submit`), which journals
+   * it in this browser and writes it in the background, as on the phone; the pane then shows the
+   * entry. On the fixtures nothing is saved, so Save stays disabled and the form says so.
    */
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -22,7 +23,14 @@
 
   const search = $derived(page.url.search);
   const title = $derived(mode === 'new' ? 'New entry' : mode === 'clone' ? 'Clone of an entry' : 'Entry');
-  const canSave = $derived(BACKEND !== 'mock' && status === 'ready');
+  let saving = $state(false);
+  let saveError = $state<string | null>(null);
+
+  // An entry may have no items when it carries a comment or a document (domain/logging.md).
+  const typeId = $derived(types.find((t) => t.name === typeName)?.id ?? '');
+  const canSave = $derived(
+    BACKEND !== 'mock' && status === 'ready' && !saving && !!typeId && !!when && (items.length > 0 || !!comment.trim()),
+  );
 
   /** A `datetime-local` value in the viewer's zone — the phone edits in the device's zone too. */
   function localInput(iso: string): string {
@@ -63,8 +71,57 @@
     items = []; // single-type rule: an entry's items all belong to its type
   }
 
-  function save() {
+  async function save() {
     if (!canSave) return;
+    saving = true;
+    saveError = null;
+    try {
+      const id = mode === 'edit' && entryId ? entryId : crypto.randomUUID();
+      const timestamp = new Date(when).toISOString(); // `when` is in this browser's zone
+      const draft = {
+        timestamp,
+        typeId,
+        comment: comment.trim() || null,
+        items: items.map((it) => ({
+          id: it.id,
+          isBundle: it.isBundle,
+          values: Object.fromEntries(
+            it.quantifiers.flatMap((q) => {
+              const raw = values[`${it.id}|${q.id}`];
+              const v = Number(raw);
+              return raw !== undefined && raw !== '' && Number.isFinite(v) ? [[q.id, v] as const] : [];
+            }),
+          ),
+        })),
+      };
+      const preview = {
+        id,
+        timestamp,
+        type: typeName,
+        items: items.filter((it) => !it.isBundle).map((it) => it.name),
+        comment: draft.comment ?? undefined,
+      };
+      await healthModel().entryEditor.submit(
+        mode === 'edit' && entryId ? { kind: 'update', entryId: id, draft } : { kind: 'create', entryId: id, draft },
+        preview,
+      );
+      await goto(`/history/${id}${search}`);
+    } catch (err) {
+      saveError = err instanceof Error ? err.message : String(err);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function remove() {
+    if (BACKEND === 'mock' || mode !== 'edit' || !entryId) return;
+    if (!confirm('Delete this entry? This cannot be undone.')) return;
+    try {
+      await healthModel().entryEditor.submit({ kind: 'delete', entryId });
+      await goto(`/history${search}`);
+    } catch (err) {
+      saveError = err instanceof Error ? err.message : String(err);
+    }
   }
 
   function onKey(e: KeyboardEvent) {
@@ -154,14 +211,16 @@
 
     <section>
       <h2>Documents</h2>
-      <p class="muted">Documents attach once this browser keeps a record — choose a file or drop one here.</p>
+      <p class="muted">Attaching documents arrives with the document picker.</p>
     </section>
 
     <footer>
-      <button class="primary" onclick={save} disabled={!canSave} title={canSave ? 'Save (Ctrl+Enter)' : 'Nothing is saved on sample data'}>Save</button>
+      <button class="primary" onclick={save} disabled={!canSave} title={BACKEND === 'mock' ? 'Nothing is saved on sample data' : 'Save (Ctrl+Enter)'}>{saving ? 'Saving…' : 'Save'}</button>
       <a href={`/history${search}`}>Cancel</a>
+      {#if mode === 'edit' && BACKEND !== 'mock'}<button class="danger" onclick={remove}>Delete</button>{/if}
       <span class="muted small">Ctrl+Enter saves · Esc leaves</span>
     </footer>
+    {#if saveError}<p class="error" role="alert">Not saved: {saveError}</p>{/if}
   {/if}
 </article>
 
@@ -192,5 +251,7 @@
   footer { display: flex; align-items: center; gap: var(--space-4); }
   .small { font-size: 0.85rem; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .danger { margin-left: auto; color: #c62828; }
+  .error { color: #c62828; }
   @media (max-width: 900px) { .back { display: inline; } }
 </style>

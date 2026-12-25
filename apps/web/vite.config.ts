@@ -1,7 +1,9 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import type { Plugin, Connect } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // health/ — the core lives in packages/health-core, its mock fixtures in mock/data and the schema in
 // design/specs/domain, all outside this app's folder, and the dev server only serves files it is allowed to.
@@ -20,8 +22,39 @@ const corePeers = Object.keys(
   JSON.parse(readFileSync(new URL('../../packages/health-core/package.json', import.meta.url), 'utf8')).peerDependencies ?? {},
 );
 
+// The published starter catalogs, served beside the app at `catalogs/` (src/lib/data/catalogImport.ts
+// says why: sereus.org sends no CORS header, so a browser can fetch them only from its own origin).
+const CATALOGS = fileURLToPath(new URL('../../site/catalogs', import.meta.url));
+
+function starterCatalogs(): Plugin {
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const match = /^\/catalogs\/([\w.-]+)$/.exec((req.url ?? '').split('?')[0]);
+    if (!match) return next();
+    try {
+      const body = readFileSync(join(CATALOGS, match[1]));
+      res.setHeader('Content-Type', match[1].endsWith('.json') ? 'application/json' : 'text/yaml; charset=utf-8');
+      res.end(body);
+    } catch {
+      next();
+    }
+  };
+  return {
+    name: 'health-starter-catalogs',
+    configureServer: (server) => void server.middlewares.use(serve),
+    configurePreviewServer: (server) => void server.middlewares.use(serve),
+    generateBundle() {
+      // The client build only: its output is what the static adapter publishes.
+      if (this.environment?.config.consumer === 'server') return;
+      for (const name of readdirSync(CATALOGS)) {
+        if (!/\.(json|ya?ml)$/.test(name)) continue;
+        this.emitFile({ type: 'asset', fileName: `catalogs/${name}`, source: readFileSync(join(CATALOGS, name)) });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [sveltekit(), starterCatalogs()],
   resolve: {
     alias: {
       'node:os': empty,

@@ -6,6 +6,7 @@
    */
   import { page } from '$app/state';
   import { healthModel, type LogCursor, type LogEntry } from '@serfab/health-core/model';
+  import { onChangeCommitted } from '@serfab/health-core';
   import { entryTime, type EntryTime } from '$lib/time';
 
   let { children } = $props();
@@ -53,6 +54,10 @@
     void search;
     load();
   });
+
+  // A save or delete lands in the background (the core's save queue): read the list again once it has.
+  // Marks for changes still on their way (the phone's overlay, core sync/historyOverlay) come later.
+  $effect(() => onChangeCommitted(() => load()));
 
   /** Load the next page when the end of the list comes into view. */
   function nearEnd(node: HTMLElement) {
