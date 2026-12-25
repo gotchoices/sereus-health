@@ -102,22 +102,44 @@ collect, which is the whole reason the advice points there.
 
 ## Backup as the way a record moves formats
 
-A record created before a format change may be unable to adopt the new one in place. Health's case
-is documents: `log_entry_documents` arrived with schema version 2, a strand applies a new schema
-only once it can reach its cohort, and a record whose only member is one phone therefore has no
-cohort to reach. It stays on the old format indefinitely, and no amount of waiting changes that.
+A record can be left on an older format. A strand records a new schema version before applying it,
+and the apply needs the members it knows about to be reachable; a record waiting on members that are
+away, or that no longer exist, keeps running on the old schema (`docs/sereus-findings.md` §1).
 
-**Export, clear, import is the route, and it must stay lossless enough to be one.** The user exports
-a backup, clears local data — which founds a fresh record on the current format — and imports the
-backup back. Everything the backup carries survives; what it does not carry is lost, which is why
-the whole-record scope exists and why the archive round trip is tested byte-for-byte.
+That does **not** happen to an owner running alone. A record whose only member is one phone upgrades
+in place, at once — tested on 2026-12-24 by installing a schema-2 build over a schema-1 record. An
+earlier version of this section said the opposite, inferred from one test phone whose record held
+members that had since gone away.
 
-This is a real obligation on the format, not a footnote: it is the only migration an owner running
-alone can perform, so anything the app lets a user create must be expressible in a backup. A feature
-whose data a backup cannot carry would strand every solo record that already exists.
+**Export, clear, import is the route out when a record is stuck, and it must stay lossless enough to
+be one.** The user exports a backup, clears local data — which founds a fresh record on the current
+format — and imports the backup back. Everything the backup carries survives; what it does not carry
+is lost, which is why the whole-record scope exists and why the archive round trip is tested
+byte-for-byte.
+
+That makes a standing obligation on the format: **anything the app lets a user create must be
+expressible in a backup.** A feature whose data a backup cannot carry is lost on the one path that
+always works.
 
 The app says so where the symptom appears — the Backup & Restore screen, when the record is behind —
 rather than leaving the user to infer it from documents that will not attach.
+
+## Backups of a record with more than one member
+
+Once a guest can write (`logging.md` → Attribution), the obligation above reaches authorship:
+
+- **A backup carries each entry's author**, and a restore puts it back. A provider's entry restored
+  as the owner's would be a quiet falsification of the record — worse than losing the entry.
+- **The author is part of an entry's identity on import.** `(timestampUtc, typeName, set(items))`
+  alone would merge an owner's entry and a provider's that happen to share a time and a type, such as
+  two comment-only notes about the same visit.
+- **Restoring someone else's entries needs their proof, not the restorer's.** Once writes are signed
+  (`docs/STATUS.md` → Write validity), the person restoring cannot sign on behalf of another member,
+  so a backup has to carry each entry's original signature for the restore to replay. How, and what
+  happens to an entry whose signature cannot be replayed, is part of that design and not settled.
+
+Until attribution is implemented every entry's author is the owner, and none of this changes today's
+format.
 
 ## Logs CSV export (stable header)
 

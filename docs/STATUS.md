@@ -166,7 +166,7 @@ This file tracks open design questions for Sereus Health so they can be resolved
   `committed.<table>` (the pre-transaction snapshot) so a key cannot authorize itself in the same
   transaction. `sereus/docs/schema-guide.md` is the authoring guide.
 
-  *What health has to decide*, because it differs from chat — entries are editable:
+  *What health has to decide*, because it differs from chat — entries are editable (six items):
   1. **Whose key signs.** Chat registers app-level keys per participant in its own table rather than
      using the strand's membership key. Health likely should too (an `author_keys` table), which keeps
      signing inside the app instead of needing the strand key exposed to it.
@@ -178,6 +178,10 @@ This file tracks open design questions for Sereus Health so they can be resolved
   4. **Existing rows.** Entries written before attribution have a null author and are the owner's.
   5. **Signing on every write path.** `health-core`'s writes (`logEntries`, `documents`, catalog,
      import, restore) all have to sign, which makes key access part of the strand host seam.
+  6. **Backup and restore.** A restore re-inserts other members' entries, which the restorer cannot
+     sign for, so a backup has to carry each entry's original signature for replay
+     (`design/specs/domain/import-export.md` → Backups of a record with more than one member). The
+     digest must therefore bind only what a restore reproduces exactly — no stamp or time of writing.
 
   Lands with a schema version bump. Deferred deliberately: it is a design task in its own right, and
   until it is done a guest is trusted, which the app must say plainly to anyone admitting one.

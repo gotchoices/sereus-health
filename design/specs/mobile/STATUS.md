@@ -8,6 +8,14 @@ This checklist tracks spec review work for the **mobile** target. Treat it as th
 - App accepts only a **canonical import structure** (YAML and/or JSON) for direct import.
 - First-run should support an **empty database** (no seed rows), with onboarding to import "popular catalogs" from `health.sereus.org`.
 
+## Coming from the web target
+
+Once a guest can write (`design/stories/web/02-provider.md`), the phone shows guest entries too and
+needs the same rules as the web: an author label on entries that are not the viewer's, entries the
+viewer may not alter opening read-only, and the owner able to delete a guest's entry but not edit it.
+The web spec states them (`design/specs/web/global/general.md` → Who made an entry); the phone's
+History and Edit Entry specs should adopt them when attribution lands.
+
 ## Specs to review/update (checklist)
 
 ### Domain contract (shared)

@@ -66,12 +66,22 @@ Four distinct mechanisms. They are easy to confuse, and health's phone supports 
 
 | Mechanism | Who makes it, who uses it | Nature | Health's phone today |
 |---|---|---|---|
-| **Device invitation** — `CadreNode.createCadreInvitation()`, text `sereus-invite:1.…` | The machine holding the cadre mints; the new device redeems | Open (no peer id) or targeted. Admits a machine and grants nothing else, so its default lifetime is long | **No** |
+| **Device invitation** — `CadreNode.createCadreInvitation()`, text `sereus-invite:1.…` | The machine holding the cadre mints; the new device redeems | Open (no peer id, **single-use**) or targeted. Valid **24 hours** by default (`CADRE_INVITATION_DEFAULT_TTL_MS`) — long only next to an owner grant's 15 minutes | **No** |
 | **Join request** — `sereus-join-request:1.…` | The new device shows it; the holding app mints an invitation targeted at its peer id | Unsigned (`{appName, peerId, reply?, v}`); the safety is in the targeted response. Holding app shows a peer code to compare | **No** |
 | **Node claim** — `cadreClient.cadre.claimNode(code)` | The phone claims a node by its code | **Dials the node**, so the node needs a reachable address. For a cadron on a server, not a browser tab | Yes |
 | **Guest invitation** — `node.createOpenInvitation(SAPP_ID, 24 h)` + `publishFormationInvite` | The owner mints; another party redeems to form with the party's strand | Open, with an expiry. Its bootstrap list names several of the party's machines, most reachable first, so an always-on machine can answer while the phone is away. cadre-core throws when no machine of the party has an address; health also requires an owner key | Yes |
 
-Device invitation and join request need nothing dialed either way: the text is carried by the person.
+Device invitation and join request need nothing dialed either way: **the text is carried by the
+person, in both directions** — there is no network handoff. Targeted is the stack's default (the new
+device shows a request, the person carries it to the holding app and carries the invitation back);
+open is one carry. The only shortcut is a `reply` link between two apps on the same phone.
+(*Doc*: `sereus/docs/cadre/apps.md` → "Handing an invitation from app to app")
+
+**Redeeming needs a machine the new device can reach.** `createCadreInvitation` returns `reach`:
+`anywhere` (another machine has a relayed, public-name or public-IP WebSocket address),
+`local-network`, or `issuer-only`. A phone accepts no inbound connections, so a cadre of one phone with
+no relay leaves a browser nothing to redeem at (*inferred* from those two statements in `apps.md`, not
+tried).
 Bonum's web app uses the device invitation (`bonum/apps/web/src/lib/data/production/cadre.ts`,
 `inviteDevice()`); the reference web app shows a join request and also accepts an invitation
 (`sereus/packages/reference-app-web/src/JoinCadre.svelte`). Mechanism and codec:

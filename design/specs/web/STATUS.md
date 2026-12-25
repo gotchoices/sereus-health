@@ -16,13 +16,18 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ### 1. Specs
 
-- [ ] `design/specs/web/navigation.md` — routes and how the user moves, from the two stories.
-- [ ] `design/specs/web/screens/index.md` — the screen set. Decide which mobile screens carry over
-      unchanged in purpose (history, entry, catalog, graphs, documents, backup) and which are web-only
-      (joining, guest view, forgetting this device).
-- [ ] `design/specs/web/global/` — what a desktop changes: wide layouts, keyboard use.
-- [ ] Domain contract: attribution is specified (`design/specs/domain/logging.md` → Attribution); check
-      nothing else in `design/specs/domain/` assumes a single member.
+- [x] `design/specs/web/navigation.md` — who reaches what (not joined / owner / borrowed computer /
+      guest), sections, addresses, and `Join` as the invite-link landing page.
+- [x] `design/specs/web/screens/index.md` — twelve screens. Eleven do the phone's job and cite its
+      spec plus differences; `Join` is web-only (`screens/join.md`). Guest view and forgetting this
+      device are modes of existing screens, not screens of their own.
+- [x] `design/specs/web/global/general.md` — who is looking, who made an entry, wide windows, the
+      keyboard, files in a browser, being out of touch.
+- [x] Domain contract checked for single-member assumptions. Found and fixed: backups must carry each
+      entry's author, and author is part of an entry's identity on import (`import-export.md` →
+      Backups of a record with more than one member); restoring another member's entry needs their
+      signature (`docs/STATUS.md` → Write validity, decision 6). Also corrected `import-export.md`,
+      which still said a solo phone cannot upgrade its schema.
 
 ### 2. Scaffold on the mock model
 
@@ -60,7 +65,7 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 - [ ] **Attribution in the schema:** an author column on `log_entries`, with a schema version bump.
 - [ ] **Write validity — before production.** Signed writes checked in the schema, so a guest can add
-      entries and not alter the owner's. Mechanism and the five open decisions: `docs/STATUS.md` →
+      entries and not alter the owner's. Mechanism and the six open decisions: `docs/STATUS.md` →
       Write validity; example `ser/sereus/schemas/chat.qsql`.
 - [ ] An always-on cadron in place first: a guest invitation needs a reachable machine, and three
       serving machines tolerate no absence (§6).
@@ -79,6 +84,23 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
   `health-core` depends on React. The web and mobile apps share the core, not UI code.
 
 ## Open questions
+
+- **Getting an invitation from a phone to a desktop** — partly settled. The stack has no network
+  handoff: the person carries the text, in both directions for a targeted invitation, once for an open
+  one (`docs/sereus-findings.md` §3). For an owner adding their own desktop, an open invitation (one
+  carry, as bonum does) is the lighter flow; copying to oneself or scanning with a webcam are the
+  carriers. Still open: whether that is acceptable, or worth asking upstream for a handoff.
+- **The browser needs a machine it can reach** to redeem an invitation. A phone accepts no inbound
+  connections, so the owner needs an always-on cadron or a relay first — story 01 already assumes the
+  cadron, but `Join` should say so when nothing answers.
+- **Guests and the catalog.** A guest's entry can use the owner's catalog items, but can a guest add a
+  catalog item? The write rules in `domain/logging.md` cover entries only. The specs make catalog
+  management owner-only for now.
+- **Should the web ever start a record of its own**, for someone with no phone? Neither story has it.
+  Step 3 has the browser found a record alone, but as a development stage, not a product behaviour.
+- **Where the web app is served**, and how `https://sereus.org/health/invite/<token>` hands off to
+  `Join` (`navigation.md` → Arriving from an invitation link). The static landing site lives in
+  `web/` and publishes to `sereus.org/health`.
 
 - Does the web target need the AI assistant? Not in either story.
 - Mock data for the web target: reuse `mock/data/*.happy.json`, or add desktop-specific variants.

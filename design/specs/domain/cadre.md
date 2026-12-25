@@ -72,7 +72,9 @@ Rules:
 - **Strand Guests**: Third parties invited into the health strand (e.g., a doctor), as members of
   the closed strand, removable by the person.  Sereus has no per-member roles: a guest can read the
   whole strand, and what a guest may write is up to the app schema.  Not shipped until guest
-  management (list, revoke, expiry) is designed.
+  management (list, revoke, expiry) is designed.  The intended experience is
+  `design/stories/web/02-provider.md`; the write rules are `logging.md` → Who may change an entry;
+  the stack mechanics are `docs/sereus-findings.md` §3–§7.
 
 ## Authority Keys
 
