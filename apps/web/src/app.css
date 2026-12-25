@@ -1,0 +1,52 @@
+/* Tokens are the phone's (apps/mobile/src/theme/ThemeProvider.tsx), so the two read as one product
+   (design/specs/web/global/ui.md). */
+:root {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f6f6f6;
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --border: #dddddd;
+  --banner-error: #ffeeee;
+  --accent-activity: #4a90e2;
+  --accent-condition: #f5a623;
+  --accent-outcome: #7ed321;
+  --accent-primary: #4a90e2;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --rail-width: 200px;
+  --reading-width: 72ch;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #000000;
+    --surface: #111111;
+    --surface-muted: #1a1a1a;
+    --text-primary: #eeeeee;
+    --text-secondary: #bbbbbb;
+    --border: #333333;
+    --banner-error: #330000;
+    --accent-activity: #5fa3ee;
+    --accent-condition: #ffb84d;
+    --accent-outcome: #8fe635;
+    --accent-primary: #5fa3ee;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+a { color: var(--accent-primary); }
+:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+button {
+  font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: var(--space-2) var(--space-3); cursor: pointer;
+}
+button.primary { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+button:hover { filter: brightness(0.97); }
+.muted { color: var(--text-secondary); }

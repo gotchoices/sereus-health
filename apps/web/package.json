@@ -1,0 +1,42 @@
+{
+  "name": "@serfab/health-web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Sereus Health in a browser: the same record as the phone app, on the same platform-agnostic core.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "dev:mock": "VITE_BACKEND=mock vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@quereus/quereus": "^6.4.0",
+    "@serfab/cadre-core": "^3.0.2",
+    "@serfab/health-core": "file:../../packages/health-core"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.0",
+    "@sveltejs/kit": "^2.70.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^6.0.0",
+    "vitest": "^4.0.17"
+  },
+  "overrides": {
+    "@optimystic/db-core": "1.35.0",
+    "@optimystic/db-p2p": "1.35.0",
+    "@optimystic/db-p2p-storage-web": "1.35.0",
+    "@optimystic/quereus-plugin-crypto": "1.35.0",
+    "@optimystic/quereus-plugin-optimystic": "1.35.0",
+    "libp2p": "3.6.0",
+    "@libp2p/interface": "3.4.0",
+    "@libp2p/peer-id": "6.0.19",
+    "@libp2p/peer-collections": "7.0.36"
+  }
+}

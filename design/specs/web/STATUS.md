@@ -31,11 +31,14 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ### 2. Scaffold on the mock model
 
-- [ ] `apps/web` created with appeus's `add-app.sh` (SvelteKit), on bonum's stack, consuming
-      `@serfab/health-core` source-direct.
-- [ ] Wire `createMockModel` — no database, no node. Proves the core loads in a browser and shows the
-      screen set at desktop size, at almost no risk.
-- [ ] vitest for the web app's own code; contract tests already cover the model.
+- [x] `apps/web` created with appeus's `add-app.sh` (SvelteKit 2, Vite 6, static adapter, npm),
+      consuming `@serfab/health-core` through a `file:` link (`global/toolchain.md`).
+- [x] `createMockModel` wired, chosen once at start (`src/lib/model.ts`), `?variant=` as on the phone.
+      Verified in headless Chrome: the core loads in the browser and the shell renders. Every address in
+      `navigation.md` exists; screens not yet built say so and name their spec.
+- [ ] First real screens on the fixtures: History with an entry beside it, and the catalog.
+- [x] vitest for the web app's own code (`npm test`): the core loads through this app's resolver and
+      its fixtures; contract tests in the core cover the model itself.
 
 ### 3. The live model, browser alone
 
