@@ -543,7 +543,9 @@ class CadreServiceImpl {
     try {
       const options = await this.startOptions();
       logger.info('Party ID:', options.partyId);
+      const startedAt = Date.now();
       await phone.start(options);
+      logger.info(`Phone node started in ${Date.now() - startedAt} ms`);
       const node = this.running();
       logger.info(`Node started. Peer ID: ${node.peerId?.toString()} owner: ${ownerState()}`);
 
@@ -564,7 +566,7 @@ class CadreServiceImpl {
       });
       this.healthStrand = instance;
       this.strandNode = node;
-      logger.info('Health strand ready:', strandId);
+      logger.info(`Health strand ready in ${Date.now() - startedAt} ms from start:`, strandId);
       this.logAppSchema('start');
       runner.start(); // idempotent
     } catch (err) {

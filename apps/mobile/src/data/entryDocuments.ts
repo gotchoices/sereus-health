@@ -190,11 +190,16 @@ export async function attachDocument(entryId: string, picked: PickedDocument): P
   const blobs = requireBlobs();
 
   const paths = await blobs.pathAccess();
+  const started = Date.now();
   const put = paths
     ? await paths.putFile(picked.uri)
     : await blobs.put(streamFile(picked.uri, picked.size));
 
-  logger.info(`attached ${picked.name} (${formatBytes(put.size)})${paths ? ' natively' : ''}`);
+  // Timed because the put is the write most sensitive to storage durability: sereus 3.0 makes each
+  // 256 KiB piece wait for the disk, and nobody had measured what that costs on a phone.
+  logger.info(
+    `attached ${picked.name} (${formatBytes(put.size)})${paths ? ' natively' : ''} in ${Date.now() - started} ms`,
+  );
   return createEntryDocument({
     entryId,
     name: picked.name,
