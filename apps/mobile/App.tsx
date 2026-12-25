@@ -16,7 +16,7 @@ import { getGraphs, saveGraph, deleteGraph, type Graph } from './src/data/graphs
 import GraphView from './src/screens/GraphView';
 import Settings from './src/screens/Settings';
 import SereusConnections from './src/screens/SereusConnections';
-import { onChangeFailed } from './src/sync/pendingChanges';
+import { onChangeFailed } from '@serfab/health-core';
 import { useT } from './src/i18n/useT';
 import Reminders from './src/screens/Reminders';
 import BackupRestore from './src/screens/BackupRestore';

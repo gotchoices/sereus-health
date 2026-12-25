@@ -6,6 +6,9 @@
  * `LogEntry` History renders.
  */
 
+import type { EntryIntent } from '../sync/pendingChanges';
+import type { LogEntry } from './logHistory';
+
 export type EditEntryMode = 'new' | 'edit' | 'clone';
 
 export interface ItemQuantifierDef {
@@ -98,4 +101,14 @@ export interface EntryEditorModel {
 
   /** Types with how often each has been used, most-used first. */
   typeStats(): Promise<StatRow[]>;
+
+  /**
+   * Save, update or delete an entry in the background. Resolves once the change is journaled, so the
+   * editor can close; the save then runs through the write lane and is followed until the cadre holds
+   * it (`sync/pendingChanges`). `preview` is how History shows the entry meanwhile.
+   *
+   * The mock model accepts and forgets, like its other writes. The choice used to be a build flag
+   * read inside the queue; it belongs here, where every other mock/live choice is made.
+   */
+  submit(intent: EntryIntent, preview?: LogEntry): Promise<void>;
 }

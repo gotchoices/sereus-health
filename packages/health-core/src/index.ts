@@ -10,7 +10,7 @@
  * Nothing in this package may import React, React Native or a DOM API — see README.
  */
 export * from './util/index';
-export * from './sync/writeLane';
+export * from './sync/index';
 export {
   setStrandHost,
   clearStrandHost,
@@ -22,7 +22,12 @@ export {
   withBulkWrite,
   newSchemaState,
   DocumentsUnavailableError,
+  deviceSlot,
+  clearMemorySlots,
+  describeError,
   type StrandHost,
+  type HealthSlot,
+  type DurableSlot,
 } from './sereus/host';
 export * from './db/catalog';
 export * from './db/logEntries';

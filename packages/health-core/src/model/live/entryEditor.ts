@@ -8,6 +8,7 @@ import {
   upsertItem,
 } from '../../db/catalog';
 import { getItemsForType, getTypeStats } from '../../db/stats';
+import { submitLogChange } from '../../sync/pendingChanges';
 import type {
   EditEntryMode,
   EntryDraft,
@@ -115,6 +116,8 @@ export function createLiveEntryEditor(): EntryEditorModel {
       await ready();
       return getBundleItemIds(bundleId);
     },
+
+    submit: (intent, preview) => submitLogChange(intent, preview),
 
     async typeStats(): Promise<StatRow[]> {
       await ready();

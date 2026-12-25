@@ -5,7 +5,7 @@ import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 import { useCadreLifecycle } from '../sync/useCadreLifecycle';
 import { usePendingChanges, summarize } from '../sync/usePendingChanges';
-import { dismissChange, type PendingChange } from '../sync/pendingChanges';
+import { dismissChange, type PendingChange } from '@serfab/health-core';
 
 const CATALOG_TABLES = ['types', 'categories', 'items', 'bundles', 'bundle_members', 'item_quantifiers'];
 

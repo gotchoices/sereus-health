@@ -5,7 +5,7 @@ import { spacing, typography, useTheme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 import { usePendingChanges } from '../sync/usePendingChanges';
 import { useCadreLifecycle } from '../sync/useCadreLifecycle';
-import type { PendingChange } from '../sync/pendingChanges';
+import type { PendingChange } from '@serfab/health-core';
 
 /** A save still being written is not "waiting to sync" until it has taken this long. */
 const SLOW_SAVE_MS = 3000;

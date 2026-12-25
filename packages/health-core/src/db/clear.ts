@@ -1,4 +1,5 @@
 import { withWrite } from '../sync/writeLane';
+import { discardAll } from '../sync/pendingChanges';
 import { getDatabase, newSchemaState } from '../sereus/host';
 
 // Child → parent order so foreign keys stay satisfied at every step.
@@ -46,11 +47,13 @@ async function clearAllDataTx(): Promise<void> {
 }
 
 /**
- * `clearAllData`, serialized with every other write.
+ * `clearAllData`, serialized with every other write — after dropping every save still queued.
  *
- * It does NOT discard queued saves: that is the target's pending-change state, not the
- * database's, and a caller that has one must drain it first — saves still queued would otherwise
- * write straight back into the cleared database. `apps/mobile/src/db/clear.ts` does exactly that.
+ * Queued saves are drained first: a save still waiting in the write lane would otherwise write
+ * straight back into the cleared database. That used to be each target's job, because the queue
+ * lived in the phone app; it moved into the core (2026-12-25), so the clear does it for every target.
  */
-export const clearAllData: typeof clearAllDataTx = async (...args) =>
-  withWrite(() => clearAllDataTx(...args));
+export async function clearAllData(): Promise<void> {
+  await discardAll();
+  return withWrite(() => clearAllDataTx());
+}

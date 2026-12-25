@@ -6,7 +6,7 @@
  *
  * Four exports did NOT come along: `createLogEntry`, `updateLogEntry`, `deleteLogEntry` and
  * `getEditEntryStats` had no callers anywhere in the app — saving goes through
- * `sync/pendingChanges.submitLogChange`, and the stats shape was documented as "not used by the
+ * the save queue (now the core's `sync/pendingChanges`), and the stats shape was documented as "not used by the
  * current screen implementation". Moving code is what made that visible, so they were deleted
  * rather than carried across.
  */
@@ -22,6 +22,8 @@ import {
   type StatRow,
   type TypeItem,
 } from '@serfab/health-core/model';
+import type { EntryIntent } from '@serfab/health-core';
+import type { LogEntry } from '@serfab/health-core/model';
 
 export type {
   EditEntryMode,
@@ -56,3 +58,10 @@ export const getBundleItemIds = (bundleId: string): Promise<string[]> =>
   healthModel().entryEditor.bundleItemIds(bundleId);
 
 export const getTypeStats = (): Promise<StatRow[]> => healthModel().entryEditor.typeStats();
+
+/**
+ * Hand a save, update or delete to the background queue; resolves once it is journaled, so the
+ * editor can close. Through the model, so the mock model accepts and forgets as its other writes do.
+ */
+export const submitEntryChange = (intent: EntryIntent, preview?: LogEntry): Promise<void> =>
+  healthModel().entryEditor.submit(intent, preview);

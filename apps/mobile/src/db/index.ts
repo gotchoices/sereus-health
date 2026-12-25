@@ -13,7 +13,8 @@
  */
 import type { Database } from '@quereus/quereus';
 import { USE_OPTIMYSTIC, USE_QUEREUS } from './config';
-import { createLogger, setStrandHost } from '@serfab/health-core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createLogger, setStrandHost, type DurableSlot, type HealthSlot } from '@serfab/health-core';
 import { createLiveModel, createMockModel, setHealthModel } from '@serfab/health-core/model';
 import { getVariant } from '../mock/useVariant';
 import { instrumentDatabase } from './perf';
@@ -49,6 +50,10 @@ setStrandHost({
   onCommitHeld: (handler) => cadreServiceLazy().onCommitHeld(handler),
   onOfflineStatus: (handler) => cadreServiceLazy().onOfflineStatus(handler),
   noteLogActivity: () => { noteLogActivity().catch(() => {}); },
+  // One AsyncStorage key per slot, as chat's host does. The key names are the ones the save queue
+  // used when it lived in this app, so a save journaled by the previous build still replays.
+  slot: (name) => asyncStorageSlot(SLOT_KEYS[name]),
+  describeError: (error) => describeThrown(error),
 });
 
 /**
@@ -59,6 +64,31 @@ setStrandHost({
  * deep link can change it while the app runs (`?variant=empty`).
  */
 setHealthModel(USE_QUEREUS ? createLiveModel() : createMockModel(getVariant));
+
+const SLOT_KEYS: Record<HealthSlot, string> = {
+  pendingLogChanges: '@health/pendingLogChanges',
+  queuedLogChanges: '@health/queuedLogChanges',
+};
+
+/** cadre-core's `DurableSlot` over one AsyncStorage key. A failed read rejects, as a slot must. */
+function asyncStorageSlot(key: string): DurableSlot {
+  return {
+    async load() { return (await AsyncStorage.getItem(key)) ?? undefined; },
+    async save(text: string) { await AsyncStorage.setItem(key, text); },
+  };
+}
+
+/**
+ * One sentence for a refused write. cadre-core's `describeThrown` also describes a thrown value that
+ * is not an Error; required late, like `CadreService`, so the legacy path and unit tests do not load
+ * the stack.
+ */
+function describeThrown(error: unknown): string {
+  if (USE_OPTIMYSTIC) {
+    try { return (require('@serfab/cadre-core') as { describeThrown(v: unknown): string }).describeThrown(error); } catch { /* below */ }
+  }
+  return error instanceof Error ? error.message : String(error);
+}
 
 /**
  * `CadreService`, required late.

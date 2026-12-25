@@ -20,7 +20,7 @@ import { launchCamera } from 'react-native-image-picker';
 import { toByteArray, fromByteArray } from 'react-native-quick-base64';
 import { parseBlobRef, isBlobRef } from '@serfab/cadre-core';
 import { strandBlobs } from '@serfab/health-core';
-import { onChangeCommitted } from '../sync/pendingChanges';
+import { onChangeCommitted } from '@serfab/health-core';
 import { createLogger } from '@serfab/health-core';
 import {
   createEntryDocument,

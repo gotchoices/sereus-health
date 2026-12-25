@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getPendingChanges, subscribePendingChanges, type PendingChange } from './pendingChanges';
+import { getPendingChanges, subscribePendingChanges, type PendingChange } from '@serfab/health-core';
 
 /** The pending log-entry changes, re-rendering on every change of state. */
 export function usePendingChanges(): readonly PendingChange[] {

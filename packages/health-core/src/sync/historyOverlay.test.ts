@@ -1,48 +1,8 @@
-import { withWrite } from '@serfab/health-core';
-import { toSaveItems } from '../../src/sync/entryDraft';
-import { overlayHistory } from '../../src/sync/historyOverlay';
-import type { PendingChange } from '../../src/sync/pendingChanges';
-import type { LogEntry as HistoryRow } from '../../src/data/logHistory';
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-describe('writeLane', () => {
-  it('runs writes one at a time, in submission order', async () => {
-    const log: string[] = [];
-    const job = (name: string, ms: number) => withWrite(async () => {
-      log.push(`start ${name}`);
-      await sleep(ms);
-      log.push(`end ${name}`);
-      return name;
-    });
-    const results = await Promise.all([job('a', 30), job('b', 1), job('c', 10)]);
-    expect(results).toEqual(['a', 'b', 'c']);
-    expect(log).toEqual(['start a', 'end a', 'start b', 'end b', 'start c', 'end c']);
-  });
-
-  it('keeps going after a failed write', async () => {
-    const failed = withWrite(async () => { throw new Error('boom'); });
-    const next = withWrite(async () => 'ok');
-    await expect(failed).rejects.toThrow('boom');
-    await expect(next).resolves.toBe('ok');
-  });
-});
-
-describe('toSaveItems', () => {
-  it('expands bundles and merges an item added both ways, keeping its quantifiers', () => {
-    const items = toSaveItems(
-      [
-        { id: 'bundle1', isBundle: true, values: {} },
-        { id: 'itemA', isBundle: false, values: { q1: 3 } },
-      ],
-      new Map([['bundle1', ['itemA', 'itemB']]]),
-    );
-    expect(items).toEqual([
-      { itemId: 'itemA', sourceBundleId: null, quantifiers: [{ quantifierId: 'q1', value: 3 }] },
-      { itemId: 'itemB', sourceBundleId: 'bundle1', quantifiers: [] },
-    ]);
-  });
-});
+/** Moved with `historyOverlay.ts` from the phone app (apps/mobile/test/unit/sync.test.ts). */
+import { describe, expect, it } from 'vitest';
+import { overlayHistory } from './historyOverlay';
+import type { PendingChange } from './pendingChanges';
+import type { LogEntry as HistoryRow } from '../model/logHistory';
 
 describe('overlayHistory', () => {
   const row = (id: string, timestamp: string, type = 'Activity'): HistoryRow => ({ id, timestamp, type, items: [id] });

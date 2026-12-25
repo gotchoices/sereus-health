@@ -2,6 +2,11 @@
  * Background log-entry saves and their sync status
  * (design/specs/mobile/global/async-activity.md → Sync status; domain/cadre.md → Write Outcomes).
  *
+ * Moved from the phone app into the core (2026-12-25) so the web app saves the same way. What tied it
+ * to the phone was small: AsyncStorage for two records, now cadre-core `DurableSlot`s from the host
+ * (`deviceSlot`); two build flags, now the host's presence and the model's choice (a mock model
+ * never submits); and a runtime require of cadre-core for error text, now `host.describeError`.
+ *
  * The editor hands a change here and closes at once. The change runs through the write lane and is
  * then followed until the cadre holds it:
  *
@@ -29,18 +34,19 @@
  * and a refusal is reported like an entry's. Those editors keep awaiting their own (local) commit,
  * which is what lets them show validation errors in place; only log entries get History markers.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { USE_OPTIMYSTIC, USE_QUEREUS } from '../db/config';
-import { createLogEntryTx, createLogger, deleteLogEntryTx, getBundleItemIds, getLogEntryById, newUuid, strandHost, type StrandHost, updateLogEntryTx } from '@serfab/health-core';
-import type { LogEntry as HistoryRow } from '../data/logHistory';
+import { createLogEntryTx, deleteLogEntryTx, getLogEntryById, updateLogEntryTx } from '../db/logEntries';
+import { getBundleItemIds } from '../db/catalog';
+import { createLogger, newUuid } from '../util/index';
+import { deviceSlot, describeError, strandHost, type HealthSlot, type StrandHost } from '../sereus/host';
+import type { LogEntry as HistoryRow } from '../model/logHistory';
 import { toSaveItems, type EntryDraft } from './entryDraft';
-import { withWrite } from '@serfab/health-core';
+import { withWrite } from './writeLane';
 
 const logger = createLogger('Sync');
 /** Changes saved but not yet committed locally (waiting in the write lane). */
-const JOURNAL_KEY = '@health/pendingLogChanges';
+const JOURNAL: HealthSlot = 'pendingLogChanges';
 /** Changes committed locally and queued for the cadre, by transaction id (for markers after a restart). */
-const TRACKED_KEY = '@health/queuedLogChanges';
+const TRACKED: HealthSlot = 'queuedLogChanges';
 
 /**
  * 'done' is internal: written and nothing to wait for (synced, or solo), kept briefly so History
@@ -140,6 +146,22 @@ export async function discardAll(): Promise<void> {
   await storageChain;
 }
 
+/**
+ * Forget every change, the cached host and its listeners — for a test that wants a clean slate
+ * between cases, alongside `clearStrandHost` and `clearMemorySlots`. Not for app use: unlike
+ * `discardAll`, it does not wait for writes already persisting.
+ */
+export function clearPendingChangesState(): void {
+  generation += 1;
+  changes = [];
+  cadre = null;
+  restored = false;
+  earlyStatus.clear();
+  listeners.clear();
+  committedListeners.clear();
+  failureListeners.clear();
+}
+
 // ---- device-local records ---------------------------------------------------------------
 
 /** Rewrite both records from the store. Chained, so an older snapshot never lands after a newer one. */
@@ -153,8 +175,15 @@ function persist(): void {
       tracked[c.txId] = { key: c.key, kind: c.intent.kind, entryId: c.intent.entryId, preview: c.preview, queuedAt: c.queuedAt };
     }
   }
+  // Two slots, journal first. A change moves from the journal to the tracked map when it commits,
+  // so a crash between the two saves loses at most a History marker, never a save: the journal no
+  // longer replays it, and the restore still finds its transaction in the stack's queue and follows
+  // it as an 'other' change. The other order could replay a change that already committed.
   storageChain = storageChain
-    .then(() => AsyncStorage.multiSet([[JOURNAL_KEY, JSON.stringify(journal)], [TRACKED_KEY, JSON.stringify(tracked)]]))
+    .then(async () => {
+      await deviceSlot(JOURNAL).save(JSON.stringify(journal));
+      await deviceSlot(TRACKED).save(JSON.stringify(tracked));
+    })
     .catch((e) => logger.warn('sync records write failed:', e));
 }
 
@@ -193,7 +222,6 @@ function schedule(change: PendingChange & { intent: EntryIntent }, gen: number):
  * status from inside the commit.
  */
 async function write(intent: EntryIntent, onTxId: (txId: string) => void): Promise<string | null> {
-  if (!USE_QUEREUS) return null; // mock backend: nothing to write
   if (intent.kind === 'delete') return (await deleteLogEntryTx(intent.entryId, onTxId)).txId;
 
   const bundleMembers = new Map<string, string[]>();
@@ -207,18 +235,6 @@ async function write(intent: EntryIntent, onTxId: (txId: string) => void): Promi
   return intent.kind === 'create'
     ? (await createLogEntryTx({ ...input, id: intent.entryId }, onTxId)).txId
     : (await updateLogEntryTx(intent.entryId, input, onTxId)).txId;
-}
-
-/**
- * Text for a refusal: cadre-core's `describeThrown` (sereus 1.20), which also describes a thrown
- * value that is not an `Error` (an event object reads `[object Object]` otherwise).  Required
- * lazily, as CadreService is, so the plain-Quereus build and the unit tests do not load the stack.
- */
-function describeError(e: unknown): string {
-  if (USE_OPTIMYSTIC) {
-    try { return (require('@serfab/cadre-core') as { describeThrown(v: unknown): string }).describeThrown(e); } catch { /* below */ }
-  }
-  return e instanceof Error ? e.message : String(e);
 }
 
 function fail(key: string, message: string): void {
@@ -267,7 +283,6 @@ let cadre: StrandHost | null = null;
 const earlyStatus = new Map<string, QueueStatus>();
 
 function cadreService(): StrandHost | null {
-  if (!USE_OPTIMYSTIC) return null;
   if (!cadre) {
     const host = strandHost();
     if (!host) return null;
@@ -335,7 +350,7 @@ function applyStatus(key: string, txId: string, status: QueueStatus): void {
 /** The local commit resolved: decide from the queue (offline mode) or the durability record. */
 function afterLocalCommit(key: string, txId: string | null): void {
   if (!txId) {
-    settleDone(key); // untracked (mock / legacy backend)
+    settleDone(key); // untracked: a target with no strand, so nothing follows the commit
     return;
   }
   const status = earlyStatus.get(txId) ?? queueStatus(txId);
@@ -372,12 +387,17 @@ function followDurability(key: string, txId: string | null): void {
 
 // ---- startup ----------------------------------------------------------------------------
 
-async function readJson<T>(key: string, fallback: T): Promise<T> {
+/**
+ * One record, or `fallback` when it was never written or cannot be read. A slot throws for an
+ * unreadable record rather than pretending it is empty (cadre-core's `DurableSlot`); losing the
+ * markers or the replay of an interrupted save is this reader's chosen cost, and it is logged.
+ */
+async function readJson<T>(name: HealthSlot, fallback: T): Promise<T> {
   try {
-    const raw = await AsyncStorage.getItem(key);
+    const raw = await deviceSlot(name).load();
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch (e) {
-    logger.warn(`reading ${key} failed:`, e);
+    logger.warn(`reading ${name} failed:`, e);
     return fallback;
   }
 }
@@ -392,7 +412,7 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
  */
 export async function restorePendingChanges(): Promise<void> {
   cadreService(); // follow the queue from the start, whether or not a log entry is saved this run
-  const tracked = await readJson<Record<string, TrackedRecord>>(TRACKED_KEY, {});
+  const tracked = await readJson<Record<string, TrackedRecord>>(TRACKED, {});
   const refused: Array<[string, string, QueueStatus]> = [];
   for (const [txId, t] of Object.entries(tracked)) {
     const status = queueStatus(txId);
@@ -404,7 +424,7 @@ export async function restorePendingChanges(): Promise<void> {
   }
   emit();
 
-  const records = await readJson<JournalRecord[]>(JOURNAL_KEY, []);
+  const records = await readJson<JournalRecord[]>(JOURNAL, []);
   if (records.length) logger.info(`replaying ${records.length} unsaved change(s) from the last run`);
   const gen = generation;
   for (const r of records as Array<JournalRecord & { intent: EntryIntent }>) {
@@ -417,7 +437,7 @@ export async function restorePendingChanges(): Promise<void> {
       if (status.kind === 'failed') refused.push([r.key, r.txId, status]);
       continue;
     }
-    if (r.intent.kind === 'create' && USE_QUEREUS && (await getLogEntryById(r.intent.entryId))) continue;
+    if (r.intent.kind === 'create' && (await getLogEntryById(r.intent.entryId))) continue;
     const change: PendingChange & { intent: EntryIntent } = { ...r, state: 'saving' };
     changes = [...changes, change];
     emit();

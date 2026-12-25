@@ -9,7 +9,7 @@
  * marked by their comment and can be deleted.
  *
  * `health://perf/submit` saves the same way through the background path the editor uses
- * (src/sync/pendingChanges.ts) and logs
+ * (`@serfab/health-core` sync/pendingChanges) and logs
  *
  *   [perf] submit ack=<ms> commit=<ms> synced=<ms|pending> items=3
  *
@@ -25,7 +25,7 @@ import { Linking } from 'react-native';
 import { PERF_ENABLED } from './perf';
 import { getDatabase } from './index';
 import { createLogEntry } from '@serfab/health-core';
-import { getPendingChanges, onChangeCommitted, onChangeFailed, subscribePendingChanges, submitLogChange } from '../sync/pendingChanges';
+import { getPendingChanges, onChangeCommitted, onChangeFailed, subscribePendingChanges, submitLogChange } from '@serfab/health-core';
 import { newUuid } from '@serfab/health-core';
 
 const WRITE_LINK = 'health://perf/write';

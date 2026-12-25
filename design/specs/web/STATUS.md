@@ -46,10 +46,14 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 
 ### 3. The live model, browser alone
 
-- [ ] **A save path the web can share.** The model has none: the phone saves entries through
-      `apps/mobile/src/sync/pendingChanges`, which is app-side and bound to AsyncStorage — the
-      "key-value port" debt, now a blocker. Move the queue into the core behind a storage port, with
-      the phone's AsyncStorage and the browser's IndexedDB as two implementations.
+- [x] **A save path the web can share** (2026-12-25). The save queue moved from the phone into the
+      core (`@serfab/health-core` → `sync/`), on cadre-core's own `DurableSlot` — the shape chat's host
+      provides — rather than a new storage port. The host supplies `slot(name)`: AsyncStorage on the
+      phone (same keys as before, so a journaled save survives the update), and a browser slot to come
+      with the live model. The model gained `entryEditor.submit`, so mock/live is decided where every
+      other such choice is. First tests the queue has had: 15, against a real database.
+- [ ] A browser `slot(name)` for the live model — IndexedDB, as the reference web app keeps its
+      node-local records.
 - [ ] `createEdgeNode` over IndexedDB, with the core's `StrandHost` implemented for the browser (the
       phone's is `apps/mobile/src/db/index.ts`).
 - [ ] The schema from `design/specs/domain/schema.qsql`, bundled as text.

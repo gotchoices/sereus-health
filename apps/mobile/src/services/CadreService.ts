@@ -296,7 +296,7 @@ class CadreServiceImpl {
       this.settleHibernation?.();
     });
 
-    // Forwarded for the health strand only, to whoever tracks sync status (src/sync/pendingChanges.ts).
+    // Forwarded for the health strand only, to whoever tracks sync status (`@serfab/health-core` sync/pendingChanges).
     // `phone.on` re-applies each handler to every node a start builds.
     phone.on('strand:offline-status', (e: StrandOfflineStatus) => {
       if (e.strandId !== this._strandId) return;
@@ -595,7 +595,7 @@ class CadreServiceImpl {
       bootstrapAddrs: [],
       relayAddrs: [],
       // A save resolves once it is journaled on this phone; the cadre gets it in the background, in
-      // order (domain/cadre.md → Write Outcomes; src/sync/pendingChanges.ts follows the queue).
+      // order (domain/cadre.md → Write Outcomes; the core's sync/pendingChanges follows the queue).
       strandOfflineMode: 'offline',
     };
   }

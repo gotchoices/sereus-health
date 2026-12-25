@@ -20,6 +20,7 @@
  */
 import type { Database } from '@quereus/quereus';
 import type {
+  DurableSlot,
   StrandAppSchemaState,
   StrandBlobs,
   StrandCommitDurability,
@@ -82,6 +83,24 @@ export interface StrandHost {
    */
   commitDurability?(txId: string): StrandCommitDurability | undefined;
 
+  /**
+   * Where this device keeps one small record of its own — never strand data, never replicated.
+   *
+   * cadre-core's `DurableSlot`: `load()` gives the stored text, `undefined` when never written, and
+   * throws when the record exists but cannot be read; `save()` replaces it whole. The same shape
+   * chat's host provides (`slot(name)`), so the stack's abstraction is used rather than a second one.
+   * The phone backs each slot with an AsyncStorage key, a browser with IndexedDB or localStorage. Absent,
+   * the core keeps the record in memory, which is right for a test and wrong for anything that
+   * restarts.
+   */
+  slot?(name: HealthSlot): DurableSlot;
+
+  /**
+   * One sentence for a refused write, from whatever the stack threw (cadre-core's `describeThrown`
+   * describes a non-Error value too). Optional: without it the core falls back to the error's message.
+   */
+  describeError?(error: unknown): string;
+
   /** Told that the strand's database was replaced (node rebuilt, hibernation): held handles are closed. */
   onStrandReplaced?(handler: () => void): () => void;
 
@@ -97,6 +116,18 @@ export interface StrandHost {
    */
   noteLogActivity?(): void;
 }
+
+/**
+ * The device-local records the core keeps. Each is JSON in one slot.
+ *
+ * - `pendingLogChanges` — saves between Save and their local commit (waiting in the write lane),
+ *   replayed at the next start.
+ * - `queuedLogChanges` — which entry each committed-but-unsent transaction belongs to, so History's
+ *   markers come back after a restart.
+ */
+export type HealthSlot = 'pendingLogChanges' | 'queuedLogChanges';
+
+export type { DurableSlot };
 
 let host: StrandHost | null = null;
 
@@ -192,4 +223,29 @@ export function noteLogActivity(): void {
   } catch {
     /* a reminder that could not be rescheduled must never fail the write that triggered it */
   }
+}
+
+const memorySlots = new Map<HealthSlot, string>();
+
+/** The host's slot for one record, or an in-memory one when the target supplies none. */
+export function deviceSlot(name: HealthSlot): DurableSlot {
+  const slot = host?.slot?.(name);
+  if (slot) return slot;
+  return {
+    async load() { return memorySlots.get(name); },
+    async save(text: string) { memorySlots.set(name, text); },
+  };
+}
+
+/** Forget the in-memory slots — for a test that wants a clean slate between cases. */
+export function clearMemorySlots(): void {
+  memorySlots.clear();
+}
+
+/** A refused write in one sentence: the host's description when it has one, else the message. */
+export function describeError(error: unknown): string {
+  if (host?.describeError) {
+    try { return host.describeError(error); } catch { /* fall through */ }
+  }
+  return error instanceof Error ? error.message : String(error);
 }

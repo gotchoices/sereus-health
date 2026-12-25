@@ -28,8 +28,8 @@ import {
   ItemQuantifierDef,
   StatRow,
   TypeItem,
+  submitEntryChange,
 } from '../data/editEntry';
-import { submitLogChange } from '../sync/pendingChanges';
 import { attachOnCommit, listDocuments, type AttachedDocument, type PickedDocument } from '../data/entryDocuments';
 
 const logger = createLogger('EditEntry');
@@ -201,7 +201,7 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
     !!typeId && !!timestamp
     && (addedItems.length > 0 || pendingDocs.length > 0 || documents.length > 0 || !!comment.trim());
 
-  // Save and Delete hand the change to the background (src/sync/pendingChanges.ts) and close
+  // Save and Delete hand the change to the background (the core's sync/pendingChanges, via the model) and close
   // at once; History shows the change immediately and marks it until it is written and synced
   // (global/async-activity.md → Sync status). Bundle expansion happens in the background too.
   const onPressSave = async () => {
@@ -223,7 +223,7 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
         bundles: bundles.length ? bundles : undefined,
         comment: comment || undefined,
       };
-      await submitLogChange(
+      await submitEntryChange(
         props.mode === 'edit' && props.entryId ? { kind: 'update', entryId, draft } : { kind: 'create', entryId, draft },
         preview,
       );
@@ -242,7 +242,7 @@ export default function EditEntry(props: { mode: EditEntryMode; entryId?: string
     Alert.alert(t('editEntry.deleteTitle'), t('editEntry.deleteConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: async () => {
-        try { await submitLogChange({ kind: 'delete', entryId: props.entryId! }); props.onBack(); } catch { setError(t('editEntry.errorSaving')); }
+        try { await submitEntryChange({ kind: 'delete', entryId: props.entryId! }); props.onBack(); } catch { setError(t('editEntry.errorSaving')); }
       } },
     ]);
   };

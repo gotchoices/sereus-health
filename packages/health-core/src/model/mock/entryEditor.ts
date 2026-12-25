@@ -138,6 +138,11 @@ export function createMockEntryEditor(variant: () => Variant): EntryEditorModel 
       return [];
     },
 
+    // Accepted and forgotten: the fixtures are a fixed picture, as for the mock's other writes.
+    async submit(): Promise<void> {
+      check();
+    },
+
     async typeStats(): Promise<StatRow[]> {
       const v = check();
       const stats = (v === 'empty' ? statsEmpty : statsHappy) as { typeStats?: StatRow[] };

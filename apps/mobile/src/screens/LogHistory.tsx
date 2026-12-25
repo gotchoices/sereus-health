@@ -12,8 +12,8 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getLogHistoryEntry, getLogHistoryPage, type LogEntry, type LogCursor } from '../data/logHistory';
 import SyncStatusLine from '../components/SyncStatusLine';
-import { getPendingChanges, onChangeCommitted } from '../sync/pendingChanges';
-import { newestFirst, overlayHistory } from '../sync/historyOverlay';
+import { getPendingChanges, onChangeCommitted } from '@serfab/health-core';
+import { newestFirst, overlayHistory } from '@serfab/health-core';
 import { usePendingChanges } from '../sync/usePendingChanges';
 import { getTypeCount } from '../data/catalogImport';
 import { getDocumentCounts, track } from '@serfab/health-core';

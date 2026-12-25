@@ -2,7 +2,7 @@
  * Merge pending changes into the History list, so a saved entry appears (and a deleted one
  * disappears) the moment the user saves, before the background write lands. Pure.
  */
-import type { LogEntry as HistoryRow } from '../data/logHistory';
+import type { LogEntry as HistoryRow } from '../model/logHistory';
 import type { PendingChange } from './pendingChanges';
 
 /** History order: newest first, by instant (not string — stored and fresh timestamps may differ in precision). */

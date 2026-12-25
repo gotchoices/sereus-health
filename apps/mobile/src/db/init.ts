@@ -5,7 +5,7 @@
  * or via applySchema() for leveldb).  This module ensures seeds are applied
  * once before first query.
  */
-import { restorePendingChanges } from '../sync/pendingChanges';
+import { restorePendingChanges } from '@serfab/health-core';
 import { getDatabase } from './index';
 import { applyProductionSeeds } from './schema';
 import { createLogger } from '@serfab/health-core';

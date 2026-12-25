@@ -12,7 +12,8 @@
     "./util": "./src/util/index.ts",
     "./testing": "./src/testing/memoryDatabase.ts",
     "./model": "./src/model/index.ts",
-    "./backup": "./src/backup/index.ts"
+    "./backup": "./src/backup/index.ts",
+    "./sync": "./src/sync/index.ts"
   },
   "sideEffects": false,
   "scripts": {
