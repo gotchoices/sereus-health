@@ -30,6 +30,13 @@ export interface LogEntry {
   items: string[];
   bundles?: string[];
   comment?: string;
+  /**
+   * The UTC offset in effect where the entry was logged, in minutes (local = UTC + offset; Paris in
+   * summer is +120). History shows an entry in the zone it was made in, not the viewer's
+   * (`design/specs/mobile/global/general.md` → Time and timestamps). Omitted when unknown — entries
+   * from before offsets were recorded — and a reader then falls back to the viewer's zone.
+   */
+  eventUtcOffsetMinutes?: number;
 }
 
 export interface LogHistoryPage {

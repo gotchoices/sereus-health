@@ -25,6 +25,9 @@ function toEntry(e: DbLogEntry): LogEntry {
     items: e.items.map((it) => it.name),
     bundles: bundleNames.size ? Array.from(bundleNames) : undefined,
     comment: e.comment ?? undefined,
+    // Read by the database all along and dropped here, so no screen could show an entry in the zone
+    // it was made in. Omitted rather than null when unknown, like the fields above.
+    ...(e.eventUtcOffsetMinutes != null ? { eventUtcOffsetMinutes: e.eventUtcOffsetMinutes } : {}),
   };
 }
 

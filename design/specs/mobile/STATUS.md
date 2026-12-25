@@ -16,6 +16,16 @@ viewer may not alter opening read-only, and the owner able to delete a guest's e
 The web spec states them (`design/specs/web/global/general.md` → Who made an entry); the phone's
 History and Edit Entry specs should adopt them when attribution lands.
 
+## History shows times in the viewer's zone, not the entry's (found 2026-12-25)
+
+`global/general.md` says History displays each entry "in their originating timezone … so times don't
+shift when you travel", and the database has recorded `event_utc_offset_minutes` all along. But the
+model dropped the field (`model/live/logHistory.ts` → `toEntry`) and `LogHistory.tsx` formats every
+timestamp in the device's zone, so an entry made in Paris reads in whatever zone the phone is in now.
+The model now carries `eventUtcOffsetMinutes`, contract-tested on both sides, with helpers
+`originatingWallClock` and `formatUtcOffset` in `@serfab/health-core/util`. The phone still has to
+use them in History (and the zone hint the consolidation describes).
+
 ## Specs to review/update (checklist)
 
 ### Domain contract (shared)

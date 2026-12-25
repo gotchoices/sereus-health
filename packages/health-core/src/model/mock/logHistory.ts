@@ -32,6 +32,7 @@ interface FixtureEntry {
   items?: Array<{ id: string; name: string; category: string }>;
   bundles?: Array<{ id: string; name: string }>;
   comment?: string | null;
+  eventUtcOffsetMinutes?: number | null;
 }
 
 function toEntry(e: FixtureEntry): LogEntry {
@@ -42,6 +43,7 @@ function toEntry(e: FixtureEntry): LogEntry {
     items: (e.items ?? []).map((it) => it.name),
     bundles: (e.bundles ?? []).length ? e.bundles!.map((b) => b.name) : undefined,
     comment: e.comment ?? undefined,
+    ...(e.eventUtcOffsetMinutes != null ? { eventUtcOffsetMinutes: e.eventUtcOffsetMinutes } : {}),
   };
 }
 

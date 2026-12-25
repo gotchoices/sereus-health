@@ -29,6 +29,7 @@ interface FixtureEntry {
   type: string;
   items?: Array<{ id: string; name: string; category: string }>;
   comment?: string | null;
+  eventUtcOffsetMinutes?: number | null;
 }
 
 let db: Database | undefined;
@@ -66,6 +67,9 @@ async function liveFromFixtures(): Promise<LogHistoryModel> {
       timestamp: e.timestamp,
       typeId: typeIds.get(e.type)!,
       comment: e.comment ?? null,
+      // Explicit, including null: left out, createLogEntry would stamp this machine's own offset on
+      // every entry and the live side would disagree with the fixtures it was seeded from.
+      eventUtcOffsetMinutes: e.eventUtcOffsetMinutes ?? null,
       items: (e.items ?? []).map((it) => ({ itemId: itemIds.get(it.name)!, sourceBundleId: null, quantifiers: [] })),
     });
   }
@@ -117,6 +121,19 @@ describe.each([
       expect(entry.comment).not.toBe('');
       expect(entry.comment).not.toBeNull();
     }
+  });
+
+  it('reports the zone an entry was made in where it was recorded, and omits it otherwise', async () => {
+    // History shows an entry in its originating zone. The model dropped this field entirely until
+    // the web app went to use it; now both sides must carry it, and agree on which entries have it.
+    const model = await build();
+    const byId = new Map((await model.all()).map((e) => [e.id, e]));
+    for (const f of happy.entries as FixtureEntry[]) {
+      const entry = byId.get(f.id)!;
+      if (f.eventUtcOffsetMinutes != null) expect(entry.eventUtcOffsetMinutes).toBe(f.eventUtcOffsetMinutes);
+      else expect('eventUtcOffsetMinutes' in entry).toBe(false);
+    }
+    expect((happy.entries as FixtureEntry[]).some((f) => f.eventUtcOffsetMinutes != null)).toBe(true);
   });
 
   it('finds an entry it listed, by id', async () => {

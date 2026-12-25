@@ -36,3 +36,27 @@ export function captureUtcOffsetMinutes(isoUtc: string): number | null {
   const off = new Date(isoUtc).getTimezoneOffset();
   return Number.isNaN(off) ? null : -off;
 }
+
+/**
+ * A Date whose **UTC** fields are the wall-clock time where the entry was made.
+ *
+ * Format it with `timeZone: 'UTC'` to show an entry in its originating zone on any viewer's machine:
+ * `Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ... }).format(originatingWallClock(t, off))`.
+ * With no offset recorded, returns the instant unchanged, and the caller should then format in the
+ * viewer's own zone instead.
+ */
+export function originatingWallClock(isoUtc: string, offsetMinutes: number | null | undefined): Date {
+  const instant = new Date(isoUtc);
+  if (offsetMinutes == null) return instant;
+  return new Date(instant.getTime() + offsetMinutes * 60_000);
+}
+
+/** `UTC+2`, `UTC−5:30`, `UTC` — the short zone hint shown beside an entry made in another zone. */
+export function formatUtcOffset(offsetMinutes: number): string {
+  if (offsetMinutes === 0) return 'UTC';
+  const sign = offsetMinutes > 0 ? '+' : '\u2212';
+  const abs = Math.abs(offsetMinutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return `UTC${sign}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+}

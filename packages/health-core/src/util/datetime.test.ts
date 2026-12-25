@@ -5,7 +5,7 @@
  * Native app, so the only way to exercise it was on a device.
  */
 import { describe, expect, it } from 'vitest';
-import { captureUtcOffsetMinutes, fromDbDatetime, toDbDatetime } from './datetime';
+import { captureUtcOffsetMinutes, fromDbDatetime, toDbDatetime, originatingWallClock, formatUtcOffset } from './datetime';
 
 describe('toDbDatetime / fromDbDatetime', () => {
   it('drops the Z going in and puts it back coming out', () => {
@@ -57,5 +57,37 @@ describe('captureUtcOffsetMinutes', () => {
 
   it('is null for a timestamp that cannot be parsed, rather than NaN', () => {
     expect(captureUtcOffsetMinutes('not a date')).toBeNull();
+  });
+});
+
+describe('originatingWallClock', () => {
+  it('shifts the instant so its UTC fields read as the wall clock where it was made', () => {
+    // Midday UTC, logged in Paris in winter (UTC+1): 13:00 there.
+    const d = originatingWallClock('2025-11-29T12:00:00Z', 60);
+    expect(d.getUTCHours()).toBe(13);
+    expect(d.getUTCDate()).toBe(29);
+  });
+
+  it('crosses midnight when the zone says so', () => {
+    // 23:30 UTC in New York winter (UTC-5) is still the same evening there.
+    const d = originatingWallClock('2025-11-29T23:30:00Z', -300);
+    expect([d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()]).toEqual([29, 18, 30]);
+    // And 23:30 UTC in Tokyo (UTC+9) is the next morning.
+    expect(originatingWallClock('2025-11-29T23:30:00Z', 540).getUTCDate()).toBe(30);
+  });
+
+  it('leaves the instant alone when no offset was recorded', () => {
+    expect(originatingWallClock('2025-11-29T12:00:00Z', null).toISOString()).toBe('2025-11-29T12:00:00.000Z');
+    expect(originatingWallClock('2025-11-29T12:00:00Z', undefined).toISOString()).toBe('2025-11-29T12:00:00.000Z');
+  });
+});
+
+describe('formatUtcOffset', () => {
+  it('writes whole hours, half hours and zero the way a person reads them', () => {
+    expect(formatUtcOffset(120)).toBe('UTC+2');
+    expect(formatUtcOffset(-300)).toBe('UTC\u22125');
+    expect(formatUtcOffset(330)).toBe('UTC+5:30');
+    expect(formatUtcOffset(-570)).toBe('UTC\u22129:30');
+    expect(formatUtcOffset(0)).toBe('UTC');
   });
 });

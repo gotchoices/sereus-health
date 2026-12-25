@@ -47,6 +47,7 @@
     {
       "id": "entry-13",
       "timestamp": "2025-11-29T12:00:00Z",
+      "eventUtcOffsetMinutes": 60,
       "type": "Activity",
       "items": [
         {
