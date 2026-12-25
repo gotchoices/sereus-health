@@ -1,6 +1,11 @@
 /**
- * Starter catalogs for GettingStarted — the phone's `apps/mobile/src/data/catalogImport.ts`, with a
- * browser's file input in place of the OS picker. Parse, preview and commit are the core's.
+ * Import sources for GettingStarted — the phone's `apps/mobile/src/data/catalogImport.ts`, with a
+ * browser's file input in place of the OS picker.
+ *
+ * A file is whatever its contents say (`import-export.md`): a catalog, a backup, or a whole-record
+ * archive, never decided by its name or by the screen it was given to. What it is, the preview and
+ * the commit are the core's (`readImportFile`, `previewImportFile`, `commitImportFile`), so a backup
+ * brings its entries and documents along rather than only its catalog.
  *
  * **Where the published catalogs come from.** sereus.org sends no CORS header, so a browser can fetch
  * its catalogs only from a page served by sereus.org itself. This app therefore fetches them from its
@@ -11,10 +16,12 @@
 import yaml from 'js-yaml';
 import { base } from '$app/paths';
 import {
-  importCanonicalCatalog,
-  withBulkWrite,
-  type CanonicalCatalog,
-  type CatalogImportResult,
+  classifyImport,
+  commitImportFile,
+  previewImportFile,
+  readImportFile,
+  type ImportFile,
+  type ImportSummary,
 } from '@serfab/health-core';
 
 export const CATALOG_BASE_URL: string = import.meta.env.VITE_CATALOG_BASE_URL ?? `${base}/catalogs`;
@@ -30,22 +37,11 @@ export interface CatalogIndexEntry {
   bytes: number;
 }
 
-export type { CanonicalCatalog, CatalogImportResult };
+export type { ImportFile, ImportSummary };
+export { previewImportFile, commitImportFile };
 
-/** Parse a canonical catalog from YAML or JSON text. */
-export function parseCatalog(text: string, filename?: string): CanonicalCatalog {
-  const looksJson = (filename ?? '').toLowerCase().endsWith('.json') || text.trimStart().startsWith('{');
-  let data: unknown;
-  try {
-    data = looksJson ? JSON.parse(text) : yaml.load(text);
-  } catch (e) {
-    throw new Error(`Could not read the file (${e instanceof Error ? e.message : String(e)}).`);
-  }
-  if (!data || typeof data !== 'object' || !(data as CanonicalCatalog).catalog) {
-    throw new Error('That file is not a Sereus Health catalog (missing "catalog").');
-  }
-  return data as CanonicalCatalog;
-}
+/** YAML, of which JSON is a subset: one parser reads every canonical file. */
+const parse = (text: string): unknown => yaml.load(text);
 
 /** The list of published catalogs (Minimal / Small / Medium / Large). */
 export async function fetchCatalogIndex(): Promise<CatalogIndexEntry[]> {
@@ -56,23 +52,18 @@ export async function fetchCatalogIndex(): Promise<CatalogIndexEntry[]> {
 }
 
 /** One published catalog, by its index `file`. */
-export async function fetchCatalog(file: string): Promise<CanonicalCatalog> {
+export async function fetchCatalog(file: string): Promise<ImportFile> {
   const res = await fetch(`${CATALOG_BASE_URL}/${file}`);
   if (!res.ok) throw new Error(`The catalog could not be downloaded (status ${res.status}).`);
-  return parseCatalog(await res.text(), file);
+  return classifyImport(parse(await res.text()));
 }
 
-/** A catalog from a file the user chose or dropped. */
-export async function readCatalogFile(file: File): Promise<CanonicalCatalog> {
-  return parseCatalog(await file.text(), file.name);
-}
-
-/** Dry run: what an import would add and skip, for the preview before committing. */
-export function previewCatalogImport(cat: CanonicalCatalog): Promise<CatalogImportResult> {
-  return importCanonicalCatalog(cat, { dryRun: true });
-}
-
-/** Commit the import, in one transaction, with the strand online for the duration (a bulk write). */
-export function commitCatalogImport(cat: CanonicalCatalog): Promise<CatalogImportResult> {
-  return withBulkWrite(() => importCanonicalCatalog(cat, { dryRun: false }));
+/**
+ * A file the user chose or dropped, whatever it is. Read with random access, because an archive's
+ * index is at its end and its documents are read one at a time rather than the file loaded whole.
+ */
+export function readChosenFile(file: File): Promise<ImportFile> {
+  const read = async (offset: number, length: number) =>
+    new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+  return readImportFile(read, file.size, parse);
 }

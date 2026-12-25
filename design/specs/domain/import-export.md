@@ -28,6 +28,14 @@ The app **detects what it was given from the file's content, not its extension**
 user which kind of file they have. Cloud providers and mail clients rename files; a restore must not
 fail because of that.
 
+**Every place that takes a file takes every kind, and imports all of it** (2026-12-25). GettingStarted's
+"Import from a file" and Backup & Restore accept the same files: a catalog brings a catalog; a backup
+brings its catalog, its entries and — from an archive — its documents. No screen imports part of a file
+because of where it was given. The preview says first **what the file is** (a catalog, a log-history
+backup, a whole-record backup) and then **everything it will add**, so the user learns before
+committing whether history comes too. One implementation serves every screen and target:
+`@serfab/health-core` → `readImportFile` / `previewImportFile` / `commitImportFile`.
+
 All other formats (spreadsheets, screenshots, arbitrary files) are handled via the **assistant**, which converts them into canonical data and proposes a preview/approval plan.
 
 ### Canonical: Catalog file

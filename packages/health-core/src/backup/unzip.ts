@@ -55,7 +55,7 @@ function u32(b: Uint8Array, at: number): number {
 }
 
 /** Decode UTF-8 without `TextDecoder`, which React Native's types do not declare. */
-function utf8Decode(b: Uint8Array): string {
+export function utf8Decode(b: Uint8Array): string {
   let out = '';
   for (let i = 0; i < b.length; ) {
     const c = b[i]!;

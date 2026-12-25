@@ -29,8 +29,10 @@ user imports a catalog or chooses to start by hand.
 **Home view** — logo, welcome (`gettingStarted.welcomeTitle/Body`), and three option cards:
 
 1. **Import from sereus.org** (`cloud-download-outline`) → opens the online view.
-2. **Import from a file** (`document-outline`) → OS file picker (`@react-native-documents/picker`),
-   reads the chosen `.yaml`/`.yml`/`.json`, parses, previews.
+2. **Import from a file** (`document-outline`) → OS file picker (`@react-native-documents/picker`).
+   The file is whatever its contents say (`import-export.md` → every place that takes a file takes
+   every kind): a catalog imports as a catalog; a backup imports its catalog **and its entries** (and,
+   from a `.zip` archive, its documents). The preview names which kind it is.
 3. **Start from scratch** (`create-outline`) → dismiss onboarding; land on the Catalog tab to build by hand.
 
 **Online view** — fetches `https://sereus.org/health/catalogs/index.json` and lists the published

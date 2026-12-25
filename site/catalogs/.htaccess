@@ -1,0 +1,11 @@
+# Let a browser app served from any origin read the starter catalogs (the health web app when
+# self-hosted or in development; sereus.org itself is same-origin and needs none of this).
+# They are public, read-only files, so any origin may read them.
+#
+# Takes effect only where the vhost allows it (AllowOverride FileInfo or All) and mod_headers is
+# loaded. If the directory's AllowOverride excludes FileInfo, Apache answers 500 for everything here,
+# so check after publishing:
+#   curl -sI -H 'Origin: http://localhost' https://sereus.org/health/catalogs/index.json
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>

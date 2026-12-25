@@ -972,3 +972,13 @@ Requires relay support (both phone and drone behind NAT).
 ### Step 6: Status probing
 
 - [ ] Probe Fret (DHT) on screen entry → Online / Unknown / Unreachable
+
+- **Adopt the core's import-file reader** (2026-12-25). `@serfab/health-core` now decides what a file is
+  from its content and imports all of it (`readImportFile` / `previewImportFile` / `commitImportFile`),
+  per `import-export.md`. The phone still decides per screen: GettingStarted treats a file as a backup
+  only when it has entries and cannot read a whole-record `.zip` at all; Backup & Restore detects an
+  archive by its `.zip` name. Both screens should switch to the core's reader (a `ReadAt` over the
+  picked file, as `backupArchiveRead.ts` already has). The two restore fixes made in the core the same
+  day already reach the phone: a backup's preview on an empty record no longer reports every entry as
+  skipped, and an entry with no items (a comment on its own) is restored rather than dropped.
+

@@ -29,6 +29,16 @@ export {
 } from './archive';
 export { NotAnArchiveError, CompressedArchiveError, type ReadAt } from './unzip';
 export { ArchiveTooLargeError, MAX_ARCHIVE_BYTES } from './zip';
+export {
+  readImportFile,
+  classifyImport,
+  looksLikeZip,
+  previewImportFile,
+  commitImportFile,
+  NotAHealthFileError,
+  type ImportFile,
+  type ImportSummary,
+} from './importFile';
 
 const logger = createLogger('backup');
 
@@ -438,6 +448,25 @@ async function importBackupImpl(
       for await (const r of s.all()) qidByKey.set(`${r.itemId as string}${SEP}${r.name as string}`, r.id as string);
       await s.finalize();
     }
+    // A dry run has not written the catalog, so resolve against the catalog as the import WOULD
+    // leave it: the record's own rows plus the backup's, under stand-in ids. Without this, a preview
+    // on an empty record (every first restore) reported each entry as skipped for an unknown type.
+    if (!write) {
+      for (const t of backupData.catalog?.types ?? []) {
+        if (!typeIdByName.has(t.name)) typeIdByName.set(t.name, `preview:type:${t.name}`);
+      }
+      for (const it of backupData.catalog?.items ?? []) {
+        const typeId = typeIdByName.get(it.typeName);
+        if (!typeId) continue;
+        const key = `${typeId}${SEP}${it.categoryName}${SEP}${it.name}`;
+        if (!itemIdByKey.has(key)) itemIdByKey.set(key, `preview:item:${key}`);
+        const itemId = itemIdByKey.get(key)!;
+        for (const q of it.quantifiers ?? []) {
+          const qk = `${itemId}${SEP}${q.name}`;
+          if (!qidByKey.has(qk)) qidByKey.set(qk, `preview:q:${qk}`);
+        }
+      }
+    }
     _phase.preload = Date.now() - _t0;
 
     // Resolve every backup log into insert-ready input, in memory (no writes),
@@ -471,7 +500,10 @@ async function importBackupImpl(
         }
         items.push({ itemId, sourceBundleId: null, quantifiers });
       }
-      if (items.length === 0) {
+      // An entry may have no items — a comment or a document (domain/logging.md) — and restores as
+      // such. Only an entry whose items ALL failed to resolve is refused: restoring it bare would
+      // lose what it recorded without saying so.
+      if (items.length === 0 && log.items.length > 0) {
         preview.errors.push(`Log ${log.timestampUtc}: no resolvable items — skipped`);
         preview.logsSkip++;
         continue;
