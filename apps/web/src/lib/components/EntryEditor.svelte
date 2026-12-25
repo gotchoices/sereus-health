@@ -10,6 +10,7 @@
   import { page } from '$app/state';
   import { healthModel, type EditEntryMode, type HydratedItem, type StatRow } from '@serfab/health-core/model';
   import { BACKEND } from '$lib/model';
+  import ItemPicker from '$lib/components/ItemPicker.svelte';
 
   let { mode, entryId }: { mode: EditEntryMode; entryId?: string } = $props();
 
@@ -67,8 +68,27 @@
 
   function pickType(name: string) {
     if (name === typeName) return;
+    // Single-type rule: an entry's items all belong to its type, so changing it clears them.
+    if (items.length && !confirm('Changing the type removes the items you added. Continue?')) return;
     typeName = name;
-    items = []; // single-type rule: an entry's items all belong to its type
+    items = [];
+  }
+
+  function addItem(item: HydratedItem) {
+    if (items.some((it) => it.id === item.id)) return;
+    items = [...items, item];
+  }
+
+  function removeItem(id: string) {
+    items = items.filter((it) => it.id !== id);
+  }
+
+  /** The quick nudges the phone offers (Now · −1h · Yesterday), relative to now. */
+  function nudge(kind: 'now' | 'hour' | 'yesterday') {
+    const d = new Date();
+    if (kind === 'hour') d.setHours(d.getHours() - 1);
+    if (kind === 'yesterday') d.setDate(d.getDate() - 1);
+    when = localInput(d.toISOString());
   }
 
   async function save() {
@@ -182,8 +202,9 @@
           {#each items as it (it.id)}
             <li>
               <div class="item-name">
-                <strong>{it.name}</strong>
+                <strong>{#if it.isBundle}<span title="Bundle">📦</span> {/if}{it.name}</strong>
                 {#if it.categoryName}<span class="muted">{it.categoryName}</span>{/if}
+                <button class="remove" type="button" onclick={() => removeItem(it.id)} aria-label={`Remove ${it.name}`} title="Remove">×</button>
               </div>
               {#each it.quantifiers as q (q.id)}
                 <label class="quantifier">
@@ -196,12 +217,21 @@
           {/each}
         </ul>
       {/if}
-      <p class="muted small">Adding items arrives with the item picker.</p>
+      {#if typeId}
+        <div class="picker">
+          <ItemPicker {typeId} {typeName} exclude={new Set(items.map((it) => it.id))} onadd={addItem} />
+        </div>
+      {/if}
     </section>
 
     <section>
       <h2><label for="when">When</label></h2>
-      <input id="when" type="datetime-local" bind:value={when} />
+      <div class="when">
+        <input id="when" type="datetime-local" bind:value={when} />
+        <button type="button" onclick={() => nudge('now')}>Now</button>
+        <button type="button" onclick={() => nudge('hour')}>−1h</button>
+        <button type="button" onclick={() => nudge('yesterday')}>Yesterday</button>
+      </div>
     </section>
 
     <section>
@@ -241,6 +271,9 @@
   .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
   .items li { border: 1px solid var(--border); border-radius: 8px; padding: var(--space-3); }
   .item-name { display: flex; gap: var(--space-2); align-items: baseline; }
+  .remove { margin-left: auto; border: none; background: none; font-size: 1.1rem; line-height: 1; padding: 0 var(--space-1); cursor: pointer; color: var(--text-secondary); }
+  .picker { margin-top: var(--space-2); }
+  .when { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .quantifier { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
   .quantifier input { width: 7rem; }
   input, textarea {

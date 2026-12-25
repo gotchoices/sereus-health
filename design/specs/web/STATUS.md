@@ -65,9 +65,16 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
       deleting an entry go through the core's save queue. Verified in headless Chromium with no other
       machine: founded in 2.5 s (owner enrolled, schema applied), Small imported (80 items), an entry
       saved, all there after reload (reopen ≈ 0.4 s).
-- [ ] Logging with items: the item picker in the entry editor (search the type's items and bundles,
-      add, set quantifiers). Until then the web saves comment-only entries.
+- [x] **Logging with items** (2026-12-25): the item picker in the entry editor — filter the Type's items
+      and bundles by typing, add with Enter, create a new item inline with its category and a
+      quantifier, set quantifier values; Now · −1h · Yesterday. Verified in headless Chromium: picked,
+      created, saved with Ctrl+Enter, values back after reload.
+- [x] **Every import file imported whole** (2026-12-25): GettingStarted's file import takes a catalog, a
+      backup or a whole-record archive, says which, and brings everything in it (core `readImportFile`).
+      Verified with a synthetic log-history backup restored onto a new browser record.
 - [ ] History's marks for changes still on their way (the core's `sync/historyOverlay`, as the phone).
+      Also covers opening an entry whose save has not landed yet: reloading right after Save showed
+      the entry pane empty until the replayed write committed.
 - [ ] The catalog editors (item, category, bundle), Graphs, documents and backup/restore screens — still
       placeholders; each is the phone's screen against the same core.
 - [ ] A Playwright run of the story 03 path, kept in `apps/web` (run by hand, not CI).
