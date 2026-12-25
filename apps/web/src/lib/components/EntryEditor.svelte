@@ -11,10 +11,11 @@
   import { healthModel, type EditEntryMode, type HydratedItem, type StatRow } from '@serfab/health-core/model';
   import { BACKEND } from '$lib/model';
   import ItemPicker from '$lib/components/ItemPicker.svelte';
+  import { getPendingChanges, onChangeCommitted, subscribePendingChanges } from '@serfab/health-core';
 
   let { mode, entryId }: { mode: EditEntryMode; entryId?: string } = $props();
 
-  let status = $state<'loading' | 'ready' | 'error'>('loading');
+  let status = $state<'loading' | 'ready' | 'error' | 'saving'>('loading');
   let types = $state<StatRow[]>([]);
   let typeName = $state('');
   let items = $state<HydratedItem[]>([]);
@@ -54,10 +55,28 @@
       when = localInput(draft.timestamp);
       comment = draft.comment ?? '';
       status = 'ready';
-    } catch {
-      status = 'error';
+    } catch (err) {
+      console.warn('[EntryEditor] load failed:', err instanceof Error ? `${err.name}: ${err.message}` : err);
+      // An entry whose save has not landed yet (just saved, or replayed after a reload) is not in the
+      // database to open: wait for its write rather than calling it unopenable.
+      const stillSaving = getPendingChanges().some(
+        (c) => c.intent.kind !== 'other' && c.intent.entryId === entryId && c.state === 'saving',
+      );
+      status = stillSaving ? 'saving' : 'error';
     }
   }
+
+  $effect(() => onChangeCommitted((c) => {
+    if (status === 'saving' && c.entryId === entryId) load();
+  }));
+
+  // After a reload the save queue restores its journal in the background, so an entry it is about to
+  // replay may only be known to be on its way a moment after the editor first looked.
+  $effect(() => subscribePendingChanges(() => {
+    if (status !== 'error') return;
+    const saving = getPendingChanges().some((c) => c.intent.kind !== 'other' && c.intent.entryId === entryId && c.state === 'saving');
+    if (saving) status = 'saving';
+  }));
 
   $effect(() => {
     void mode;
@@ -174,6 +193,8 @@
 
   {#if status === 'loading'}
     <p class="muted">Loading…</p>
+  {:else if status === 'saving'}
+    <p class="muted">This entry is still being saved — it opens here as soon as it is written.</p>
   {:else if status === 'error'}
     <p>This entry could not be opened.</p>
     <p><a href={`/history${search}`}>Back to History</a></p>

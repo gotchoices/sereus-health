@@ -6,7 +6,13 @@
    */
   import { page } from '$app/state';
   import { healthModel, type LogCursor, type LogEntry } from '@serfab/health-core/model';
-  import { onChangeCommitted } from '@serfab/health-core';
+  import {
+    dismissChange,
+    getPendingChanges,
+    onChangeCommitted,
+    overlayHistory,
+    subscribePendingChanges,
+  } from '@serfab/health-core';
   import { entryTime, type EntryTime } from '$lib/time';
 
   let { children } = $props();
@@ -56,8 +62,14 @@
   });
 
   // A save or delete lands in the background (the core's save queue): read the list again once it has.
-  // Marks for changes still on their way (the phone's overlay, core sync/historyOverlay) come later.
   $effect(() => onChangeCommitted(() => load()));
+
+  // Changes still on their way, merged in as the phone does (core sync/historyOverlay): a saved entry
+  // shows at once and a deleted one goes, each marked until it is written; a refused one is reported.
+  let pending = $state(getPendingChanges());
+  $effect(() => subscribePendingChanges(() => (pending = [...getPendingChanges()])));
+  const overlay = $derived(overlayHistory(entries, pending));
+  const failed = $derived(pending.filter((c) => c.state === 'failed'));
 
   /** Load the next page when the end of the list comes into view. */
   function nearEnd(node: HTMLElement) {
@@ -71,7 +83,7 @@
   type Row = { entry: LogEntry; when: EntryTime };
   const groups = $derived.by(() => {
     const out: Array<{ key: string; day: string; rows: Row[] }> = [];
-    for (const entry of entries) {
+    for (const entry of overlay.rows) {
       const when = entryTime(entry.timestamp, entry.eventUtcOffsetMinutes);
       const last = out[out.length - 1];
       if (last && last.key === when.dayKey) last.rows.push({ entry, when });
@@ -103,12 +115,19 @@
         <p>History could not be loaded.</p>
         <button onclick={load}>Try again</button>
       </div>
-    {:else if entries.length === 0}
+    {/if}
+    {#each failed as c (c.key)}
+      <div class="failed" role="alert">
+        <span>A change was not saved{c.error ? `: ${c.error}` : '.'}</span>
+        <button onclick={() => dismissChange(c.key)}>Dismiss</button>
+      </div>
+    {/each}
+    {#if status === 'ready' && overlay.rows.length === 0}
       <div class="note">
         <p>No entries yet.</p>
         <a class="button primary" href={`/history/new${search}`}>New entry</a>
       </div>
-    {:else}
+    {:else if status === 'ready'}
       {#each groups as g (g.key)}
         <h2 class="day">{g.day}</h2>
         <ul>
@@ -119,6 +138,8 @@
                   <span class="badge" style:--accent={accent(entry.type)}>{entry.type}</span>
                   <span class="time">{when.time}</span>
                   {#if when.zoneHint}<span class="zone muted">{when.zoneHint}</span>{/if}
+                  {#if overlay.marks.get(entry.id) === 'saving'}<span class="mark muted" title="Saving">Saving…</span>
+                  {:else if overlay.marks.get(entry.id) === 'local'}<span class="mark muted" title="Kept in this browser only, until another of your machines holds it">This browser only</span>{/if}
                 </span>
                 <span class="line2">
                   {#if counts.get(entry.id)}<span class="clip muted" title="Documents">📎 {counts.get(entry.id)}</span>{/if}
@@ -168,6 +189,12 @@
   }
   .time { font-variant-numeric: tabular-nums; }
   .zone { font-size: 0.8rem; }
+  .mark { margin-left: auto; font-size: 0.75rem; }
+  .failed {
+    display: flex; gap: var(--space-3); align-items: center; justify-content: space-between;
+    margin: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3);
+    background: var(--banner-error); border-radius: 8px;
+  }
   .line2 { display: flex; gap: var(--space-2); }
   .line3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
   .clone { position: absolute; top: var(--space-3); right: var(--space-3); text-decoration: none; padding: 0 var(--space-1); }

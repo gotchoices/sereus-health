@@ -72,9 +72,14 @@ Ordered so each step stands on the one before. Steps 1–3 need nothing new from
 - [x] **Every import file imported whole** (2026-12-25): GettingStarted's file import takes a catalog, a
       backup or a whole-record archive, says which, and brings everything in it (core `readImportFile`).
       Verified with a synthetic log-history backup restored onto a new browser record.
-- [ ] History's marks for changes still on their way (the core's `sync/historyOverlay`, as the phone).
-      Also covers opening an entry whose save has not landed yet: reloading right after Save showed
-      the entry pane empty until the replayed write committed.
+- [x] **Changes on their way** (2026-12-25): History merges in pending saves and deletes (core
+      `sync/historyOverlay`), marks them "Saving…" / "This browser only", and reports a refused change
+      with Dismiss. The editor waits for an entry whose save has not landed rather than calling it
+      unopenable. **Reload durability, measured:** a reload 0 ms after Save beats the local commit and
+      health's journal replays it (one copy); from 100 ms on the write had already reached IndexedDB
+      and survived, with no replay — with or without a flush on `pagehide`, so none was added. A solo
+      strand's durability window is milliseconds (db-p2p `durability-window.ts`); a cohort's is wider,
+      so re-measure once a second machine joins (step 4).
 - [ ] The catalog editors (item, category, bundle), Graphs, documents and backup/restore screens — still
       placeholders; each is the phone's screen against the same core.
 - [ ] A Playwright run of the story 03 path, kept in `apps/web` (run by hand, not CI).
